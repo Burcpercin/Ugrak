@@ -9,6 +9,7 @@
 //  biter (çıkış kodu 1).
 // =====================================================================
 import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,15 +20,19 @@ const SQL_FILES = [
   '2026-11-03-arel-alan-adi.sql',
   '2026-11-04-faz1-guvenlik-misafir-kampus.sql',
   '2026-11-05-faz2-paneller.sql',
+  '2026-11-26-faz3-sertlestirme.sql',
 ];
 
-const db = new PGlite();
+const db = new PGlite({ extensions: { pgcrypto } });
 
 // --- Supabase ortamını taklit et -------------------------------------
 await db.exec(`
   create role anon nologin;
   create role authenticated nologin;
   create role service_role nologin bypassrls;
+  -- Supabase'de pgcrypto "extensions" şemasında kurulu gelir
+  create schema extensions;
+  create extension pgcrypto with schema extensions;
   create schema auth;
   create table auth.users (
     id uuid primary key default gen_random_uuid(),
@@ -83,6 +88,8 @@ await db.exec(`
     values ('00000000-0000-4000-8000-0000000009ff', 'Kapalı Mekan', 'kafe', 'Fatih', 41.0, 28.9, 1, false);
   insert into public.campaigns (id, venue_id, title, discount_text, starts_at, ends_at, is_active)
     values ('00000000-0000-4000-8000-0000000019ff', '${V2}', 'Bitmiş', '%5', now() - interval '10 days', now() - interval '1 day', true);
+  insert into public.campaigns (id, venue_id, title, discount_text, starts_at, ends_at, is_active)
+    values ('00000000-0000-4000-8000-0000000019fe', '00000000-0000-4000-8000-0000000009ff', 'Kapalı mekanın kampanyası', '%5', now() - interval '1 day', now() + interval '5 days', true);
   insert into public.reviews (user_id, venue_id, price, study, portion, vibe, comment)
     values ('${U.ayse}', '${V1}', 4, 4, 4, 4, 'Ayşe yorumu');
 `);
@@ -139,6 +146,7 @@ await allow('misafir', 'aktif mekanları görür', `select id, name from venues`
 await deny('misafir', 'kapalı mekanı görmez', `select id from venues where is_active = false`);
 await deny('misafir', 'mekan sahibinin kimliğini (owner_id) okuyamaz', `select owner_id from venues`);
 await allow('misafir', 'aktif kampanyaları görür', `select id from campaigns`, (r) => r.rows.length === 5);
+await deny('misafir', 'kapalı mekanın kampanyasını görmez', `select id from campaigns where id = '00000000-0000-4000-8000-0000000019fe'`);
 await allow('misafir', 'puan ortalamalarını görür', `select * from venue_stats`, SOME);
 await allow('misafir', 'yorum akışını görür', `select * from review_feed`, SOME);
 await deny('misafir', 'yorum akışında yazar kimliği yok', `select user_id from review_feed`);
@@ -194,6 +202,10 @@ await allow('öğrenci', '"yorumlarım" görünümü sadece kendisini gösterir'
 await allow('öğrenci', 'kendi doğrulama durumunu öğrenir', `select am_i_verified() as v`, (r) => r.rows[0].v === true);
 await deny('öğrenci', 'başkasının doğrulama durumunu sorgulayamaz', `select is_verified('${U.ayse}')`);
 const red = await allow('öğrenci', 'aktif kampanya için kod alır', `select code from create_redemption('${C1}')`, ONE);
+check('öğrenci', 'kod 6 karakter ve karışan harf/rakam (0, O, 1, I) içermez', /^[A-HJ-NP-Z2-9]{6}$/.test(red.rows?.[0]?.code ?? ''), red.rows?.[0]?.code ?? '');
+await deny('öğrenci', 'kapalı mekanın kampanyası için kod alamaz', `select code from create_redemption('00000000-0000-4000-8000-0000000019fe')`);
+await deny('öğrenci', 'bitmiş kampanyayı listede görmez', `select id from campaigns where id = '00000000-0000-4000-8000-0000000019ff'`);
+await deny('öğrenci', 'kapalı mekanın kampanyasını görmez', `select id from campaigns where id = '00000000-0000-4000-8000-0000000019fe'`);
 await deny('öğrenci', 'bitmiş kampanya için kod alamaz', `select code from create_redemption('00000000-0000-4000-8000-0000000019ff')`);
 await allow('öğrenci', 'sadece kendi kodlarını görür', `select user_id from redemptions`, (r) => r.rows.length === 1 && r.rows[0].user_id === U.ali);
 await deny('öğrenci', 'kod tablosuna elle kod ekleyemez', `insert into redemptions (campaign_id, user_id, code, expires_at) values ('${C1}', '${U.ali}', 'HACK01', now() + interval '1 year') returning id`);
@@ -342,6 +354,43 @@ await as('admin');
 await allow('admin', 'mekanın sahibini kaldırabilir', `select admin_detach_owner('${newVenue.rows?.[0]?.id}')`, ONE);
 await as(OWN2);
 await deny('yeni mekan', 'sahibi kaldırılınca mekanını göremez', `select * from my_venues()`);
+
+// =====================================================================
+// HESAP SİLME: kod kayıtları kimliksiz kalır (Faz 3)
+// =====================================================================
+const DENIZ = '77777777-7777-4777-8777-777777777777';
+await db.exec(`reset role; delete from redeem_attempts;
+  insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+    values ('${DENIZ}', 'deniz@itu.edu.tr', '{"display_name":"Deniz","kvkk_accepted":"true"}', now());`);
+await as(DENIZ);
+const dUnused = (await run(`select id, code from create_redemption('${C1}')`)).rows?.[0];
+const dUsed = (await run(`select id, code from create_redemption('${C3}')`)).rows?.[0];
+await as('mekan');
+await allow('mekan', 'silinecek öğrencinin bir kodunu kullanır', `select * from redeem_code('${dUsed?.code}')`, OK('OK'));
+await db.exec(`reset role; delete from auth.users where id = '${DENIZ}'`);
+await allow('hesap silme', 'profil silinir', `select id from profiles where id = '${DENIZ}'`, (r) => r.rows.length === 0);
+await allow('hesap silme', 'kod kayıtları silinmez, kimliği boşalır', `select user_id from redemptions where id in ('${dUnused?.id}', '${dUsed?.id}')`, (r) => r.rows.length === 2 && r.rows.every((x) => x.user_id === null));
+await allow('hesap silme', 'kullanılmamış kodu hemen geçersiz olur', `select expires_at <= now() as gecti from redemptions where id = '${dUnused?.id}'`, (r) => r.rows[0]?.gecti === true);
+await allow('hesap silme', 'kullanılmış kodun kullanım zamanı korunur', `select used_at from redemptions where id = '${dUsed?.id}'`, (r) => r.rows[0]?.used_at !== null);
+await as('mekan');
+await allow('mekan', 'silinen hesabın kodları istatistikte kalır', `select id from venue_redemptions where id in ('${dUnused?.id}', '${dUsed?.id}')`, (r) => r.rows.length === 2);
+await allow('mekan', 'silinen hesabın kullanılmamış kodu kasada kabul edilmez', `select * from redeem_code('${dUnused?.code}')`, OK('EXPIRED'));
+await as('ali');
+await deny('öğrenci', 'kimliksiz kod kayıtlarını göremez', `select * from redemptions where user_id is null`);
+await as('anon');
+await deny('misafir', 'kimliksiz kod kayıtlarını göremez', `select * from redemptions`);
+
+// =====================================================================
+// ŞEMA: eski kampüs alanları kaldırıldı (Faz 3)
+// =====================================================================
+await db.exec('reset role');
+await deny('şema', 'universities tablosunda eski kampüs alanları yok', `select column_name from information_schema.columns where table_schema = 'public' and table_name = 'universities' and column_name in ('campus_name', 'lat', 'lng')`);
+await allow('şema', 'ana kampüsler campuses tablosunda', `select count(*)::int as n from campuses where name in ('Tepekent Yerleşkesi', 'Ayazağa Yerleşkesi', 'Rumelifeneri Kampüsü')`, (r) => r.rows[0].n === 3);
+{
+  const r = await run(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                       where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'EXECUTE')`);
+  check('şema', 'Faz 3 sonrası misafirin çalıştırabildiği fonksiyon yok', r.ok && r.rows.length === 0, r.ok ? r.rows.map((x) => x.proname).join(', ') : r.error);
+}
 
 // --- Sonuç -----------------------------------------------------------
 await db.exec('reset role');

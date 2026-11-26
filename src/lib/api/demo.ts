@@ -93,7 +93,8 @@ type Store = {
   sessionUserId: string | null;
   reviews: DemoReview[];
   favorites: { user_id: string; venue_id: string }[];
-  redemptions: (Redemption & { user_id: string; created_at?: string })[];
+  /** user_id: hesap silinince null olur (kayıt kimliksiz kalır, mekan istatistiği bozulmaz). */
+  redemptions: (Redemption & { user_id: string | null; created_at?: string })[];
   outbox: DemoMail[];
   venues: DemoVenue[];
   campaigns: DemoCampaign[];
@@ -507,7 +508,13 @@ export const demoApi: Api = {
     s.users = s.users.filter((x) => x.id !== u.id);
     s.reviews = s.reviews.filter((r) => r.user_id !== u.id);
     s.favorites = s.favorites.filter((f) => f.user_id !== u.id);
-    s.redemptions = s.redemptions.filter((r) => r.user_id !== u.id);
+    // Supabase ile aynı: kod kayıtları silinmez, kimliksiz kalır; kullanılmamış kodlar hemen geçersiz olur
+    const nowIso = iso();
+    s.redemptions = s.redemptions.map((r) =>
+      r.user_id === u.id
+        ? { ...r, user_id: null, expires_at: r.used_at || r.expires_at < nowIso ? r.expires_at : nowIso }
+        : r,
+    );
     s.outbox = s.outbox.filter((m) => m.to !== u.email);
     s.sessionUserId = null;
     await save(s);

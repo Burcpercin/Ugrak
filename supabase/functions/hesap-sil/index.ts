@@ -3,7 +3,8 @@
 //  KVKK: öğrencinin hesabını ve kişisel verilerini kalıcı olarak siler.
 //
 //  Silinenler (veritabanında "on delete cascade"): profil, yorumlar,
-//  favoriler, kampanya kodları. Geri alınamaz.
+//  favoriler. Kampanya kodu kayıtları silinmez, kimliksiz kalır
+//  (2026-11-26 güncellemesi). Geri alınamaz.
 //
 //  Güvenlik:
 //   - Sadece kişinin kendisi, kendi oturumuyla silebilir.

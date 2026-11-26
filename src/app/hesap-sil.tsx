@@ -36,7 +36,7 @@ export default function HesapSil() {
         <Box>
           <H2 style={{ marginBottom: 6 }}>Hesabın silindi</H2>
           <P style={{ fontSize: 14, marginBottom: 12 }}>
-            Profilin, yorumların, favorilerin ve kampanya kodların kalıcı olarak silindi. Uğrak’ı misafir olarak kullanmaya
+            Profilin, yorumların ve favorilerin kalıcı olarak silindi; kampanya kodların artık seninle ilişkilendirilemez. Uğrak’ı misafir olarak kullanmaya
             devam edebilirsin.
           </P>
           <Button title="KEŞFET’E DÖN" onPress={() => router.replace('/kesfet')} />
@@ -103,7 +103,8 @@ export default function HesapSil() {
         </P>
         <P style={{ fontSize: 14 }}>• Profil, takma ad ve karakterin</P>
         <P style={{ fontSize: 14 }}>• Mekanlara verdiğin puanlar ve yorumlar</P>
-        <P style={{ fontSize: 14 }}>• Favorilerin ve kampanya kodların</P>
+        <P style={{ fontSize: 14 }}>• Favorilerin</P>
+        <P style={{ fontSize: 14 }}>• Kampanya kodların senden ayrılır: mekan sadece “bir kod kullanıldı” bilgisini görmeye devam eder, kimin kullandığı hiçbir yerde kalmaz.</P>
         <P style={{ fontSize: 14, marginTop: 8, fontWeight: '700' }}>Bu işlem geri alınamaz.</P>
       </Box>
       <Box style={{ marginTop: 16 }}>

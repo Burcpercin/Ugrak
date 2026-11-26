@@ -80,7 +80,7 @@ Admin bir başvuruyu onaylayınca sahibine giden "şifreni belirle" maili demo g
    Tablolar, RLS kuralları, edu kontrol tetikleyicisi, fonksiyonlar ve örnek veri kurulur.
    Ardından `supabase/` içindeki tarihli güncelleme dosyalarını **tarih sırasıyla** aynı şekilde çalıştır
    (`2026-11-03-arel-alan-adi.sql`, `2026-11-04-faz1-guvenlik-misafir-kampus.sql`,
-   `2026-11-05-faz2-paneller.sql`). Güncellemeler iki kez çalıştırılsa da sorun çıkarmaz; ama sırayı bozma
+   `2026-11-05-faz2-paneller.sql`, `2026-11-26-faz3-sertlestirme.sql`). Güncellemeler iki kez çalıştırılsa da sorun çıkarmaz; ama sırayı bozma
    (eski bir dosyayı yenisinden sonra tek başına çalıştırırsan sonrakini yeniden çalıştır).
 3. **Authentication → Sign In / Providers → Email**: *Confirm email* açık olmalı.
 4. **Authentication → URL Configuration**: *Site URL* olarak uygulamanın adresini yaz (yerelde `http://localhost:8081`).

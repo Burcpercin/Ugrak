@@ -57,7 +57,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
   {
     title: '6. Saklama süresi',
     body: [
-      'Hesap verileri hesap açık kaldığı sürece saklanır. Hesap silindiğinde profil, yorum ve favoriler silinir; güvenlik kayıtları ve kampanya kullanım kayıtları en fazla 2 yıl saklandıktan sonra silinir veya anonim hâle getirilir.',
+      'Hesap verileri hesap açık kaldığı sürece saklanır. Hesap silindiğinde profil, yorum ve favoriler silinir; kampanya kodu kayıtları kimlik bilgisinden ayrılarak anonim hâle getirilir (mekan istatistiği için yalnızca kampanya ve zaman bilgisi kalır), kullanılmamış kodlar hemen geçersiz olur. Güvenlik kayıtları en fazla 2 yıl saklandıktan sonra silinir.',
       'Yeniden doğrulaması yapılmayan hesaplar görüntüleme moduna geçer; 2 yıl boyunca hiç giriş yapılmayan hesaplar silinir.',
     ],
   },

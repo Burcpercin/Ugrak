@@ -22,6 +22,7 @@ create extension if not exists pgcrypto;
 -- ---------------------------------------------------------------------
 
 -- İstanbul'daki üniversiteler ve kabul edilen e-posta alan adları.
+-- Kampüs ve koordinatlar ayrı tabloda (campuses, 2026-11-04 güncellemesi).
 -- Bir e-posta, listedeki alan adının kendisiyle ya da bir alt alan adıyla
 -- bitiyorsa (ör. std.yildiz.edu.tr → yildiz.edu.tr) o üniversiteye bağlanır.
 -- NOT: Personel/öğrenci ayrımı için her üniversitenin öğrenci mail formatı
@@ -33,9 +34,6 @@ create table if not exists public.universities (
   short_name                text not null,
   domains                   text[] not null,
   student_domains_verified  boolean not null default false,
-  campus_name               text not null,
-  lat                       double precision not null,
-  lng                       double precision not null,
   is_active                 boolean not null default true
 );
 
@@ -552,19 +550,19 @@ revoke execute on function public.refresh_verification()   from anon;
 --  mekan başvuruları üzerinden gelecek.
 -- ---------------------------------------------------------------------
 
-insert into public.universities (id, name, short_name, domains, campus_name, lat, lng) values
-  (1,  'İstanbul Arel Üniversitesi',        'Arel',       array['istanbularel.edu.tr'],               'Tepekent Yerleşkesi',  41.0627, 28.5937),
-  (2,  'İstanbul Teknik Üniversitesi',      'İTÜ',        array['itu.edu.tr'],                       'Ayazağa Yerleşkesi',   41.1055, 29.0254),
-  (3,  'Boğaziçi Üniversitesi',             'Boğaziçi',   array['bogazici.edu.tr', 'boun.edu.tr'],   'Güney Kampüs',         41.0839, 29.0510),
-  (4,  'Yıldız Teknik Üniversitesi',        'YTÜ',        array['yildiz.edu.tr'],                    'Davutpaşa Kampüsü',    41.0256, 28.8897),
-  (5,  'Marmara Üniversitesi',              'Marmara',    array['marmara.edu.tr', 'marun.edu.tr'],   'Göztepe Kampüsü',      40.9874, 29.0570),
-  (6,  'İstanbul Üniversitesi',             'İÜ',         array['istanbul.edu.tr', 'iu.edu.tr'],     'Beyazıt Kampüsü',      41.0129, 28.9637),
-  (7,  'Bahçeşehir Üniversitesi',           'BAU',        array['bau.edu.tr'],                       'Beşiktaş Kampüsü',     41.0420, 29.0091),
-  (8,  'İstanbul Bilgi Üniversitesi',       'Bilgi',      array['bilgi.edu.tr'],                     'santralistanbul',      41.0670, 28.9466),
-  (9,  'Kadir Has Üniversitesi',            'KHAS',       array['khas.edu.tr'],                      'Cibali Kampüsü',       41.0247, 28.9590),
-  (10, 'Galatasaray Üniversitesi',          'GSÜ',        array['gsu.edu.tr'],                       'Ortaköy Kampüsü',      41.0466, 29.0226),
-  (11, 'Özyeğin Üniversitesi',              'Özyeğin',    array['ozyegin.edu.tr'],                   'Çekmeköy Kampüsü',     41.0306, 29.2589),
-  (12, 'Koç Üniversitesi',                  'Koç',        array['ku.edu.tr'],                        'Rumelifeneri Kampüsü', 41.2050, 29.0720)
+insert into public.universities (id, name, short_name, domains) values
+  (1,   'İstanbul Arel Üniversitesi',        'Arel',       array['istanbularel.edu.tr']),
+  (2,   'İstanbul Teknik Üniversitesi',      'İTÜ',        array['itu.edu.tr']),
+  (3,   'Boğaziçi Üniversitesi',             'Boğaziçi',   array['bogazici.edu.tr', 'boun.edu.tr']),
+  (4,   'Yıldız Teknik Üniversitesi',        'YTÜ',        array['yildiz.edu.tr']),
+  (5,   'Marmara Üniversitesi',              'Marmara',    array['marmara.edu.tr', 'marun.edu.tr']),
+  (6,   'İstanbul Üniversitesi',             'İÜ',         array['istanbul.edu.tr', 'iu.edu.tr']),
+  (7,   'Bahçeşehir Üniversitesi',           'BAU',        array['bau.edu.tr']),
+  (8,   'İstanbul Bilgi Üniversitesi',       'Bilgi',      array['bilgi.edu.tr']),
+  (9,   'Kadir Has Üniversitesi',            'KHAS',       array['khas.edu.tr']),
+  (10,  'Galatasaray Üniversitesi',          'GSÜ',        array['gsu.edu.tr']),
+  (11,  'Özyeğin Üniversitesi',              'Özyeğin',    array['ozyegin.edu.tr']),
+  (12,  'Koç Üniversitesi',                  'Koç',        array['ku.edu.tr'])
 on conflict (id) do nothing;
 
 select setval('public.universities_id_seq', (select max(id) from public.universities));
