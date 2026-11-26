@@ -14,7 +14,7 @@ import { Banner, Box, Button, Field, H2, Loading, P, Small } from '@/components/
  */
 export default function Sifre() {
   const router = useRouter();
-  const { ready, session, profile, recovery, clearRecovery, refreshProfile } = useAuth();
+  const { ready, session, profile, recovery, clearRecovery, refreshProfile, linkError } = useAuth();
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,7 +36,7 @@ export default function Sifre() {
         <Box>
           <H2 style={{ marginBottom: 6 }}>Link geçersiz</H2>
           <P style={{ fontSize: 14, marginBottom: 12 }}>
-            Şifre belirleme linkinin süresi dolmuş ya da daha önce kullanılmış olabilir. Yeni bir link iste.
+            {linkError ?? 'Şifre belirleme linkinin süresi dolmuş ya da daha önce kullanılmış olabilir. Yeni bir link iste.'}
           </P>
           <Button title="YENİ LİNK İSTE" onPress={() => router.replace('/sifremi-unuttum')} />
         </Box>

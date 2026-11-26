@@ -16,7 +16,7 @@ import { Banner, Box, Button, H2, Loading, P, Screen } from './ui';
  * Hepsi tamamsa children'ı gösterir (verilmediyse Keşfet'e yönlendirir).
  */
 export function AuthGate({ children, allowGuest = false }: { children?: React.ReactNode; allowGuest?: boolean }) {
-  const { ready, session, profile, access, profileError, refreshProfile, recovery } = useAuth();
+  const { ready, session, profile, access, profileError, refreshProfile, recovery, linkError } = useAuth();
   const [busy, setBusy] = useState(false);
 
   if (!ready || (session && !profile && !profileError)) {
@@ -55,6 +55,8 @@ export function AuthGate({ children, allowGuest = false }: { children?: React.Re
 
   // Şifre belirleme linkiyle gelindiyse önce yeni şifre
   if (session && recovery) return <Redirect href="/sifre" />;
+  // Süresi dolmuş/geçersiz linkle gelindiyse: açıklama giriş ekranında gösterilir
+  if (!session && linkError) return <Redirect href="/giris" />;
 
   if (!session) return allowGuest ? <>{children ?? <Redirect href="/kesfet" />}</> : <Redirect href="/giris" />;
   // Mekan sahibi: gezinme ekranlarına girebilir; ana sayfası panel.

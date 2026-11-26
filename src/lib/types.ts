@@ -220,6 +220,12 @@ export interface Api {
    * Adreste oturum bilgisi yoksa false döner.
    */
   handleAuthRedirect(link: string): Promise<false | 'session' | 'recovery'>;
+  /**
+   * Web: sayfa bir mail linkiyle açıldıysa (adres çubuğundaki #...type=recovery ya da
+   * #error=...) bunu bir kez bildirir. Supabase'in kendi olayı uygulama dinlemeye
+   * başlamadan gelebildiği için adresi sayfa açılır açılmaz okuyoruz.
+   */
+  takeStartupLink(): { recovery: boolean; error: string | null };
   /** "Şifremi unuttum" ve mekan sahibinin ilk şifresi: e-postaya şifre belirleme linki. */
   requestPasswordReset(email: string): Promise<void>;
   /** Şifre belirleme linkiyle açılan oturumda yeni şifreyi kaydet. */

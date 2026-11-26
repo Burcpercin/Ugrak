@@ -1,6 +1,7 @@
 import '../polyfills';
 import { AppState, Platform } from 'react-native';
 import * as Linking from 'expo-linking';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type {
@@ -111,7 +112,26 @@ function normStats(row: any, venueId: string): VenueStats {
   };
 }
 
+/** Mail linkinin hata parametrelerini Türkçe mesaja çevirir. */
+function linkErrorText(p: Record<string, string>): string | null {
+  if (!p.error && !p.error_description && !p.error_code) return null;
+  const all = `${p.error_code ?? ''} ${p.error_description ?? ''}`;
+  if (/expired|otp_expired/i.test(all)) {
+    return 'Linkin süresi dolmuş ya da daha önce kullanılmış. Yeni bir link iste (şifre için: Giriş → Şifremi unuttum).';
+  }
+  return 'Link geçersiz. Yeni bir link isteyebilir ya da giriş yapmayı deneyebilirsin.';
+}
+
 export function createSupabaseApi(url: string, key: string): Api {
+  // Web: sayfa açılır açılmaz adresi oku. Supabase birazdan adresi temizler ve
+  // "şifre belirleme" olayını uygulama dinlemeye başlamadan yayınlayabilir.
+  const startHref = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.href : '';
+  const startParams = startHref ? parseLinkParams(startHref) : {};
+  let startup: { recovery: boolean; error: string | null } | null = {
+    recovery: startParams.type === 'recovery' && !!(startParams.access_token || startParams.code),
+    error: linkErrorText(startParams),
+  };
+
   const sb: SupabaseClient = createClient(url, key, {
     auth: {
       storage: Platform.OS === 'web' ? undefined : AsyncStorage,
@@ -142,12 +162,20 @@ export function createSupabaseApi(url: string, key: string): Api {
   // Okul mailindeki linkin döneceği adres. Web: sitenin kendisi. Telefon: uygulamanın
   // kendi adresi (ugrak://, Expo Go'da exp://…). Bu adresler Supabase panelinde
   // Authentication → URL Configuration → Redirect URLs listesine eklenmeli.
+  // Mail linkinin döneceği adres:
+  //  - Web: sitenin kendisi.
+  //  - Kurulu uygulama (APK / iOS): ugrak:// → link telefonda uygulamayı açar.
+  //  - Expo Go (geliştirme): adres verilmez, Supabase "Site URL"e (web sayfasına)
+  //    döner. Expo Go'nun exp://… adresi sadece geliştirme bilgisayarına bağlı
+  //    emülatörde anlamlı; maili başka yerde açan kişi boş sayfa görürdü.
   const redirectUrl = () =>
     Platform.OS === 'web'
       ? typeof window !== 'undefined'
         ? `${window.location.origin}/`
         : undefined
-      : Linking.createURL('/');
+      : Constants.executionEnvironment === ExecutionEnvironment.StoreClient
+        ? undefined
+        : Linking.createURL('/');
 
   /** Sunucu fonksiyonunu (Edge Function) çağır; hata mesajını Türkçe olarak çıkar. */
   async function callFn<T>(name: string, body: Record<string, unknown>): Promise<T> {
@@ -205,14 +233,8 @@ export function createSupabaseApi(url: string, key: string): Api {
       // Doğrulama linki uygulamayı açtığında gelen adresten oturumu kur.
       // Supabase jetonları adresin # kısmında (ya da ?code= olarak) gönderir.
       const params = parseLinkParams(link);
-      if (params.error_description || params.error) {
-        throw new AppError(
-          'LINK',
-          /expired/i.test(params.error_description ?? params.error_code ?? '')
-            ? 'Doğrulama linkinin süresi dolmuş. Giriş ekranından yeni link isteyebilirsin.'
-            : 'Doğrulama linki geçersiz. Giriş yapmayı dene; e-postan doğrulandıysa girebilirsin.',
-        );
-      }
+      const linkError = linkErrorText(params);
+      if (linkError) throw new AppError('LINK', linkError);
       if (params.access_token && params.refresh_token) {
         const { error } = await sb.auth.setSession({
           access_token: params.access_token,
@@ -227,6 +249,12 @@ export function createSupabaseApi(url: string, key: string): Api {
         return params.type === 'recovery' ? 'recovery' : 'session';
       }
       return false;
+    },
+
+    takeStartupLink() {
+      const s = startup ?? { recovery: false, error: null };
+      startup = null; // sadece bir kez
+      return s;
     },
 
     async requestPasswordReset(email) {

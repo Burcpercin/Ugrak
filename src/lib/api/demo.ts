@@ -473,6 +473,10 @@ export const demoApi: Api = {
     return false;
   },
 
+  takeStartupLink() {
+    return { recovery: false, error: null };
+  },
+
   async requestPasswordReset(email) {
     await delay();
     const mail = email.trim().toLowerCase();

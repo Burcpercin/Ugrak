@@ -102,6 +102,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let alive = true;
+    // Web: sayfa şifre belirleme linkiyle ya da hatalı/eski bir linkle açıldıysa
+    const startLink = api.takeStartupLink();
+    if (startLink.recovery) setRecovery(true);
+    if (startLink.error) setLinkError(startLink.error);
     (async () => {
       try {
         const s = await withTimeout(api.getSession(), 10000, 'Oturum kontrolü');
