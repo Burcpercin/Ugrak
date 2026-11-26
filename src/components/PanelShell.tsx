@@ -54,7 +54,7 @@ export function PanelShell({
           marginRight: wide ? 0 : 8,
         }}
       >
-        <Text style={{ fontFamily: fonts.pixel, fontSize: 15, color: on ? colors.ink : '#fff' }}>{n.label}</Text>
+        <Text style={{ fontFamily: fonts.pixel, fontSize: 18, color: on ? colors.ink : '#fff' }}>{n.label}</Text>
       </Pressable>
     );
   });
@@ -63,7 +63,7 @@ export function PanelShell({
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       {isDemo ? (
         <View style={{ backgroundColor: colors.yellow, borderBottomWidth: 3, borderColor: colors.ink, paddingTop: 6 + (isNative ? insets.top : 0), paddingBottom: 6, paddingHorizontal: 16 }}>
-          <Text style={{ fontFamily: fonts.pixel, fontSize: 13, color: colors.ink, textAlign: 'center' }}>
+          <Text style={{ fontFamily: fonts.pixel, fontSize: 16, color: colors.ink, textAlign: 'center' }}>
             DEMO MODU · Veriler bu cihazda tutulur, mailler demo gelen kutusuna düşer
           </Text>
         </View>
@@ -84,7 +84,7 @@ export function PanelShell({
               <View style={{ backgroundColor: colors.bg, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start' }}>
                 <Logo size={22} />
               </View>
-              <Text style={{ fontFamily: fonts.pixel, color: colors.orange, marginTop: 6, fontSize: 14 }}>{roleLabel}</Text>
+              <Text style={{ fontFamily: fonts.pixel, color: colors.orange, marginTop: 6, fontSize: 17 }}>{roleLabel}</Text>
             </View>
             {!wide ? (
               // Dar ekranda (telefon) kenar menüsü yok: uygulamaya dönüş ve çıkış burada.
@@ -120,7 +120,7 @@ export function PanelShell({
 
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: wide ? 28 : 16, paddingBottom: 60 + (isNative ? insets.bottom : 0) }}>
           <View style={{ maxWidth: 980, width: '100%' }}>
-            <Text style={{ fontFamily: fonts.pixel, fontSize: wide ? 30 : 24, color: colors.ink, marginBottom: 16 }}>
+            <Text style={{ fontFamily: fonts.pixel, fontSize: wide ? 36 : 29, color: colors.ink, marginBottom: 16 }}>
               {title}
             </Text>
             {children}
@@ -134,7 +134,7 @@ export function PanelShell({
 export function Kpi({ label, value, note, bg = colors.card }: { label: string; value: string; note?: string; bg?: string }) {
   return (
     <Box bg={bg} style={{ flexGrow: 1, flexBasis: 150, minWidth: 140, marginBottom: 12 }}>
-      <Small style={{ fontFamily: fonts.pixel, color: colors.ink }}>{label}</Small>
+      <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink }}>{label}</Small>
       <Text style={{ fontWeight: '900', fontSize: 32, color: colors.ink, marginTop: 4 }}>{value}</Text>
       {note ? <Small>{note}</Small> : null}
     </Box>
@@ -156,7 +156,7 @@ export function Table({
         <View style={{ minWidth: total }}>
           <Row style={{ backgroundColor: colors.ink, paddingVertical: 8 }}>
             {columns.map((c) => (
-              <Text key={c.key} style={{ width: c.width, paddingHorizontal: 10, color: '#fff', fontFamily: fonts.pixel, fontSize: 13 }}>
+              <Text key={c.key} style={{ width: c.width, paddingHorizontal: 10, color: '#fff', fontFamily: fonts.pixel, fontSize: 16 }}>
                 {c.label}
               </Text>
             ))}

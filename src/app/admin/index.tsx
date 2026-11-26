@@ -78,7 +78,7 @@ function LoadState({ error, loading, onRetry }: { error: string | null; loading:
 }
 
 function Label({ children }: { children: string }) {
-  return <Small style={{ fontFamily: fonts.pixel, color: colors.ink, marginBottom: 6 }}>{children.toLocaleUpperCase('tr')}</Small>;
+  return <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink, marginBottom: 6 }}>{children.toLocaleUpperCase('tr')}</Small>;
 }
 
 // ---------------------------------------------------------------------
@@ -632,7 +632,7 @@ function Yorumlar() {
           <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
             <View style={{ flex: 1, minWidth: 220 }}>
               <Row style={{ gap: 8, flexWrap: 'wrap' }}>
-                <H3 style={{ fontSize: 15 }}>{r.venue_name}</H3>
+                <H3 style={{ fontSize: 18 }}>{r.venue_name}</H3>
                 {r.hidden_at ? <Badge text="GİZLİ" bg={colors.red} fg="#fff" /> : null}
               </Row>
               <Small>

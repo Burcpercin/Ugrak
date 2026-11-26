@@ -97,7 +97,7 @@ export default function Giris() {
       <Box bg={colors.orangeSoft} style={{ marginTop: 18 }}>
         <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
           <View style={{ flex: 1, minWidth: 180 }}>
-            <H2 style={{ fontSize: 18 }}>Yeni misin?</H2>
+            <H2 style={{ fontSize: 22 }}>Yeni misin?</H2>
             <P style={{ fontSize: 14 }}>Öğrenci mailinle 1 dakikada kayıt ol.</P>
           </View>
           <Button variant="accent" title="KAYIT OL" onPress={() => router.push('/kayit')} />

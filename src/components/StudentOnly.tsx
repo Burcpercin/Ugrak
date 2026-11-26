@@ -73,7 +73,7 @@ export function AccessStrip() {
       <Box bg={colors.greenSoft} style={{ marginBottom: 16 }} padded={false}>
         <Row style={{ padding: 12, gap: 12, justifyContent: 'space-between', flexWrap: 'wrap' }}>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <Small style={{ fontFamily: fonts.pixel, color: colors.ink, letterSpacing: 1 }}>MEKAN HESABIYLA GEZİYORSUN</Small>
+            <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink, letterSpacing: 1 }}>MEKAN HESABIYLA GEZİYORSUN</Small>
             <Small style={{ color: colors.ink, marginTop: 2 }}>
               Öğrencilerin gördüğü sayfaları görüyorsun. Puan verme ve kod alma kapalı.
             </Small>
@@ -88,7 +88,7 @@ export function AccessStrip() {
     <Box bg={expired ? colors.orangeSoft : colors.blueSoft} style={{ marginBottom: 16 }} padded={false}>
       <Row style={{ padding: 12, gap: 12, justifyContent: 'space-between', flexWrap: 'wrap' }}>
         <View style={{ flex: 1, minWidth: 200 }}>
-          <Small style={{ fontFamily: fonts.pixel, color: colors.ink, letterSpacing: 1 }}>
+          <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink, letterSpacing: 1 }}>
             {expired ? 'DOĞRULAMAN DOLDU' : 'MİSAFİR OLARAK GEZİYORSUN'}
           </Small>
           <Small style={{ color: colors.ink, marginTop: 2 }}>

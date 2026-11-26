@@ -25,7 +25,7 @@ export function Hero() {
         <Avatar size={40} config={{ skin: 1, hairStyle: 'bere', hairColor: 2, shirt: 2, glasses: false }} />
       </Row>
       <Logo />
-      <Text style={{ fontFamily: fonts.pixelRegular, fontSize: 16, color: colors.muted, marginTop: 4, textAlign: 'center' }}>
+      <Text style={{ fontFamily: fonts.pixelRegular, fontSize: 19, color: colors.muted, marginTop: 4, textAlign: 'center' }}>
         İstanbul’da öğrencinin uğrak yerleri
       </Text>
       {isDemo ? (

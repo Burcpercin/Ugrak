@@ -48,8 +48,8 @@ export function LocationBar() {
       }}
     >
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Small style={{ fontFamily: fonts.pixel, color: colors.muted, letterSpacing: 1 }}>MESAFELER</Small>
-        <Text numberOfLines={1} style={{ fontFamily: fonts.pixel, fontSize: 15, color: colors.ink }}>
+        <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.muted, letterSpacing: 1 }}>MESAFELER</Small>
+        <Text numberOfLines={1} style={{ fontFamily: fonts.pixel, fontSize: 18, color: colors.ink }}>
           📍 {origin.label}
           {origin.source === 'default' ? ' (okulun)' : ''}
         </Text>
@@ -93,9 +93,9 @@ function CampusPicker({ visible, onClose }: { visible: boolean; onClose: () => v
         <Pressable onPress={() => {}} style={{ width: '100%', maxWidth: 460, maxHeight: '90%', alignSelf: 'center' }}>
           <Box bg={colors.paper} style={{ maxHeight: '100%' }}>
             <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-              <H2 style={{ fontSize: 20 }}>Nereye göre?</H2>
+              <H2 style={{ fontSize: 24 }}>Nereye göre?</H2>
               <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Kapat" hitSlop={10}>
-                <Text style={{ fontFamily: fonts.pixel, fontSize: 18, color: colors.ink }}>✕</Text>
+                <Text style={{ fontFamily: fonts.pixel, fontSize: 22, color: colors.ink }}>✕</Text>
               </Pressable>
             </Row>
 
@@ -138,7 +138,7 @@ function CampusPicker({ visible, onClose }: { visible: boolean; onClose: () => v
               {groups.length === 0 ? <Small>Sonuç yok.</Small> : null}
               {groups.map(([uid, list]) => (
                 <View key={uid} style={{ marginBottom: 10 }}>
-                  <Small style={{ fontFamily: fonts.pixel, color: colors.muted, letterSpacing: 1, marginBottom: 4 }}>
+                  <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.muted, letterSpacing: 1, marginBottom: 4 }}>
                     {(universityById(uid)?.name ?? '').toLocaleUpperCase('tr')}
                   </Small>
                   {list.map((c) => {

@@ -3,7 +3,7 @@ import { Platform, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import { useFonts, PixelifySans_500Medium, PixelifySans_700Bold } from '@expo-google-fonts/pixelify-sans';
+import { useFonts, Jersey10_400Regular } from '@expo-google-fonts/jersey-10';
 import { AuthProvider } from '@/lib/auth';
 import { LocationProvider } from '@/lib/location';
 import { Loading } from '@/components/ui';
@@ -13,7 +13,7 @@ import { colors } from '@/theme';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
-  const [loaded, fontError] = useFonts({ PixelifySans_500Medium, PixelifySans_700Bold });
+  const [loaded, fontError] = useFonts({ Jersey10_400Regular });
   // Font yüklemesi takılırsa (ör. emülatör geliştirme sunucusuna ulaşamıyorsa)
   // açılış ekranında sonsuza kadar kalmayalım: 5 saniye sonra sistem fontuyla devam.
   const [timedOut, setTimedOut] = useState(false);

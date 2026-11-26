@@ -221,7 +221,7 @@ function KodDogrula({ onDone }: { onDone: () => void }) {
 
       {result && t ? (
         <Box bg={result.ok ? colors.greenSoft : colors.redSoft} style={{ marginTop: 14 }}>
-          <Text style={{ fontFamily: fonts.pixel, fontSize: 24, color: result.ok ? colors.green : colors.red }}>
+          <Text style={{ fontFamily: fonts.pixel, fontSize: 29, color: result.ok ? colors.green : colors.red }}>
             {result.ok ? '✓ ' : '✕ '}
             {t.title}
           </Text>
@@ -467,12 +467,12 @@ function Kampanyalar({ d, reload }: { d: OwnerDashboard; reload: () => Promise<v
             <Field label="Başlık" placeholder="ör. Sınav Haftası Çayı" value={title} onChangeText={setTitle} maxLength={60} />
             <Field label="İndirim" placeholder="ör. %20 indirim · 1 alana 1 bedava" value={discount} onChangeText={setDiscount} maxLength={40} />
             <Field label="Açıklama (isteğe bağlı)" placeholder="Koşullar: hangi ürünlerde, hangi saatlerde…" value={desc} onChangeText={setDesc} maxLength={200} multiline />
-            <Small style={{ fontFamily: fonts.pixel, color: colors.ink, marginBottom: 6 }}>BAŞLANGIÇ</Small>
+            <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink, marginBottom: 6 }}>BAŞLANGIÇ</Small>
             <Row style={{ flexWrap: 'wrap' }}>
               <Pill label="Hemen" active={!startTomorrow} onPress={() => setStartTomorrow(false)} />
               <Pill label="Yarın 09:00" active={startTomorrow} onPress={() => setStartTomorrow(true)} />
             </Row>
-            <Small style={{ fontFamily: fonts.pixel, color: colors.ink, marginBottom: 6, marginTop: 4 }}>SÜRE</Small>
+            <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink, marginBottom: 6, marginTop: 4 }}>SÜRE</Small>
             <Row style={{ flexWrap: 'wrap' }}>
               {DURATIONS.map((x) => (
                 <Pill key={x.days} label={x.label} active={days === x.days} onPress={() => setDays(x.days)} />
@@ -539,7 +539,7 @@ function Yorumlar({ d }: { d: OwnerDashboard }) {
       <Box>
         <Row style={{ gap: 14, marginBottom: 10 }}>
           <View style={{ borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.orange, paddingHorizontal: 12, paddingVertical: 8 }}>
-            <Text style={{ fontFamily: fonts.pixel, fontSize: 26, color: colors.ink }}>
+            <Text style={{ fontFamily: fonts.pixel, fontSize: 31, color: colors.ink }}>
               {d.stats.avg_overall != null ? d.stats.avg_overall.toFixed(1) : '—'}
             </Text>
           </View>
@@ -557,7 +557,7 @@ function Yorumlar({ d }: { d: OwnerDashboard }) {
             <Avatar config={r.avatar} size={36} framed />
             <View style={{ flex: 1 }}>
               <Row style={{ gap: 6, flexWrap: 'wrap' }}>
-                <H3 style={{ fontSize: 15 }}>{r.display_name}</H3>
+                <H3 style={{ fontSize: 18 }}>{r.display_name}</H3>
                 <Badge text={`ÖĞRENCİ${r.university_short ? ' · ' + r.university_short : ''}`} bg={colors.blueSoft} />
               </Row>
               <Small>
@@ -589,7 +589,7 @@ function Bilgiler({ v }: { v: OwnerVenue }) {
       <Box>
         {rows.map(([k, val]) => (
           <Row key={k} style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: '#e2dacb', gap: 12, alignItems: 'flex-start' }}>
-            <Small style={{ width: 120, fontFamily: fonts.pixel, color: colors.ink }}>{k}</Small>
+            <Small style={{ width: 120, fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink }}>{k}</Small>
             <P style={{ fontSize: 14, flex: 1 }}>{val}</P>
           </Row>
         ))}

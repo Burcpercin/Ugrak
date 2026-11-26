@@ -62,7 +62,7 @@ export function QrScanner({ visible, onCode, onClose }: { visible: boolean; onCo
         />
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ width: 230, height: 230, borderWidth: 4, borderColor: colors.orange }} />
-          <Text style={{ fontFamily: fonts.pixel, color: '#fff', marginTop: 14, fontSize: 15 }}>QR kodu kareye getir</Text>
+          <Text style={{ fontFamily: fonts.pixel, color: '#fff', marginTop: 14, fontSize: 18 }}>QR kodu kareye getir</Text>
           {hint ? <Small style={{ color: colors.orangeSoft, marginTop: 6 }}>{hint}</Small> : null}
         </View>
       </View>
@@ -79,7 +79,7 @@ export function QrScanner({ visible, onCode, onClose }: { visible: boolean; onCo
           accessibilityLabel="Kapat"
           style={{ position: 'absolute', top: insets.top + 12, right: 16, backgroundColor: colors.paper, borderWidth: 3, borderColor: colors.ink, paddingHorizontal: 12, paddingVertical: 6 }}
         >
-          <Text style={{ fontFamily: fonts.pixel, color: colors.ink }}>✕ KAPAT</Text>
+          <Text style={{ fontFamily: fonts.pixel, fontSize: 17, color: colors.ink }}>✕ KAPAT</Text>
         </Pressable>
       </View>
     </Modal>

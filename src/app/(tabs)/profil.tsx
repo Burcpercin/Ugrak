@@ -171,7 +171,7 @@ export default function Profil() {
                   <Row style={{ gap: 10 }}>
                     <ScoreTile value={v.stats.avg_overall} size={40} />
                     <View style={{ flex: 1 }}>
-                      <H3 style={{ fontSize: 15 }} numberOfLines={1}>
+                      <H3 style={{ fontSize: 18 }} numberOfLines={1}>
                         {v.name}
                       </H3>
                       <Small>{v.district}</Small>
@@ -196,7 +196,7 @@ export default function Profil() {
                 <ScoreTile value={(r.price + r.study + r.portion + r.vibe) / 4} size={40} />
                 <View style={{ flex: 1 }}>
                   <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-                    <H3 style={{ fontSize: 15, flex: 1 }} numberOfLines={1}>
+                    <H3 style={{ fontSize: 18, flex: 1 }} numberOfLines={1}>
                       {r.venue_name}
                     </H3>
                     <Small>{new Date(r.updated_at).toLocaleDateString('tr-TR')}</Small>
@@ -284,7 +284,7 @@ function GuestProfile({ avatar, favVenues }: { avatar: AvatarConfig | null; favV
               <Row style={{ gap: 10 }}>
                 <ScoreTile value={v.stats.avg_overall} size={40} />
                 <View style={{ flex: 1 }}>
-                  <H3 style={{ fontSize: 15 }} numberOfLines={1}>
+                  <H3 style={{ fontSize: 18 }} numberOfLines={1}>
                     {v.name}
                   </H3>
                   <Small>{v.district}</Small>

@@ -46,7 +46,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
             <Avatar size={84} config={{ skin: 2, hairStyle: 'kisa', hairColor: 0, shirt: 5, glasses: true }} />
             <Avatar size={64} config={{ skin: 1, hairStyle: 'bere', hairColor: 2, shirt: 2, glasses: false }} />
           </View>
-          <Text style={{ fontFamily: fonts.pixel, fontSize: 36, lineHeight: 42, color: '#fff' }}>
+          <Text style={{ fontFamily: fonts.pixel, fontSize: 43, lineHeight: 50, color: '#fff' }}>
             Kampüsün etrafında nereye gidilir, öğrenciler söylesin.
           </Text>
           <View style={{ gap: 14 }}>
@@ -54,7 +54,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
               <View key={t} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
                 <View style={{ width: 14, height: 14, backgroundColor: colors.orange, borderWidth: 2, borderColor: colors.ink, marginTop: 4 }} />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: fonts.pixel, fontSize: 17, color: '#fff' }}>{t}</Text>
+                  <Text style={{ fontFamily: fonts.pixel, fontSize: 20, color: '#fff' }}>{t}</Text>
                   <Text style={{ fontSize: 14.5, lineHeight: 20, color: '#E3ECFF' }}>{d}</Text>
                 </View>
               </View>

@@ -211,7 +211,7 @@ export function Button({
             {loading ? (
               <ActivityIndicator color={c.fg} />
             ) : (
-              <Text style={[s.btnText, small && { fontSize: 14 }, { color: c.fg }]}>{title}</Text>
+              <Text style={[s.btnText, small && { fontSize: 17 }, { color: c.fg }]}>{title}</Text>
             )}
           </View>
         </View>
@@ -304,7 +304,7 @@ export function ScoreBar({ label, value, compact }: { label: string; value: numb
   const col = scoreColor(value);
   return (
     <View style={[s.scoreRow, compact && { marginBottom: 3 }]}>
-      <Text style={[s.scoreLabel, compact && { width: 62, fontSize: 11 }]}>{label}</Text>
+      <Text style={[s.scoreLabel, compact && { width: 62, fontSize: 13 }]}>{label}</Text>
       <View style={{ flexDirection: 'row', gap: 3, flex: 1 }}>
         {[1, 2, 3, 4, 5].map((i) => (
           <View
@@ -357,9 +357,9 @@ const s = StyleSheet.create({
   scrollContent: { flexGrow: 1, paddingBottom: 40 },
   inner: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, paddingTop: 16 },
 
-  h1: { fontFamily: fonts.pixel, fontSize: 30, color: colors.ink, letterSpacing: 0.5 },
-  h2: { fontFamily: fonts.pixel, fontSize: 22, color: colors.ink },
-  h3: { fontFamily: fonts.pixel, fontSize: 17, color: colors.ink },
+  h1: { fontFamily: fonts.pixel, fontSize: 36, color: colors.ink, letterSpacing: 0.5 },
+  h2: { fontFamily: fonts.pixel, fontSize: 26, color: colors.ink },
+  h3: { fontFamily: fonts.pixel, fontSize: 20, color: colors.ink },
   p: { fontSize: 15, lineHeight: 21, color: colors.ink },
   small: { fontSize: 12.5, lineHeight: 17, color: colors.muted },
 
@@ -376,9 +376,9 @@ const s = StyleSheet.create({
     minHeight: 50,
   },
   btnSmall: { paddingVertical: 6, paddingHorizontal: 12, minHeight: 36 },
-  btnText: { fontFamily: fonts.pixel, fontSize: 17, letterSpacing: 0.5 },
+  btnText: { fontFamily: fonts.pixel, fontSize: 20, letterSpacing: 0.5 },
 
-  label: { fontFamily: fonts.pixel, fontSize: 14, marginBottom: 6, color: colors.ink },
+  label: { fontFamily: fonts.pixel, fontSize: 17, marginBottom: 6, color: colors.ink },
   input: {
     borderWidth: border,
     borderColor: colors.line,
@@ -398,16 +398,16 @@ const s = StyleSheet.create({
     marginRight: 8,
     marginBottom: 8,
   },
-  chipText: { fontFamily: fonts.pixel, fontSize: 13, color: colors.ink },
+  chipText: { fontFamily: fonts.pixel, fontSize: 16, color: colors.ink },
 
   badge: { borderWidth: 2, borderColor: colors.line, paddingHorizontal: 6, paddingVertical: 2, alignSelf: 'flex-start' },
-  badgeText: { fontFamily: fonts.pixel, fontSize: 11, letterSpacing: 0.5 },
+  badgeText: { fontFamily: fonts.pixel, fontSize: 13, letterSpacing: 0.5 },
 
   banner: { borderWidth: border, borderColor: colors.line, padding: 12, marginBottom: 14 },
-  bannerTitle: { fontFamily: fonts.pixel, fontSize: 15, marginBottom: 4, color: colors.ink },
+  bannerTitle: { fontFamily: fonts.pixel, fontSize: 18, marginBottom: 4, color: colors.ink },
 
   scoreRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
-  scoreLabel: { width: 76, fontFamily: fonts.pixel, fontSize: 13, color: colors.ink },
+  scoreLabel: { width: 76, fontFamily: fonts.pixel, fontSize: 16, color: colors.ink },
   scoreCell: { flex: 1, height: 12, borderWidth: 2, borderColor: colors.line },
   scoreVal: { width: 32, textAlign: 'right', fontWeight: '800', fontSize: 13, color: colors.ink },
 

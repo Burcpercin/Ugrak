@@ -18,7 +18,7 @@ export default function TabsLayout() {
           tabBarStyle: isNative
             ? { backgroundColor: colors.paper, borderTopWidth: 3, borderTopColor: colors.ink, paddingTop: 6 }
             : { display: 'none' },
-          tabBarLabelStyle: { fontFamily: fonts.pixel, fontSize: 12 },
+          tabBarLabelStyle: { fontFamily: fonts.pixel, fontSize: 14 },
           sceneStyle: { backgroundColor: colors.bg },
         }}
       >

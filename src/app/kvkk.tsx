@@ -87,7 +87,7 @@ export default function Kvkk() {
       <Box bg={colors.paper}>
         {SECTIONS.map((s) => (
           <View key={s.title} style={{ marginBottom: 14 }}>
-            <H3 style={{ fontSize: 16, marginBottom: 6 }}>{s.title}</H3>
+            <H3 style={{ fontSize: 19, marginBottom: 6 }}>{s.title}</H3>
             {s.body.map((b, i) => (
               <P key={i} style={{ fontSize: 14, marginBottom: 4 }}>
                 {s.body.length > 1 ? '• ' : ''}

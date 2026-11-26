@@ -30,7 +30,7 @@ export function Checkbox({
           marginTop: 1,
         }}
       >
-        {checked ? <Text style={{ color: '#fff', fontFamily: fonts.pixel, fontSize: 14, lineHeight: 16 }}>✓</Text> : null}
+        {checked ? <Text style={{ color: '#fff', fontFamily: fonts.pixel, fontSize: 17, lineHeight: 19 }}>✓</Text> : null}
       </View>
       <View style={{ flex: 1 }}>{children}</View>
     </Pressable>

@@ -137,7 +137,7 @@ export default function Kesfet() {
     <StudentPage hasTabBar>
       {/* Başlık */}
       <View style={{ marginBottom: 18 }}>
-        <H1 style={{ fontSize: isWide ? 34 : 26 }}>
+        <H1 style={{ fontSize: isWide ? 41 : 31 }}>
           {origin ? 'Yakınındaki uğrak yerleri' : 'İstanbul’daki uğrak yerleri'}
         </H1>
         <P style={{ color: colors.muted }}>
@@ -174,14 +174,14 @@ export default function Kesfet() {
             <Box bg={colors.orange} style={{ marginBottom: 20 }} onPress={() => router.push(`/mekan/${featured.v.id}`)}>
               <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
                 <View style={{ flexShrink: 1 }}>
-                  <Small style={{ fontFamily: fonts.pixel, color: colors.ink, letterSpacing: 1 }}>★ ÖNE ÇIKAN KAMPANYA</Small>
+                  <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink, letterSpacing: 1 }}>★ ÖNE ÇIKAN KAMPANYA</Small>
                   <H2 style={{ marginTop: 4 }}>{featured.v.campaigns[0].discount_text}</H2>
                   <P style={{ fontSize: 14 }}>
                     {featured.v.campaigns[0].title} · {featured.v.name}
                   </P>
                 </View>
                 <View style={{ borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.paper, paddingHorizontal: 14, paddingVertical: 8 }}>
-                  <Text style={{ fontFamily: fonts.pixel, fontSize: 15, color: colors.ink }}>Kodu al →</Text>
+                  <Text style={{ fontFamily: fonts.pixel, fontSize: 18, color: colors.ink }}>Kodu al →</Text>
                 </View>
               </Row>
             </Box>
@@ -223,7 +223,7 @@ export default function Kesfet() {
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
-    <Text style={{ fontFamily: fonts.pixel, fontSize: 13, color: colors.muted, letterSpacing: 1, marginBottom: 8 }}>
+    <Text style={{ fontFamily: fonts.pixel, fontSize: 16, color: colors.muted, letterSpacing: 1, marginBottom: 8 }}>
       {String(children).toLocaleUpperCase('tr')}
     </Text>
   );

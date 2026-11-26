@@ -143,7 +143,7 @@ export default function AvatarScreen() {
 
   return (
     <Screen maxWidth={isWide ? 1000 : 480} contentStyle={{ paddingTop: isWide ? 40 : 16 }}>
-      <H2 style={{ marginBottom: 4, fontSize: isWide ? 30 : 22 }}>{first ? 'Karakterini oluştur' : 'Karakterini düzenle'}</H2>
+      <H2 style={{ marginBottom: 4, fontSize: isWide ? 36 : 26 }}>{first ? 'Karakterini oluştur' : 'Karakterini düzenle'}</H2>
       <Small style={{ marginBottom: 18 }}>
         {guest ? 'Uygulamada bu pixel karakterle gezeceksin.' : 'Yorumlarda bu pixel karakterle görüneceksin.'}
       </Small>

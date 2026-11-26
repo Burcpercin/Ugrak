@@ -99,7 +99,7 @@ export function TopNav() {
                 })}
               >
                 <PixelIcon name={l.icon} color={colors.ink} size={16} />
-                <Text style={{ fontFamily: fonts.pixel, fontSize: 15, color: colors.ink }}>{l.label}</Text>
+                <Text style={{ fontFamily: fonts.pixel, fontSize: 18, color: colors.ink }}>{l.label}</Text>
               </Pressable>
             );
           })}
@@ -113,7 +113,7 @@ export function TopNav() {
         >
           {isWide ? (
             <View style={{ alignItems: 'flex-end' }}>
-              <Text style={{ fontFamily: fonts.pixel, fontSize: 14, color: colors.ink }}>
+              <Text style={{ fontFamily: fonts.pixel, fontSize: 17, color: colors.ink }}>
                 {access === 'guest' ? 'Misafir' : profile?.display_name}
               </Text>
               <Text style={{ fontSize: 12, color: colors.muted }}>

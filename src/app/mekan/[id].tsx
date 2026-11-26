@@ -122,7 +122,7 @@ function MekanDetay() {
       </Pressable>
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
         <View style={{ flexShrink: 1, minWidth: 0 }}>
-          <H1 style={{ fontSize: isWide ? 38 : 28 }}>{v.name}</H1>
+          <H1 style={{ fontSize: isWide ? 46 : 34 }}>{v.name}</H1>
           <P style={{ color: colors.muted, marginTop: 2 }}>
             {CATEGORY_LABEL[v.category] ?? v.category} · {priceText(v.price_level)} · {v.district}
             {v.address ? `, ${v.address}` : ''}
@@ -189,7 +189,7 @@ function MekanDetay() {
                 <Avatar config={r.avatar} size={38} framed />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Row style={{ gap: 6, flexWrap: 'wrap' }}>
-                    <H3 style={{ fontSize: 15 }}>{r.display_name}</H3>
+                    <H3 style={{ fontSize: 18 }}>{r.display_name}</H3>
                     {isMine ? <Badge text="SEN" bg={colors.orange} /> : null}
                     <Badge text={`ÖĞRENCİ${r.university_short ? ' · ' + r.university_short : ''}`} bg={colors.blueSoft} />
                   </Row>
@@ -245,7 +245,7 @@ function MekanDetay() {
         campaigns.map((c) => <CampaignCard key={c.id} c={c} onGetCode={() => setCodeFor(c)} />)
       ) : (
         <Box bg={colors.paper} style={{ marginBottom: 12 }}>
-          <Text style={{ fontFamily: fonts.pixel, fontSize: 14, color: colors.ink }}>Aktif kampanya yok</Text>
+          <Text style={{ fontFamily: fonts.pixel, fontSize: 17, color: colors.ink }}>Aktif kampanya yok</Text>
           <Small>Favorilere eklersen yeni kampanyalar çıktığında haberin olur (V2).</Small>
         </Box>
       )}

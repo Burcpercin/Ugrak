@@ -19,9 +19,12 @@ export const colors = {
   grey: '#E7E1D6',
 };
 
+// Pixel yazı tipi: Jersey 10 (rakamları net; Pixelify Sans'ta 5 ile S aynı görünüyordu).
+// Jersey 10 aynı punto değerinde Pixelify'dan ~%20 küçük göründüğü için pixel
+// yazıların punto değerleri 1,2 ile çarpılarak ayarlandı.
 export const fonts = {
-  pixel: 'PixelifySans_700Bold',
-  pixelRegular: 'PixelifySans_500Medium',
+  pixel: 'Jersey10_400Regular',
+  pixelRegular: 'Jersey10_400Regular',
 };
 
 export const radius = 0; // pixel tarzı: köşe yok

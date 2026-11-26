@@ -42,7 +42,7 @@ export function ReviewForm({
       {CRITERIA.map((c) => (
         <View key={c.key} style={{ marginBottom: 10 }}>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Text style={{ fontFamily: fonts.pixel, fontSize: 14, color: colors.ink }}>{c.label}</Text>
+            <Text style={{ fontFamily: fonts.pixel, fontSize: 17, color: colors.ink }}>{c.label}</Text>
             <Small>{c.hint}</Small>
           </Row>
           <Row style={{ gap: 6, marginTop: 4 }}>
@@ -64,7 +64,7 @@ export function ReviewForm({
                     justifyContent: 'center',
                   }}
                 >
-                  <Text style={{ fontFamily: fonts.pixel, fontSize: 14, color: colors.ink }}>{n}</Text>
+                  <Text style={{ fontFamily: fonts.pixel, fontSize: 17, color: colors.ink }}>{n}</Text>
                 </Pressable>
               );
             })}
@@ -72,7 +72,7 @@ export function ReviewForm({
         </View>
       ))}
 
-      <Text style={{ fontFamily: fonts.pixel, fontSize: 14, color: colors.ink, marginTop: 4, marginBottom: 6 }}>
+      <Text style={{ fontFamily: fonts.pixel, fontSize: 17, color: colors.ink, marginTop: 4, marginBottom: 6 }}>
         Yorum (isteğe bağlı)
       </Text>
       <TextInput

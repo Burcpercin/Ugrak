@@ -25,8 +25,8 @@ export function CampaignCard({
   const locked = access !== 'student';
   return (
     <Box bg={colors.orangeSoft} style={{ marginBottom: 12 }}>
-      <Small style={{ fontFamily: fonts.pixel, color: colors.ink, letterSpacing: 1 }}>KAMPANYA</Small>
-      <H2 style={{ fontSize: 20, marginTop: 2 }}>{c.discount_text}</H2>
+      <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink, letterSpacing: 1 }}>KAMPANYA</Small>
+      <H2 style={{ fontSize: 24, marginTop: 2 }}>{c.discount_text}</H2>
       <P style={{ fontSize: 14, fontWeight: '700' }}>
         {c.title}
         {venueName ? ` · ${venueName}` : ''}
@@ -95,7 +95,7 @@ export function CampaignCodeModal({
       >
         <Pressable onPress={() => {}} style={{ width: '100%', maxWidth: 380, alignSelf: 'center' }}>
           <Box bg={colors.paper}>
-            <Small style={{ fontFamily: fonts.pixel, color: colors.ink, letterSpacing: 1 }}>KAMPANYA KODUN</Small>
+            <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink, letterSpacing: 1 }}>KAMPANYA KODUN</Small>
             <H2 style={{ marginTop: 2 }}>{campaign?.discount_text}</H2>
             <P style={{ fontSize: 14 }}>
               {campaign?.title}
@@ -126,7 +126,7 @@ export function CampaignCodeModal({
                     backgroundColor: expired ? colors.redSoft : left < 60000 ? colors.orangeSoft : colors.greenSoft,
                   }}
                 >
-                  <Text style={{ fontFamily: fonts.pixel, fontSize: 15, color: colors.ink }}>
+                  <Text style={{ fontFamily: fonts.pixel, fontSize: 18, color: colors.ink }}>
                     {expired ? 'SÜRESİ DOLDU' : `${mm}:${ss} geçerli`}
                   </Text>
                 </View>

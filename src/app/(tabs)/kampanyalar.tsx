@@ -35,7 +35,7 @@ export default function Kampanyalar() {
   return (
     <StudentPage hasTabBar>
       <View style={{ marginBottom: 18 }}>
-        <H1 style={{ fontSize: isWide ? 34 : 26 }}>Kampanyalar</H1>
+        <H1 style={{ fontSize: isWide ? 41 : 31 }}>Kampanyalar</H1>
         <P style={{ color: colors.muted }}>
           Kodlar sadece doğrulanmış öğrencilere verilir. {origin ? `${origin.label} konumuna yakın olanlar önce.` : ''}{' '}
           Kod 10 dakika geçerli ve tek kullanımlık.

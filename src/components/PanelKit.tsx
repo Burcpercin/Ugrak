@@ -38,9 +38,9 @@ export function Sheet({
           }}
         >
           <Row style={{ justifyContent: 'space-between', padding: 16, paddingBottom: 8, borderBottomWidth: 2, borderColor: '#e2dacb' }}>
-            <Text style={{ fontFamily: fonts.pixel, fontSize: 20, color: colors.ink, flex: 1 }}>{title}</Text>
+            <Text style={{ fontFamily: fonts.pixel, fontSize: 24, color: colors.ink, flex: 1 }}>{title}</Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Kapat" hitSlop={10}>
-              <Text style={{ fontFamily: fonts.pixel, fontSize: 18, color: colors.ink }}>✕</Text>
+              <Text style={{ fontFamily: fonts.pixel, fontSize: 22, color: colors.ink }}>✕</Text>
             </Pressable>
           </Row>
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ padding: 16, paddingTop: 12 }} keyboardShouldPersistTaps="handled">
@@ -112,7 +112,7 @@ export function Pill({ label, active, onPress }: { label: string; active?: boole
         marginBottom: 8,
       }}
     >
-      <Text style={{ fontFamily: fonts.pixel, fontSize: 13, color: active ? '#fff' : colors.ink }}>{label}</Text>
+      <Text style={{ fontFamily: fonts.pixel, fontSize: 16, color: active ? '#fff' : colors.ink }}>{label}</Text>
     </Pressable>
   );
 }
