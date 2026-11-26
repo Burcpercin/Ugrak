@@ -3,17 +3,20 @@
 left to right direction
 actor "Mekan Sahibi" as M
 actor "Admin" as A
+actor "E-posta servisi" as E <<sistem>>
 rectangle "Mekan paneli" {
-  usecase "UC-13\nUğrak ekibiyle iletişime geç\n(katılım başvurusu)" as UC13
-  usecase "UC-14\nKampanya oluştur / durdur" as UC14
-  usecase "UC-15\nÖğrenci kodunu doğrula" as UC15
-  usecase "UC-16\nPuan, yorum ve kullanım\nistatistiklerini görüntüle" as UC16
+  usecase "UC-13\nMekan başvurusu yap\n(giriş gerekmez)" as UC13
+  usecase "UC-14\nKampanya aç / durdur / uzat" as UC14
+  usecase "UC-15\nÖğrenci kodunu doğrula\n(QR okut ya da yaz;\nhatalı denemeye sınır)" as UC15
+  usecase "UC-16\nÖzet, puan ve yorumları\ngörüntüle" as UC16
 }
 rectangle "Yönetim paneli" {
-  usecase "UC-17\nMekan başvurularını yönet" as UC17
-  usecase "UC-18\nMekan hesabı oluştur" as UC18
-  usecase "UC-19\nÜniversite alan adlarını yönet" as UC19
-  usecase "UC-20\nŞikayetleri incele (V2)" as UC20
+  usecase "UC-17\nBaşvuruları yönet\n(not, görüşüldü, reddet)" as UC17
+  usecase "UC-18\nOnayla: mekanı ve\nsahip hesabını aç" as UC18
+  usecase "UC-24\nMekanı düzenle / kapat" as UC24
+  usecase "UC-25\nSahip ata /\ndaveti tekrar gönder" as UC25
+  usecase "UC-20\nYorumu gizle / geri aç" as UC20
+  usecase "UC-19\nKampüsleri yönet" as UC19
 }
 M --> UC13
 M --> UC14
@@ -21,8 +24,12 @@ M --> UC15
 M --> UC16
 A --> UC17
 A --> UC18
-A --> UC19
+A --> UC24
+A --> UC25
 A --> UC20
+A --> UC19
 UC18 ..> UC17 : <<extend>>
 UC13 ..> UC17 : besler
+UC18 --> E
+UC25 --> E
 @enduml

@@ -73,12 +73,13 @@
   </div>
   <div>
     <table class="meta">
-      <tr><td>Belge sürümü</td><td>1.0 — V1 (ilk sunum)</td></tr>
-      <tr><td>Tarih</td><td>22 Ekim 2026</td></tr>
-      <tr><td>Proje türü</td><td>Ders projesi · 2 kişilik ekip</td></tr>
-      <tr><td>Ekip</td><td>Burç ______________ · ______________</td></tr>
-      <tr><td>Teknoloji</td><td>Expo (React Native) · Supabase (PostgreSQL)</td></tr>
-      <tr><td>Durum</td><td>V1 çalışır durumda (öğrenci uygulaması), mekan ve admin panelleri taslak</td></tr>
+      <tr><td>Belge sürümü</td><td>2.0 — V2 (paneller canlı)</td></tr>
+      <tr><td>Tarih</td><td>5 Kasım 2026</td></tr>
+      <tr><td>Önceki sürüm</td><td>1.0 — 22 Ekim 2026 (ilk sunum)</td></tr>
+      <tr><td>Proje türü</td><td>Ders projesi · 2 kişilik ekip · İstanbul Arel Üniversitesi</td></tr>
+      <tr><td>Ekip</td><td>Mazlum Atila · Burç Perçin</td></tr>
+      <tr><td>Teknoloji</td><td>Expo (React Native) · Supabase (PostgreSQL, Auth, Edge Functions)</td></tr>
+      <tr><td>Durum</td><td>Öğrenci uygulaması, misafir modu, mekan paneli ve yönetim paneli çalışır durumda; web ve Android derlemesi alınabiliyor</td></tr>
     </table>
   </div>
 </section>
@@ -86,58 +87,75 @@
 <!-- ============================ İÇİNDEKİLER ============================ -->
 <h1>İçindekiler</h1>
 <ol class="toc">
-  <li><a href="#giris">Giriş</a> — amaç, kapsam, tanımlar</li>
+  <li><a href="#giris">Giriş</a> — amaç, kapsam, tanımlar, sürüm değişiklikleri</li>
   <li><a href="#genel">Genel tanım</a> — problem, çözüm, aktörler, kısıtlar, varsayımlar</li>
-  <li><a href="#uc">Use case diyagramları ve senaryolar</a></li>
+  <li><a href="#uc">Use case diyagramları, akışlar ve senaryolar</a></li>
   <li><a href="#us">Kullanıcı hikayeleri ve kabul kriterleri</a></li>
   <li><a href="#fr">İşlevsel gereksinimler</a></li>
   <li><a href="#nfr">İşlevsel olmayan gereksinimler</a></li>
   <li><a href="#kvkk">KVKK ve kişisel verilerin korunması</a></li>
   <li><a href="#veri">Veri modeli ve backend mimarisi</a></li>
   <li><a href="#risk">Riskler, kısıtlar ve açık konular</a></li>
-  <li><a href="#surum">Sürüm kapsamı (V1 ve sonrası)</a></li>
-  <li><a href="#ek">Ekler — ekran listesi, teknoloji yığını, izlenebilirlik</a></li>
+  <li><a href="#surum">Sürüm kapsamı (V1, V2 ve sonrası)</a></li>
+  <li><a href="#ek">Ekler — ekran listesi, teknoloji yığını, test, izlenebilirlik</a></li>
 </ol>
 
 <!-- ============================ 1. GİRİŞ ============================ -->
 <h1 id="giris">1. Giriş</h1>
 
 <h2>1.1 Amaç</h2>
-<p>Bu belge, Uğrak uygulamasının ilk sürümünün (V1) ve sonraki sürümlerde eklenecek özelliklerin gereksinimlerini tanımlar. Belge; ders hocasına sunulmak, ekip içinde ortak bir referans oluşturmak ve geliştirme ile test sürecinde kabul kriterlerini belirlemek amacıyla hazırlanmıştır.</p>
+<p>Bu belge, Uğrak uygulamasının gereksinimlerini tanımlar. 2.0 sürümü, 22 Ekim’deki ilk sunumdan (V1) sonra yapılan iki geliştirme aşamasını kapsar: <b>Faz 1</b> (güvenlik sıkılaştırması, misafir modu, konuma göre keşif) ve <b>Faz 2</b> (canlı mekan paneli, canlı yönetim paneli, mekan sahibi davet akışı, şifre sıfırlama, hesap silme). Belge; ders hocasına sunulmak, ekip içinde ortak bir referans oluşturmak ve test sürecinde kabul kriterlerini belirlemek amacıyla hazırlanmıştır.</p>
 
 <h2>1.2 Kapsam</h2>
-<p><b>Uğrak</b>, yalnızca İstanbul’daki üniversitelerin aktif öğrencilerinin, üniversitenin verdiği <code>.edu.tr</code> e-posta adresiyle kayıt olabildiği bir platformdur. Öğrenciler kampüs çevresindeki kafe, restoran ve çalışma mekanlarını öğrenciye özel dört kriterle (fiyat, ders çalışmaya uygunluk, porsiyon, ortam) puanlar; mekanlar ise yalnızca doğrulanmış öğrencilerin kullanabildiği tek kullanımlık kampanya kodları sunar.</p>
-<p>Uygulama tek kod tabanıyla web, Android ve iOS’ta çalışacak şekilde geliştirilmektedir. <b>V1 web uygulaması olarak sunulur.</b></p>
+<p><b>Uğrak</b>, İstanbul’daki üniversitelerin aktif öğrencilerinin, üniversitenin verdiği <code>.edu.tr</code> e-posta adresiyle kayıt olabildiği bir platformdur. Öğrenciler mekanları öğrenciye özel dört kriterle (fiyat, ders çalışmaya uygunluk, porsiyon, ortam) puanlar; mekanlar ise yalnızca doğrulanmış öğrencilerin kullanabildiği, 10 dakika geçerli ve tek kullanımlık kampanya kodları sunar. Okul e-postası olmayanlar uygulamaya <b>misafir</b> olarak bakabilir.</p>
+<p>Uygulama tek kod tabanıyla web, Android ve iOS’ta çalışır. Web ve mobil birlikte geliştirilir; Android için APK derlemesi EAS Build ile alınır.</p>
 <div class="box">
-  <b>V1’de çalışır durumda olanlar:</b> okul e-postasıyla kayıt ve giriş, doğrulama maili, yıllık yeniden doğrulama, KVKK onayı, basit pixel avatar, mekan listesi ve detayı, 4 kriterli puan ve yorum, favoriler, kampanya kodu (QR + 6 hane), PostgreSQL veritabanı, güvenlik kuralları (RLS).<br>
-  <b>V1’de taslak (örnek veri) olanlar:</b> mekan paneli, admin paneli.<br>
-  <b>Sonraki sürümler:</b> harita, forum, bildirimler, misafir ve mezun rolleri, mekan verisinin dış kaynaktan çekilmesi.
+  <b>V1’de (22 Ekim) çalışanlar:</b> okul e-postasıyla kayıt ve giriş, doğrulama maili, yıllık yeniden doğrulama, KVKK onayı, pixel avatar, mekan listesi ve detayı, 4 kriterli puan ve yorum, favoriler, kampanya kodu (QR + 6 karakter), RLS kuralları.<br>
+  <b>V2’de (bu sürüm) eklenenler:</b> misafir modu, konum izniyle ya da kampüs seçerek keşif, şifremi unuttum, hesap ve veri silme, mekan başvuru formu, canlı mekan paneli (kamerayla QR okutma, kampanya yönetimi, istatistik), canlı yönetim paneli (başvuru onayı, mekan sahibi daveti, mekan düzenleme, yorum moderasyonu, kampüs yönetimi), fonksiyon yetki kilidi ve 150 kurallı otomatik erişim testi.<br>
+  <b>Sonraki sürümler:</b> harita, forum, bildirimler, şikayet butonu, mezun rolü, mekan fotoğrafları, mekan verisinin dış kaynaktan çekilmesi.
 </div>
 
 <h2>1.3 Tanımlar ve kısaltmalar</h2>
 <table>
   <thead><tr><th style="width:28%">Terim</th><th>Açıklama</th></tr></thead>
   <tbody>
-    <tr><td>Doğrulanmış öğrenci</td><td>Okul e-posta adresine gönderilen linke tıklamış ve son doğrulamasının üzerinden 365 gün geçmemiş kullanıcı.</td></tr>
-    <tr><td>Yıllık yeniden doğrulama</td><td>Doğrulama süresi dolan kullanıcının, okul adresine gelen 6 haneli kodla öğrenciliğini yenilemesi.</td></tr>
+    <tr><td>Doğrulanmış öğrenci</td><td>Okul e-posta adresine gönderilen linke tıklamış ve son doğrulamasının üzerinden 365 gün geçmemiş öğrenci hesabı. Mekan sahibi ve admin hesapları bu tanımın dışındadır.</td></tr>
+    <tr><td>Misafir</td><td>Giriş yapmamış kullanıcı. Mekanları, puanları, yorumları ve kampanyaları görür; favori ve karakteri yalnızca kendi cihazında tutulur. Puan veremez, kod alamaz.</td></tr>
+    <tr><td>Yıllık yeniden doğrulama</td><td>Doğrulama süresi dolan kullanıcının, okul adresine gelen link ya da 6–10 haneli kodla öğrenciliğini yenilemesi.</td></tr>
     <tr><td>Kampanya kodu</td><td>Öğrencinin bir kampanya için aldığı, 10 dakika geçerli, tek kullanımlık 6 karakterli kod ve QR karşılığı.</td></tr>
     <tr><td>Kriter puanı</td><td>Fiyat/performans, ders çalışmaya uygunluk (priz, wifi, sessizlik), porsiyon ve ortam için 1–5 arası puan.</td></tr>
-    <tr><td>Mekan sahibi</td><td>Uğrak ekibiyle anlaşıp hesabı ekip tarafından açılan, kendi mekanının kampanyalarını yöneten kullanıcı.</td></tr>
-    <tr><td>Admin</td><td>Uğrak ekibi; mekan başvurularını, mekan hesaplarını ve üniversite alan adı listesini yönetir.</td></tr>
+    <tr><td>Mekan başvurusu</td><td>Mekan yetkilisinin giriş yapmadan doldurduğu katılım formu. Admin inceler, not alır, görüşür, onaylar ya da reddeder.</td></tr>
+    <tr><td>Mekan sahibi</td><td>Başvurusu onaylanan mekanın yetkilisi. Hesabı admin açar; kendisine şifre belirleme linki gider. Kendi mekanının kampanyalarını yönetir ve öğrenci kodlarını doğrular. Öğrenci sayılmaz.</td></tr>
+    <tr><td>Davet (owner invite)</td><td>Admin’in bir mekan sahibi e-postası için açtığı, 15 dakika geçerli, tek kullanımlık izin. Okul e-postası olmayan bir adresle hesap açılmasına yalnızca bu izin varken izin verilir.</td></tr>
+    <tr><td>Admin</td><td>Uğrak ekibi; başvuruları, mekanları, mekan sahiplerini, yorum moderasyonunu ve kampüs listesini yönetir. Rol yalnızca veritabanından elle atanır.</td></tr>
+    <tr><td>Kampüs</td><td>Bir üniversitenin konumu bilinen yerleşkesi. Konum izni vermeyen kullanıcı mekanları bir kampüse göre sıralar.</td></tr>
     <tr><td>RLS</td><td>Row Level Security — PostgreSQL’in satır düzeyinde erişim kuralları. Kullanıcının hangi satırı okuyup yazabileceğini veritabanı belirler.</td></tr>
+    <tr><td>Edge Function</td><td>Supabase üzerinde çalışan küçük sunucu fonksiyonu (Deno). Gizli servis anahtarı gerektiren işlemler (hesap açma, hesap silme) burada yapılır; anahtar uygulamaya hiç gelmez.</td></tr>
     <tr><td>OTP</td><td>One-Time Password — tek kullanımlık doğrulama kodu.</td></tr>
     <tr><td>KVKK</td><td>6698 sayılı Kişisel Verilerin Korunması Kanunu.</td></tr>
     <tr><td>MoSCoW</td><td>Önceliklendirme: Must (olmazsa olmaz), Should (olmalı), Could (olabilir), Won’t (bu sürümde yok).</td></tr>
-    <tr><td>Demo modu</td><td>Supabase bağlantısı tanımlı değilken uygulamanın veriyi tarayıcıda tuttuğu ve doğrulama maillerini uygulama içinde gösterdiği sunum modu.</td></tr>
+    <tr><td>Demo modu</td><td>Supabase bağlantısı tanımlı değilken uygulamanın veriyi cihazda tuttuğu ve mailleri uygulama içi “demo gelen kutusu”nda gösterdiği sunum modu. Hazır öğrenci, mekan sahibi ve admin hesapları içerir.</td></tr>
   </tbody>
 </table>
 
-<h2>1.4 Referanslar</h2>
+<h2>1.4 Sürüm değişiklikleri (1.0 → 2.0)</h2>
+<table>
+  <thead><tr><th style="width:26%">Konu</th><th>Değişiklik</th></tr></thead>
+  <tbody>
+    <tr><td>Aktörler</td><td>Misafir aktörü eklendi (V2). Mekan sahibi ve admin taslaktan canlıya geçti. Doğrulaması dolan kullanıcı artık uygulamaya bakabiliyor; yalnızca puan ve kod kapalı.</td></tr>
+    <tr><td>Use case’ler</td><td>UC-21 Şifremi unuttum, UC-22 Hesabımı sil, UC-23 Konum / kampüs seçimi, UC-24 Mekanı düzenle / kapat, UC-25 Sahip ata / daveti tekrar gönder eklendi. UC-13 “iletişime geç” yerine “başvuru formu”, UC-19 “alan adları” yerine “kampüsler”, UC-20 “şikayet” yerine “yorum gizle / geri aç” oldu.</td></tr>
+    <tr><td>Diyagramlar</td><td>Tüm use case diyagramları güncellendi; mekan katılım akışı (Şekil 6) ve kampanya kodu sıra diyagramı (Şekil 7) eklendi; ER diyagramına <code>campuses</code>, <code>owner_invites</code>, <code>redeem_attempts</code> eklendi.</td></tr>
+    <tr><td>Gereksinimler</td><td>FR-31–FR-52 ve NFR-15–NFR-20 eklendi; taslak olan FR’ler canlıya çekildi.</td></tr>
+    <tr><td>KVKK</td><td>Konum yalnızca cihazda kullanılır; misafir verisi cihazda kalır; hesap silme hakkı uygulamada kullanılabilir hâle geldi.</td></tr>
+  </tbody>
+</table>
+
+<h2>1.5 Referanslar</h2>
 <ul>
   <li>6698 sayılı Kişisel Verilerin Korunması Kanunu ve Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ</li>
-  <li>Supabase dokümantasyonu — Auth, Row Level Security, Database Functions</li>
-  <li>Expo / Expo Router dokümantasyonu (SDK 58)</li>
-  <li>Proje kaynak kodu: <code>supabase/schema.sql</code>, <code>src/</code></li>
+  <li>Supabase dokümantasyonu — Auth, Row Level Security, Database Functions, Edge Functions</li>
+  <li>Expo / Expo Router dokümantasyonu (SDK 58), EAS Build</li>
+  <li>Proje kaynak kodu: <code>supabase/schema.sql</code>, <code>supabase/2026-11-04-faz1-…sql</code>, <code>supabase/2026-11-05-faz2-paneller.sql</code>, <code>supabase/functions/</code>, <code>src/</code></li>
 </ul>
 
 <!-- ============================ 2. GENEL TANIM ============================ -->
@@ -151,83 +169,90 @@
 </ul>
 
 <h2>2.2 Çözüm ve ürün perspektifi</h2>
-<p>Uğrak, kaydı yalnızca okul e-posta adresiyle mümkün kılarak her yorumun gerçek bir öğrenciden geldiğini garanti eder. Puanlama öğrenciye özel dört kritere ayrılır. Mekanlar, doğrulanmış öğrencilere tek kullanımlık ve kısa süreli kodlarla kampanya sunar. Platform; öğrenci uygulaması (web + mobil), mekan paneli (web) ve yönetim panelinden oluşur ve tek bir Supabase (PostgreSQL) backend’i paylaşır.</p>
+<p>Uğrak, puan ve kampanya kodunu yalnızca okul e-postasıyla doğrulanmış öğrencilere açarak her yorumun gerçek bir öğrenciden geldiğini garanti eder. Puanlama öğrenciye özel dört kritere ayrılır. Mekanlar, doğrulanmış öğrencilere tek kullanımlık ve kısa süreli kodlarla kampanya sunar ve kodu kasada kamerayla okutarak doğrular. Platform; öğrenci uygulaması (web + mobil), mekan paneli ve yönetim panelinden oluşur. Üçü aynı uygulamanın içindedir ve tek bir Supabase backend’ini paylaşır; kişi hangi ekranları göreceğini rolüne göre belirler.</p>
 
 <h2>2.3 Aktörler ve kullanıcı sınıfları</h2>
 <table>
   <thead><tr><th style="width:20%">Aktör</th><th>Tanım ve yetkiler</th><th style="width:16%">Sürüm</th></tr></thead>
   <tbody>
-    <tr><td><b>Öğrenci</b></td><td>İstanbul’daki bir üniversitenin okul e-postasıyla kayıt olmuş ve doğrulanmış kullanıcı. Mekanları görür, puan ve yorum yazar, favori ekler, kampanya kodu alır.</td><td><span class="tag v1">V1</span></td></tr>
-    <tr><td><b>Doğrulaması dolmuş kullanıcı</b></td><td>Son doğrulamasının üzerinden 365 gün geçmiş öğrenci. Yeniden doğrulayana kadar puan veremez ve kampanya kodu alamaz; yeniden doğrulama ekranına yönlendirilir.</td><td><span class="tag v1">V1</span></td></tr>
-    <tr><td><b>Mekan sahibi</b></td><td>Uğrak ekibiyle iletişime geçip anlaşan mekanın yetkilisi. Hesabı ekip açar. Kendi mekanının kampanyalarını yönetir, öğrenci kodlarını doğrular, istatistikleri görür.</td><td><span class="tag tsl">V1 taslak</span> <span class="tag v2">V2 canlı</span></td></tr>
-    <tr><td><b>Admin</b></td><td>Uğrak ekibi. Mekan başvurularını ve hesaplarını, üniversite alan adı listesini ve şikayetleri yönetir.</td><td><span class="tag tsl">V1 taslak</span> <span class="tag v2">V2 canlı</span></td></tr>
-    <tr><td><b>E-posta servisi</b> (sistem)</td><td>Supabase Auth. Doğrulama linkini ve yıllık doğrulama kodunu öğrencinin okul adresine gönderir.</td><td><span class="tag v1">V1</span></td></tr>
-    <tr><td><b>Misafir</b></td><td>Okul e-postası olmayan kullanıcı. Mekanları görüntüleyebilir; puan, kampanya ve forum kapalıdır. <i>Kararı sonraki sürüme ertelendi.</i></td><td><span class="tag wont">Sonraki</span></td></tr>
-    <tr><td><b>Mezun</b></td><td>Okul e-postası mezuniyet sonrası kapanabildiği için ayrı bir doğrulama yöntemi gerektirir. <i>Kararı sonraki sürüme ertelendi.</i> V1’de yeniden doğrulaması tutmayan hesap görüntüleme modunda kalır.</td><td><span class="tag wont">Sonraki</span></td></tr>
+    <tr><td><b>Misafir</b></td><td>Giriş yapmamış kullanıcı. Mekanları, puanları, yorumları ve aktif kampanyaları görür; konumla ya da kampüs seçerek sıralar. Favori ve karakteri yalnızca kendi cihazında tutulur ve giriş yapınca hesaba taşınır. Puan veremez, kampanya kodu alamaz; bu işlemlerde girişe yönlendirilir.</td><td><span class="tag v2">V2</span></td></tr>
+    <tr><td><b>Öğrenci</b></td><td>İstanbul’daki bir üniversitenin okul e-postasıyla kayıt olmuş ve doğrulanmış kullanıcı. Misafirin yapabildiklerine ek olarak puan ve yorum yazar, kampanya kodu alır, hesabını silebilir.</td><td><span class="tag v1">V1</span></td></tr>
+    <tr><td><b>Doğrulaması dolmuş kullanıcı</b></td><td>Son doğrulamasının üzerinden 365 gün geçmiş öğrenci. Uygulamaya bakmaya devam eder; puan veremez ve kampanya kodu alamaz. Bu işlemleri denediğinde yıllık doğrulama ekranına yönlendirilir.</td><td><span class="tag v1">V1</span> <span class="tag v2">V2 güncel</span></td></tr>
+    <tr><td><b>Mekan sahibi</b></td><td>Başvurusu onaylanmış mekanın yetkilisi. Hesabı admin açar, şifresini kendisi belirler. Kendi mekanının kampanyalarını açar, durdurur ve uzatır; öğrenci kodlarını QR okutarak ya da yazarak doğrular; özet, puan ve yorumları görür. Öğrenci değildir; puan veremez, kod alamaz.</td><td><span class="tag v2">V2 canlı</span></td></tr>
+    <tr><td><b>Admin</b></td><td>Uğrak ekibi. Başvuruları yönetir, mekan ve sahip hesabını açar, sahip atar veya ayırır, mekanları düzenler ya da kapatır, yorumları gizler, kampüs listesini yönetir.</td><td><span class="tag v2">V2 canlı</span></td></tr>
+    <tr><td><b>E-posta servisi</b> (sistem)</td><td>Supabase Auth + SMTP. Doğrulama linki, yıllık doğrulama linki/kodu, şifre belirleme linki ve davet maillerini gönderir.</td><td><span class="tag v1">V1</span></td></tr>
+    <tr><td><b>Mezun</b></td><td>Okul e-postası mezuniyet sonrası kapanabildiği için ayrı bir doğrulama yöntemi gerektirir. <i>Kararı sonraki sürüme ertelendi.</i> Şimdilik doğrulaması dolan hesap gibi davranır.</td><td><span class="tag wont">Sonraki</span></td></tr>
   </tbody>
 </table>
 
 <h2>2.4 Çalışma ortamı</h2>
 <ul>
-  <li><b>İstemci:</b> Güncel Chrome, Safari, Firefox, Edge (masaüstü ve mobil tarayıcı). Aynı kod Expo Go / derlenmiş uygulama ile Android 10+ ve iOS 16+ cihazlarda çalışır.</li>
-  <li><b>Sunucu:</b> Supabase (yönetilen PostgreSQL, Auth, REST API). Uygulamaya özel ayrı bir sunucu yoktur; iş kuralları veritabanı fonksiyonları, tetikleyiciler ve RLS ile uygulanır.</li>
-  <li><b>Barındırma:</b> Web derlemesi statik dosya olarak herhangi bir statik barındırıcıda (Netlify, Vercel vb.) yayınlanabilir.</li>
+  <li><b>İstemci:</b> Güncel Chrome, Safari, Firefox, Edge (masaüstü ve mobil tarayıcı). Aynı kod Android 10+ ve iOS 16+ cihazlarda derlenmiş uygulama (APK) ya da geliştirme sırasında Expo Go ile çalışır.</li>
+  <li><b>Sunucu:</b> Supabase (yönetilen PostgreSQL, Auth, REST API, Edge Functions). Uygulamaya özel ayrı bir sunucu yoktur; iş kuralları veritabanı fonksiyonları, tetikleyiciler ve RLS ile, gizli anahtar gerektiren iki işlem ise Edge Function ile uygulanır.</li>
+  <li><b>Barındırma:</b> Web derlemesi statik dosya olarak herhangi bir statik barındırıcıda yayınlanabilir; Android derlemesi EAS Build ile alınır.</li>
+  <li><b>Donanım izinleri:</b> konum (isteğe bağlı, yakın mekanlar için) ve kamera (yalnızca mekan panelinde QR okutmak için).</li>
 </ul>
 
 <h2>2.5 Tasarım ve uygulama kısıtları</h2>
 <ul>
-  <li>Kayıt yalnızca <code>.edu.tr</code> uzantılı ve sistemdeki İstanbul üniversiteleri listesinde yer alan alan adlarıyla yapılabilir.</li>
+  <li>Öğrenci kaydı yalnızca <code>.edu.tr</code> uzantılı ve sistemdeki İstanbul üniversiteleri listesinde yer alan alan adlarıyla yapılabilir. Okul dışı adresle hesap yalnızca admin’in açtığı mekan sahibi davetiyle açılabilir.</li>
+  <li>Mekanlar İstanbul sınırları içinde olmalıdır (enlem 40,80–41,60; boylam 27,90–29,95). Kural veritabanında da uygulanır.</li>
   <li>Uygulama arayüzü Türkçedir; tarih ve saatler Türkiye saatine göre gösterilir.</li>
-  <li>Öğrenci tarafı mobil öncelikli tasarlanır (480 px genişlik hedefi); paneller masaüstü öncelikli tasarlanır.</li>
+  <li>Öğrenci tarafı mobil öncelikli tasarlanır; paneller geniş ekranda iki sütun, telefonda tek sütun çalışır.</li>
   <li>Görsel kimlik: retro-pixel tarz. Avatar ve arayüz özgün çizimdir; başka oyunların çizimleri kullanılmaz (telif).</li>
-  <li>Backend olarak Supabase / PostgreSQL kullanılır; ders kapsamında başka bir backend zorunluluğu yoktur.</li>
-  <li>Mekan verisi ekip tarafından elle girilmez; V1’de örnek veri kullanılır, ileride mekan başvuruları ve dış kaynak (ör. Google Places) üzerinden gelir.</li>
+  <li>Backend olarak Supabase / PostgreSQL kullanılır. Gizli servis anahtarı yalnızca Edge Function’larda bulunur, uygulamaya konmaz.</li>
+  <li>Mekan verisi ekip tarafından başvurular üzerinden girilir; dış kaynaktan (ör. Google Places) çekme sonraki sürüme bırakılmıştır.</li>
 </ul>
 
 <h2>2.6 Varsayımlar ve bağımlılıklar</h2>
 <ul>
   <li>Her öğrencinin üniversitesi tarafından verilmiş, erişebildiği bir e-posta adresi vardır.</li>
   <li>Okul e-posta adresine erişebilmek, o adresin sahibinin aktif öğrenci olduğu anlamına gelir. (Personel istisnası için bkz. Bölüm 9.)</li>
-  <li>Supabase’in e-posta gönderim servisi (veya bağlanacak SMTP servisi) okul mail sunucularına teslimat yapabilir.</li>
-  <li>Mekan sahipleri kampanya kodunu kasada kontrol etmeyi ve öğrenci kimlik kartına bakmayı kabul eder.</li>
+  <li>Bağlanan SMTP servisi okul mail sunucularına teslimat yapabilir. Supabase’in varsayılan mail servisi yalnızca proje üyelerine mail attığı için gerçek kullanımda özel SMTP zorunludur.</li>
+  <li>Supabase’te Site URL ve izinli yönlendirme adresleri doğru tanımlanmıştır; aksi hâlde maildeki linkler uygulamaya dönemez.</li>
+  <li>Mekan sahipleri kampanya kodunu kasada kontrol etmeyi ve gerekirse öğrenci kimlik kartına bakmayı kabul eder.</li>
 </ul>
 
 <!-- ============================ 3. USE CASE ============================ -->
-<h1 id="uc">3. Use case diyagramları ve senaryolar</h1>
-<p>Bu bölümde sistemin aktörlerle etkileşimi dört diyagramla gösterilmiş, ardından kritik use case’ler senaryo tablolarıyla ayrıntılandırılmıştır. Use case’lerin tamamının listesi Bölüm 3.5’tedir.</p>
+<h1 id="uc">3. Use case diyagramları, akışlar ve senaryolar</h1>
+<p>Bu bölümde sistemin aktörlerle etkileşimi dört use case diyagramıyla, iki etkinlik diyagramıyla ve bir sıra diyagramıyla gösterilmiş; ardından kritik use case’ler senaryo tablolarıyla ayrıntılandırılmıştır. Use case’lerin tamamının listesi Bölüm 3.9’dadır.</p>
 
-<div class="figure"><img src="diagrams/uc1_genel.svg" style="max-height:125mm"><div class="caption">Şekil 1 — Sistem bağlamı: aktörler ve ana işlev grupları</div></div>
+<div class="figure"><img src="diagrams/uc1_genel.svg" style="max-height:125mm"><div class="caption">Şekil 1 — Sistem bağlamı: aktörler ve ana işlev grupları. Öğrenci, misafirin yapabildiği her şeyi yapabilir (genelleme).</div></div>
 
-<div class="figure"><img src="diagrams/uc2_hesap.svg"><div class="caption">Şekil 2 — Hesap, doğrulama ve profil use case’leri</div></div>
+<div class="figure"><img src="diagrams/uc2_hesap.svg"><div class="caption">Şekil 2 — Hesap, doğrulama, şifre ve profil use case’leri</div></div>
 
-<div class="figure"><img src="diagrams/uc3_mekan.svg"><div class="caption">Şekil 3 — Mekan keşfi, puanlama ve kampanya use case’leri</div></div>
+<div class="figure"><img src="diagrams/uc3_mekan.svg"><div class="caption">Şekil 3 — Mekan keşfi, puanlama ve kampanya use case’leri. Puan ve kod almak, geçerli öğrenci doğrulamasını içerir (include).</div></div>
 
-<div class="figure"><img src="diagrams/uc4_panel.svg"><div class="caption">Şekil 4 — Mekan paneli ve yönetim paneli use case’leri (V1’de taslak ekran)</div></div>
+<div class="figure"><img src="diagrams/uc4_panel.svg"><div class="caption">Şekil 4 — Mekan paneli ve yönetim paneli use case’leri</div></div>
 
-<div class="landscape"><img src="diagrams/akis_dogrulama.svg"><div class="caption">Şekil 5 — Kayıt ve yıllık doğrulama akışı (etkinlik diyagramı)</div></div>
+<div class="landscape"><img src="diagrams/akis_dogrulama.svg"><div class="caption">Şekil 5 — Misafirden doğrulanmış öğrenciye: kayıt ve yıllık doğrulama akışı (etkinlik diyagramı)</div></div>
+
+<div class="landscape"><img src="diagrams/akis_mekan.svg"><div class="caption">Şekil 6 — Mekan katılımı: başvurudan ilk kampanyaya (kulvarlı etkinlik diyagramı)</div></div>
 <div style="page-break-before:always"></div>
+
+<div class="figure"><img src="diagrams/sira_kod.svg" style="max-height:200mm"><div class="caption">Şekil 7 — Kampanya kodunun alınması ve kasada doğrulanması (sıra diyagramı)</div></div>
 
 <h2>3.1 UC-01 Kayıt ol</h2>
 <div class="uc"><div class="t">UC-01 · Kayıt ol</div><table>
-  <tr><td>Aktör</td><td>Öğrenci (birincil), E-posta servisi (ikincil)</td></tr>
+  <tr><td>Aktör</td><td>Misafir → Öğrenci (birincil), E-posta servisi (ikincil)</td></tr>
   <tr><td>Ön koşul</td><td>Kullanıcının oturumu yok; üniversitesinin verdiği e-posta adresine erişimi var.</td></tr>
   <tr><td>Ana akış</td><td><ol>
-    <li>Öğrenci “Kayıt ol” ekranını açar.</li>
+    <li>Misafir “Kayıt ol” ekranını açar (ya da puan / kod almak istediğinde buraya yönlendirilir).</li>
     <li>Takma ad, okul e-postası, şifre ve şifre tekrarını girer.</li>
-    <li>Sistem e-posta adresini yazarken kontrol eder ve eşleşen üniversiteyi ve kampüsü gösterir.</li>
+    <li>Sistem e-posta adresini yazarken kontrol eder ve eşleşen üniversiteyi gösterir.</li>
     <li>Öğrenci “aktif öğrenciyim” beyanını ve KVKK aydınlatma metni onayını işaretler.</li>
-    <li>“Kayıt ol”a basar. Sistem alan adını veritabanında tekrar kontrol eder, hesabı ve profili oluşturur.</li>
+    <li>“Kayıt ol”a basar. Veritabanı tetikleyicisi alan adını tekrar kontrol eder, hesabı ve profili oluşturur.</li>
     <li>E-posta servisi okul adresine doğrulama linki gönderir; öğrenci “Mailini kontrol et” ekranına yönlendirilir.</li>
   </ol></td></tr>
   <tr><td>Alternatif akışlar</td><td>
-    3a. Adres <code>.edu.tr</code> ile bitmiyor → “Sadece üniversitenin verdiği .edu.tr adresiyle kayıt olunabilir.”<br>
+    3a. Adres <code>.edu.tr</code> ile bitmiyor → “Sadece üniversitenin verdiği .edu.tr adresiyle kayıt olunabilir.” Mekan sahipleri için “Mekan sahibiyim, başvur” bağlantısı gösterilir.<br>
     3b. Alan adı listedeki İstanbul üniversitelerinden birine ait değil → “Uğrak şimdilik sadece İstanbul’da.”<br>
     4a. Beyan veya KVKK onayı eksik → ilgili alan altında hata gösterilir.<br>
     5a. Şifre 8 karakterden kısa veya tekrar eşleşmiyor → alan hatası.<br>
     5b. Adres zaten kayıtlı → “Bu e-posta ile zaten bir hesap var.”<br>
     5c. İstek doğrudan API’ye gönderilse bile veritabanı tetikleyicisi geçersiz alan adını reddeder.
   </td></tr>
-  <tr><td>Son koşul</td><td>Doğrulanmamış bir hesap ve profil oluşur (<code>verified_at</code> boş); KVKK onay zamanı kaydedilir.</td></tr>
+  <tr><td>Son koşul</td><td>Doğrulanmamış bir hesap ve profil oluşur (<code>verified_at</code> boş); KVKK onay zamanı kaydedilir. Cihazdaki misafir favorileri ilk girişte hesaba taşınır.</td></tr>
 </table></div>
 
 <h2>3.2 UC-02 E-posta adresini doğrula · UC-04 Yıllık yeniden doğrula</h2>
@@ -235,11 +260,11 @@
   <tr><td>Aktör</td><td>Öğrenci, E-posta servisi</td></tr>
   <tr><td>Ön koşul</td><td>UC-01 tamamlanmış, doğrulama maili gönderilmiş.</td></tr>
   <tr><td>Ana akış</td><td><ol>
-    <li>Öğrenci okul mail kutusunu açar ve “Uğrak — Öğrenci adresini doğrula” mailindeki linke tıklar.</li>
+    <li>Öğrenci okul mail kutusunu açar ve doğrulama mailindeki linke tıklar.</li>
     <li>Sistem e-posta onay zamanını kaydeder, profildeki <code>verified_at</code> alanını doldurur ve oturumu açar.</li>
-    <li>İlk girişte öğrenci avatar oluşturucuya (UC-06), ardından Keşfet ekranına yönlendirilir.</li>
+    <li>İlk girişte öğrenci karakter oluşturucuya (UC-06), ardından Keşfet ekranına yönlendirilir.</li>
   </ol></td></tr>
-  <tr><td>Alternatif akışlar</td><td>1a. Mail gelmedi → “Maili tekrar gönder” (60 saniye bekleme süresiyle).<br>1b. Öğrenci doğrulamadan giriş yapmaya çalışır → “E-posta adresin henüz doğrulanmamış” uyarısı ve doğrulama ekranına geçiş.</td></tr>
+  <tr><td>Alternatif akışlar</td><td>1a. Mail gelmedi → “Maili tekrar gönder” (60 saniye bekleme süresiyle). · 1b. Öğrenci doğrulamadan giriş yapmaya çalışır → “E-posta adresin henüz doğrulanmamış” uyarısı ve doğrulama ekranına geçiş. · 1c. Linkin süresi dolmuş ya da daha önce kullanılmış → giriş ekranında anlaşılır bir hata ve yeni link isteme seçeneği.</td></tr>
   <tr><td>Son koşul</td><td>Kullanıcı 365 gün boyunca doğrulanmış öğrencidir.</td></tr>
 </table></div>
 
@@ -247,16 +272,43 @@
   <tr><td>Aktör</td><td>Doğrulaması dolmuş kullanıcı, E-posta servisi</td></tr>
   <tr><td>Ön koşul</td><td>Kullanıcının oturumu açık; son doğrulamasının üzerinden 365 gün geçmiş.</td></tr>
   <tr><td>Ana akış</td><td><ol>
-    <li>Uygulama açılışta doğrulama süresini kontrol eder ve kullanıcıyı “Yıllık doğrulama” ekranına yönlendirir.</li>
-    <li>Kullanıcı “Kod gönder”e basar; okul adresine 6 haneli kod gönderilir.</li>
-    <li>Kullanıcı kodu girer. Sistem kodu doğrular ve <code>refresh_verification()</code> fonksiyonuyla doğrulama tarihini yeniler.</li>
-    <li>Kullanıcı uygulamaya döner.</li>
+    <li>Kullanıcı uygulamaya bakmaya devam eder; profilde ve puan/kod alanlarında “Öğrenciliğini yenile” uyarısı görünür.</li>
+    <li>Kullanıcı yenileme ekranında “Kod gönder”e basar; okul adresine link ve kod içeren bir mail gönderilir.</li>
+    <li>Kullanıcı ya linke tıklar ya da 6–10 haneli kodu girer. Sistem doğrular ve <code>refresh_verification()</code> ile doğrulama tarihini yeniler.</li>
+    <li>Kullanıcı kaldığı yere döner.</li>
   </ol></td></tr>
-  <tr><td>Alternatif akışlar</td><td>3a. Kod hatalı veya süresi dolmuş → “Kod hatalı ya da süresi dolmuş.” · 3b. Kullanıcı okul mailine erişemiyor (mezuniyet vb.) → hesap görüntüleme modunda kalır; puan verme ve kampanya kodu kapalıdır.</td></tr>
+  <tr><td>Alternatif akışlar</td><td>3a. Kod hatalı veya süresi dolmuş → “Kod hatalı ya da süresi dolmuş.” · 3b. Kullanıcı okul mailine erişemiyor (mezuniyet vb.) → hesap bakma modunda kalır; puan verme ve kampanya kodu kapalıdır.</td></tr>
   <tr><td>Son koşul</td><td><code>verified_at</code> güncellenir, yeni 365 günlük süre başlar.</td></tr>
 </table></div>
 
-<h2>3.3 UC-09 Puan ver ve yorum yaz</h2>
+<h2>3.3 UC-21 Şifremi unuttum / şifre belirle · UC-22 Hesabımı sil</h2>
+<div class="uc"><div class="t">UC-21 · Şifremi unuttum / şifre belirle</div><table>
+  <tr><td>Aktör</td><td>Öğrenci veya mekan sahibi, E-posta servisi</td></tr>
+  <tr><td>Ön koşul</td><td>Hesap var; kullanıcı e-posta adresine erişebiliyor. (Mekan sahibi için bu akış ilk şifresini belirlemek için de kullanılır.)</td></tr>
+  <tr><td>Ana akış</td><td><ol>
+    <li>Kullanıcı giriş ekranında “Şifremi unuttum”a basar ve e-postasını yazar.</li>
+    <li>Sistem, adres kayıtlı olsun ya da olmasın aynı mesajı gösterir (“Hesap varsa link gönderildi”); kayıtlıysa şifre belirleme linki gönderilir.</li>
+    <li>Kullanıcı linke tıklar; uygulama şifre belirleme ekranını açar.</li>
+    <li>Kullanıcı yeni şifreyi iki kez yazar (en az 8 karakter) ve kaydeder; rolüne göre uygulamaya ya da mekan paneline yönlendirilir.</li>
+  </ol></td></tr>
+  <tr><td>Alternatif akışlar</td><td>2a. Kısa sürede çok istek → bekleme mesajı. · 3a. Linkin süresi dolmuş / kullanılmış → “Link geçersiz” ekranı ve “Yeni link iste” butonu. · 4a. Şifreler eşleşmiyor ya da kısa → alan hatası.</td></tr>
+  <tr><td>Son koşul</td><td>Şifre güncellenir; eski şifre geçersizdir. Sistem hangi adresin kayıtlı olduğunu dışarıya belli etmez.</td></tr>
+</table></div>
+
+<div class="uc"><div class="t">UC-22 · Hesabımı ve verilerimi sil (KVKK m.11)</div><table>
+  <tr><td>Aktör</td><td>Öğrenci</td></tr>
+  <tr><td>Ön koşul</td><td>Oturum açık. Kullanıcı mekan sahibi ya da admin değil.</td></tr>
+  <tr><td>Ana akış</td><td><ol>
+    <li>Öğrenci profilde “Hesabımı sil” bağlantısını açar; silinecek veriler listelenir.</li>
+    <li>Şifresini yazar ve onay kutusuna “SİL” yazar.</li>
+    <li>Edge Function oturumu ve şifreyi sunucuda tekrar kontrol eder, ardından hesabı siler.</li>
+    <li>Profil, yorumlar, favoriler ve kampanya kodları veritabanından birlikte silinir (cascade); kullanıcı çıkış yapmış olarak misafir ekranına döner.</li>
+  </ol></td></tr>
+  <tr><td>Alternatif akışlar</td><td>2a. Şifre yanlış → “Şifre hatalı.” · 2b. Onay metni eksik → işlem yapılmaz. · 1a. Mekan sahibi / admin hesabı → uygulama içinden silinemez, ekibe yazması istenir (mekanın sahipsiz kalmaması için).</td></tr>
+  <tr><td>Son koşul</td><td>Kullanıcıya ait kişisel veri kalmaz. İşlem geri alınamaz.</td></tr>
+</table></div>
+
+<h2>3.4 UC-09 Puan ver ve yorum yaz</h2>
 <div class="uc"><div class="t">UC-09 · 4 kriterle puan ver ve yorum yaz</div><table>
   <tr><td>Aktör</td><td>Doğrulanmış öğrenci</td></tr>
   <tr><td>Ön koşul</td><td>Oturum açık ve doğrulama süresi geçerli; öğrenci bir mekanın detay sayfasında.</td></tr>
@@ -264,226 +316,336 @@
     <li>Öğrenci “Puan ver” kartında dört kriterin her birine 1–5 arası puan seçer.</li>
     <li>İsteğe bağlı en fazla 500 karakterlik yorum yazar ve “Gönder”e basar.</li>
     <li>Sistem doğrulama süresini kontrol eder, yorumu kaydeder; mekanın kriter ortalamaları ve yorum sayısı güncellenir.</li>
-    <li>Yorum, takma ad, avatar ve üniversite kısaltmasıyla yorum listesinde görünür.</li>
+    <li>Yorum takma ad, avatar ve üniversite kısaltmasıyla yorum listesinde görünür.</li>
   </ol></td></tr>
-  <tr><td>Alternatif akışlar</td><td>1a. Bir kriter boş bırakılmış → “Dört kriterin hepsine puan ver.” · 3a. Öğrencinin bu mekana yorumu zaten var → mevcut yorum güncellenir (UC-10). · 3b. Doğrulama süresi dolmuş → işlem veritabanında RLS tarafından reddedilir ve kullanıcı bilgilendirilir.</td></tr>
-  <tr><td>Son koşul</td><td>Kullanıcı başına mekan başına tek yorum bulunur (<code>UNIQUE(user_id, venue_id)</code>).</td></tr>
+  <tr><td>Alternatif akışlar</td><td>0a. Misafir → kart yerine “Puan vermek için giriş yap” gösterilir. · 0b. Mekan sahibi / admin → puan kartı gösterilmez. · 1a. Bir kriter boş → “Dört kriterin hepsine puan ver.” · 3a. Öğrencinin bu mekana yorumu zaten var → mevcut yorum güncellenir (UC-10). · 3b. Doğrulama süresi dolmuş → işlem veritabanında RLS tarafından reddedilir ve kullanıcı yenilemeye yönlendirilir.</td></tr>
+  <tr><td>Son koşul</td><td>Kullanıcı başına mekan başına tek yorum bulunur (<code>UNIQUE(user_id, venue_id)</code>). Admin yorumu gizlerse yorum listeden ve ortalamalardan çıkar.</td></tr>
 </table></div>
 
-<h2>3.4 UC-12 Kampanya kodu al · UC-15 Öğrenci kodunu doğrula</h2>
+<h2>3.5 UC-12 Kampanya kodu al · UC-15 Öğrenci kodunu doğrula</h2>
 <div class="uc"><div class="t">UC-12 · Kampanya kodu al</div><table>
   <tr><td>Aktör</td><td>Doğrulanmış öğrenci</td></tr>
   <tr><td>Ön koşul</td><td>Kampanya aktif ve tarih aralığında; öğrencinin doğrulaması geçerli.</td></tr>
   <tr><td>Ana akış</td><td><ol>
     <li>Öğrenci mekan detayında veya Kampanyalar sekmesinde “Kodu al”a basar.</li>
     <li>Sistem <code>create_redemption()</code> ile 6 karakterli, benzersiz, 10 dakika geçerli bir kod üretir.</li>
-    <li>Ekranda QR, kod ve geri sayım gösterilir. Öğrenci kasada kodu öğrenci kimlik kartıyla birlikte gösterir.</li>
+    <li>Ekranda QR, kod ve geri sayım gösterilir. Öğrenci kasada QR’ı okutur ya da kodu söyler.</li>
   </ol></td></tr>
-  <tr><td>Alternatif akışlar</td><td>2a. Aynı kampanya için süresi dolmamış, kullanılmamış kod varsa yeni kod üretilmez, mevcut kod gösterilir. · 2b. Kampanya bitmiş → “Kampanya aktif değil.” · 3a. Süre dolar → kod “Süresi doldu” olarak gösterilir, öğrenci yeniden kod alabilir.</td></tr>
+  <tr><td>Alternatif akışlar</td><td>0a. Misafir → “Kodu almak için giriş yap.” · 2a. Aynı kampanya için süresi dolmamış, kullanılmamış kod varsa yeni kod üretilmez, mevcut kod gösterilir. · 2b. Kampanya bitmiş / durdurulmuş → “Kampanya aktif değil.” · 3a. Süre dolar → “Süresi doldu”, öğrenci yeniden kod alabilir.</td></tr>
   <tr><td>Son koşul</td><td><code>redemptions</code> tablosunda kullanılmamış bir kod kaydı oluşur.</td></tr>
 </table></div>
 
-<div class="uc"><div class="t">UC-15 · Öğrenci kodunu doğrula (mekan paneli — V1 taslak, V2 canlı)</div><table>
+<div class="uc"><div class="t">UC-15 · Öğrenci kodunu doğrula (mekan paneli)</div><table>
   <tr><td>Aktör</td><td>Mekan sahibi</td></tr>
   <tr><td>Ön koşul</td><td>Mekan sahibi panele giriş yapmış; öğrenci kodunu göstermiş.</td></tr>
   <tr><td>Ana akış</td><td><ol>
-    <li>Mekan sahibi kodu panele girer (V2: kamerayla QR okutur).</li>
+    <li>Mekan sahibi “Kod doğrula” sekmesinde “QR okut”a basar ve kamera izni verir (ya da kodu elle yazar; küçük harf, boşluk ve tire otomatik düzeltilir).</li>
     <li>Sistem <code>redeem_code()</code> ile kodun bu mekana ait, süresi dolmamış ve kullanılmamış olduğunu kontrol eder.</li>
-    <li>Kod “kullanıldı” olarak işaretlenir; panelde kampanya adıyla birlikte “Geçerli” sonucu gösterilir.</li>
+    <li>Kod “kullanıldı” olarak işaretlenir; panelde kampanya adıyla birlikte büyük ve yeşil “GEÇERLİ” sonucu ve saat gösterilir.</li>
   </ol></td></tr>
-  <tr><td>Alternatif akışlar</td><td>2a. Kod başka mekana ait / bulunamadı · 2b. Kod daha önce kullanılmış · 2c. Süresi dolmuş → ilgili hata gösterilir.</td></tr>
-  <tr><td>Son koşul</td><td>Kod bir daha kullanılamaz. Mekan, öğrencinin kimliğini görmez.</td></tr>
+  <tr><td>Alternatif akışlar</td><td>Sonuç kodları: <code>USED</code> (daha önce kullanıldı, kullanım saati gösterilir) · <code>EXPIRED</code> (süresi doldu) · <code>NOT_FOUND</code> (bu mekana ait böyle bir kod yok) · <code>FORMAT</code> (kod biçimi hatalı) · <code>STOPPED</code> (kampanya durdurulmuş) · <code>LIMIT</code> (10 dakikada 20 hatalı deneme aşıldı; kısa süre beklenir). Kamera izni verilmezse elle giriş kullanılır.</td></tr>
+  <tr><td>Son koşul</td><td>Kod bir daha kullanılamaz. Mekan öğrencinin kimliğini, e-postasını ya da takma adını görmez; yalnızca kampanya ve saat bilgisini görür.</td></tr>
 </table></div>
 
-<h2>3.5 Use case listesi</h2>
+<h2>3.6 UC-13 Mekan başvurusu yap · UC-18 Başvuruyu onayla</h2>
+<div class="uc"><div class="t">UC-13 · Mekan başvurusu yap</div><table>
+  <tr><td>Aktör</td><td>Mekan yetkilisi (henüz hesabı yok)</td></tr>
+  <tr><td>Ön koşul</td><td>Giriş gerekmez.</td></tr>
+  <tr><td>Ana akış</td><td><ol>
+    <li>Yetkili giriş ekranındaki “Mekan sahibiyim, başvur” bağlantısıyla formu açar.</li>
+    <li>Mekan adı, yetkili adı, telefon, işletme e-postası, isteğe bağlı semt ve not girer; formun altında verilerin yalnızca başvuruyu değerlendirmek için kullanılacağı bilgisi (KVKK) yer alır.</li>
+    <li>Sistem başvuruyu “Beklemede” durumuyla kaydeder ve teşekkür mesajı gösterir.</li>
+  </ol></td></tr>
+  <tr><td>Alternatif akışlar</td><td>2a. Alan uzunlukları ya da e-posta biçimi hatalı → alan hatası (kural veritabanında da var). · 3a. Aynı telefon / e-postayla son 24 saatte başvuru var → “Son 24 saatte zaten başvuru yapılmış.” · 3b. Sistem genelinde saatte 30 başvuru aşıldı → “Daha sonra tekrar dene.”</td></tr>
+  <tr><td>Son koşul</td><td>Başvuruyu yalnızca admin görebilir. Başvuran kişi durum alanını kendisi belirleyemez.</td></tr>
+</table></div>
+
+<div class="uc"><div class="t">UC-18 · Başvuruyu onayla: mekanı ve sahip hesabını aç</div><table>
+  <tr><td>Aktör</td><td>Admin, E-posta servisi</td></tr>
+  <tr><td>Ön koşul</td><td>Admin yönetim panelinde; başvuru “Beklemede” ya da “Görüşüldü” durumunda.</td></tr>
+  <tr><td>Ana akış</td><td><ol>
+    <li>Admin başvuruyu açar, “Onayla”ya basar. Mekan bilgileri başvurudan dolu gelir; admin kategori, fiyat seviyesi, adres ve konumu tamamlar (Google Maps bağlantısı yapıştırılırsa konum otomatik okunur).</li>
+    <li>Sahibin adı ve e-postası girilir. İstek <code>admin-mekan</code> Edge Function’ına gider; fonksiyon isteği yapanın admin olduğunu sunucuda doğrular.</li>
+    <li>Fonksiyon <code>admin_prepare_owner()</code> ile 15 dakikalık tek kullanımlık davet açar ve sahip hesabını oluşturur.</li>
+    <li><code>admin_attach_venue()</code> mekanı oluşturur, sahibe bağlar ve başvuruyu “Onaylandı” yapar (karar zamanı ve kararı veren admin kaydedilir).</li>
+    <li>Sahibe şifre belirleme linki gönderilir (UC-21). Sahip şifresini belirleyince mekan paneline girer.</li>
+  </ol></td></tr>
+  <tr><td>Alternatif akışlar</td><td>2a. Konum İstanbul dışında / alanlar eksik → hata, kayıt yapılmaz. · 3a. E-posta zaten bir öğrenci hesabına ait → “Bu e-postayla zaten bir hesap var ama mekan sahibi hesabı değil.” · 4a. Mekan oluşturulamazsa yeni açılan sahip hesabı geri silinir (yarım kayıt kalmaz). · 5a. Mail gitmedi / link süresi doldu → mekan listesinden “Daveti tekrar gönder” (UC-25). · Reddet → başvuru “Reddedildi” olur ve kapanır.</td></tr>
+  <tr><td>Son koşul</td><td>Aktif bir mekan ve ona bağlı bir mekan sahibi hesabı oluşur. Mekan sahibi hiçbir zaman doğrulanmış öğrenci sayılmaz.</td></tr>
+</table></div>
+
+<h2>3.7 UC-14 Kampanya aç / durdur / uzat</h2>
+<div class="uc"><div class="t">UC-14 · Kampanya aç / durdur / uzat</div><table>
+  <tr><td>Aktör</td><td>Mekan sahibi</td></tr>
+  <tr><td>Ön koşul</td><td>Mekan sahibi kendi mekanının panelinde.</td></tr>
+  <tr><td>Ana akış</td><td><ol>
+    <li>“Yeni kampanya”ya basar; başlık, indirim metni (ör. “%15”), açıklama, başlangıç (hemen ya da yarın 09:00) ve süre (1 gün – 3 ay) seçer.</li>
+    <li>Sistem kuralları kontrol eder ve kampanyayı kaydeder; kampanya başlangıç anında öğrencilere görünür.</li>
+    <li>Sahip kampanyayı durdurup yeniden başlatabilir ya da bitişi 7’şer gün uzatabilir. Her kampanyanın son 30 günde alınan ve kullanılan kod sayısı görünür.</li>
+  </ol></td></tr>
+  <tr><td>Alternatif akışlar</td><td>Veritabanı kuralları (<code>validate_campaign</code>): süre en fazla 90 gün · aynı anda en fazla 3 canlı kampanya · başlangıç en fazla 30 gün ileri · başlamış kampanyanın başlık, indirim ve açıklaması değiştirilemez (öğrenci aldığı kodun koşulunun değişmediğinden emin olur) · kampanya silinemez, yalnızca durdurulur (geçmiş kod kayıtları korunur).</td></tr>
+  <tr><td>Son koşul</td><td>Kampanya yalnızca o mekanın sahibi ve admin tarafından değiştirilebilir.</td></tr>
+</table></div>
+
+<h2>3.8 UC-20 Yorumu gizle / geri aç</h2>
+<div class="uc"><div class="t">UC-20 · Yorumu gizle / geri aç</div><table>
+  <tr><td>Aktör</td><td>Admin</td></tr>
+  <tr><td>Ön koşul</td><td>Admin oturumu açık.</td></tr>
+  <tr><td>Ana akış</td><td><ol>
+    <li>Admin uygunsuz yorumu doğrudan mekan sayfasında (yorumun yanındaki “Gizle”) ya da yönetim panelindeki “Yorumlar” sekmesinde görür.</li>
+    <li>“Gizle”ye basar ve ikinci dokunuşla onaylar.</li>
+    <li><code>admin_set_review_hidden()</code> yorumu gizler; yorum herkesin listesinden ve mekan ortalamalarından çıkar.</li>
+  </ol></td></tr>
+  <tr><td>Alternatif akışlar</td><td>3a. Yanlışlıkla gizlenen yorum “Gizlenenler” filtresinden “Geri aç” ile geri getirilir.</td></tr>
+  <tr><td>Son koşul</td><td>Yorumu yazan öğrenci profilinde yorumunu “gizlendi” notuyla görmeye devam eder. Yorum silinmez.</td></tr>
+</table></div>
+
+<h2>3.9 Use case listesi</h2>
 <table>
-  <thead><tr><th style="width:9%">No</th><th>Use case</th><th style="width:17%">Aktör</th><th style="width:11%">Öncelik</th><th style="width:15%">Sürüm</th></tr></thead>
+  <thead><tr><th style="width:9%">No</th><th>Use case</th><th style="width:19%">Aktör</th><th style="width:11%">Öncelik</th><th style="width:14%">Sürüm</th></tr></thead>
   <tbody>
-    <tr><td>UC-01</td><td>Kayıt ol (edu + İstanbul kontrolü, KVKK onayı)</td><td>Öğrenci</td><td><span class="tag must">Must</span></td><td><span class="tag v1">V1</span></td></tr>
+    <tr><td>UC-01</td><td>Kayıt ol (edu + İstanbul kontrolü, KVKK onayı)</td><td>Misafir → Öğrenci</td><td><span class="tag must">Must</span></td><td><span class="tag v1">V1</span></td></tr>
     <tr><td>UC-02</td><td>E-posta adresini doğrula</td><td>Öğrenci, E-posta</td><td><span class="tag must">Must</span></td><td><span class="tag v1">V1</span></td></tr>
-    <tr><td>UC-03</td><td>Giriş yap</td><td>Öğrenci</td><td><span class="tag must">Must</span></td><td><span class="tag v1">V1</span></td></tr>
-    <tr><td>UC-04</td><td>Yıllık yeniden doğrula</td><td>Öğrenci, E-posta</td><td><span class="tag must">Must</span></td><td><span class="tag v1">V1</span></td></tr>
-    <tr><td>UC-05</td><td>Çıkış yap</td><td>Öğrenci</td><td><span class="tag must">Must</span></td><td><span class="tag v1">V1</span></td></tr>
-    <tr><td>UC-06</td><td>Pixel avatar oluştur / düzenle</td><td>Öğrenci</td><td><span class="tag should">Should</span></td><td><span class="tag v1">V1 (basit)</span></td></tr>
-    <tr><td>UC-07</td><td>Mekanları listele, filtrele, sırala</td><td>Öğrenci</td><td><span class="tag must">Must</span></td><td><span class="tag v1">V1</span></td></tr>
-    <tr><td>UC-08</td><td>Mekan detayını görüntüle</td><td>Öğrenci</td><td><span class="tag must">Must</span></td><td><span class="tag v1">V1</span></td></tr>
+    <tr><td>UC-03</td><td>Giriş yap</td><td>Öğrenci, Mekan sahibi, Admin</td><td><span class="tag must">Must</span></td><td><span class="tag v1">V1</span></td></tr>
+    <tr><td>UC-04</td><td>Yıllık yeniden doğrula (link ya da kod)</td><td>Öğrenci, E-posta</td><td><span class="tag must">Must</span></td><td><span class="tag v1">V1</span></td></tr>
+    <tr><td>UC-05</td><td>Çıkış yap</td><td>Tüm giriş yapanlar</td><td><span class="tag must">Must</span></td><td><span class="tag v1">V1</span></td></tr>
+    <tr><td>UC-06</td><td>Pixel karakter oluştur / düzenle (misafirde cihazda)</td><td>Misafir, Öğrenci</td><td><span class="tag should">Should</span></td><td><span class="tag v1">V1</span></td></tr>
+    <tr><td>UC-07</td><td>Mekanları listele, ara, filtrele, sırala</td><td>Misafir, Öğrenci</td><td><span class="tag must">Must</span></td><td><span class="tag v1">V1</span></td></tr>
+    <tr><td>UC-08</td><td>Mekan detayını görüntüle</td><td>Misafir, Öğrenci</td><td><span class="tag must">Must</span></td><td><span class="tag v1">V1</span></td></tr>
     <tr><td>UC-09</td><td>4 kriterle puan ver ve yorum yaz</td><td>Öğrenci</td><td><span class="tag must">Must</span></td><td><span class="tag v1">V1</span></td></tr>
     <tr><td>UC-10</td><td>Yorumunu düzenle / sil</td><td>Öğrenci</td><td><span class="tag should">Should</span></td><td><span class="tag v1">V1</span></td></tr>
-    <tr><td>UC-11</td><td>Favorilere ekle / çıkar</td><td>Öğrenci</td><td><span class="tag could">Could</span></td><td><span class="tag v1">V1</span></td></tr>
+    <tr><td>UC-11</td><td>Favorilere ekle / çıkar (misafirde cihazda)</td><td>Misafir, Öğrenci</td><td><span class="tag could">Could</span></td><td><span class="tag v1">V1</span></td></tr>
     <tr><td>UC-12</td><td>Kampanya kodu al</td><td>Öğrenci</td><td><span class="tag must">Must</span></td><td><span class="tag v1">V1</span></td></tr>
-    <tr><td>UC-13</td><td>Uğrak ekibiyle iletişime geç (mekan katılımı)</td><td>Mekan sahibi</td><td><span class="tag should">Should</span></td><td><span class="tag tsl">V1 taslak</span></td></tr>
-    <tr><td>UC-14</td><td>Kampanya oluştur / durdur</td><td>Mekan sahibi</td><td><span class="tag must">Must</span></td><td><span class="tag tsl">V1 taslak</span> <span class="tag v2">V2</span></td></tr>
-    <tr><td>UC-15</td><td>Öğrenci kodunu doğrula</td><td>Mekan sahibi</td><td><span class="tag must">Must</span></td><td><span class="tag tsl">V1 taslak</span> <span class="tag v2">V2</span></td></tr>
-    <tr><td>UC-16</td><td>İstatistik ve yorumları görüntüle</td><td>Mekan sahibi</td><td><span class="tag could">Could</span></td><td><span class="tag tsl">V1 taslak</span></td></tr>
-    <tr><td>UC-17</td><td>Mekan başvurularını yönet</td><td>Admin</td><td><span class="tag should">Should</span></td><td><span class="tag tsl">V1 taslak</span></td></tr>
-    <tr><td>UC-18</td><td>Mekan hesabı oluştur</td><td>Admin</td><td><span class="tag must">Must</span></td><td><span class="tag tsl">V1 taslak</span> <span class="tag v2">V2</span></td></tr>
-    <tr><td>UC-19</td><td>Üniversite alan adlarını yönet</td><td>Admin</td><td><span class="tag should">Should</span></td><td><span class="tag tsl">V1 taslak</span></td></tr>
-    <tr><td>UC-20</td><td>Şikayetleri incele, yorum gizle</td><td>Admin</td><td><span class="tag should">Should</span></td><td><span class="tag v2">V2</span></td></tr>
+    <tr><td>UC-13</td><td>Mekan başvurusu yap (giriş gerekmez)</td><td>Mekan yetkilisi</td><td><span class="tag should">Should</span></td><td><span class="tag v2">V2</span></td></tr>
+    <tr><td>UC-14</td><td>Kampanya aç / durdur / uzat</td><td>Mekan sahibi</td><td><span class="tag must">Must</span></td><td><span class="tag v2">V2</span></td></tr>
+    <tr><td>UC-15</td><td>Öğrenci kodunu doğrula (QR okut ya da yaz)</td><td>Mekan sahibi</td><td><span class="tag must">Must</span></td><td><span class="tag v2">V2</span></td></tr>
+    <tr><td>UC-16</td><td>Özet, puan ve yorumları görüntüle</td><td>Mekan sahibi</td><td><span class="tag could">Could</span></td><td><span class="tag v2">V2</span></td></tr>
+    <tr><td>UC-17</td><td>Başvuruları yönet (not, görüşüldü, reddet)</td><td>Admin</td><td><span class="tag should">Should</span></td><td><span class="tag v2">V2</span></td></tr>
+    <tr><td>UC-18</td><td>Onayla: mekanı ve sahip hesabını aç</td><td>Admin, E-posta</td><td><span class="tag must">Must</span></td><td><span class="tag v2">V2</span></td></tr>
+    <tr><td>UC-19</td><td>Kampüsleri yönet</td><td>Admin</td><td><span class="tag should">Should</span></td><td><span class="tag v2">V2</span></td></tr>
+    <tr><td>UC-20</td><td>Yorumu gizle / geri aç</td><td>Admin</td><td><span class="tag should">Should</span></td><td><span class="tag v2">V2</span></td></tr>
+    <tr><td>UC-21</td><td>Şifremi unuttum / şifre belirle</td><td>Öğrenci, Mekan sahibi</td><td><span class="tag must">Must</span></td><td><span class="tag v2">V2</span></td></tr>
+    <tr><td>UC-22</td><td>Hesabımı ve verilerimi sil</td><td>Öğrenci</td><td><span class="tag should">Should</span></td><td><span class="tag v2">V2</span></td></tr>
+    <tr><td>UC-23</td><td>Konum izni ver ya da kampüs seç</td><td>Misafir, Öğrenci</td><td><span class="tag should">Should</span></td><td><span class="tag v2">V2</span></td></tr>
+    <tr><td>UC-24</td><td>Mekanı düzenle / kapat</td><td>Admin</td><td><span class="tag should">Should</span></td><td><span class="tag v2">V2</span></td></tr>
+    <tr><td>UC-25</td><td>Sahip ata / ayır / daveti tekrar gönder</td><td>Admin</td><td><span class="tag should">Should</span></td><td><span class="tag v2">V2</span></td></tr>
   </tbody>
 </table>
 
 <!-- ============================ 4. KULLANICI HİKAYELERİ ============================ -->
 <h1 id="us">4. Kullanıcı hikayeleri ve kabul kriterleri</h1>
-<p>Hikayeler “<i>…olarak, …istiyorum, böylece…</i>” kalıbıyla yazılmış ve sekiz epik altında toplanmıştır. Her hikayenin kabul kriterleri V1 testlerinde kontrol listesi olarak kullanılır. Etiketler: öncelik (MoSCoW) ve sürüm.</p>
+<p>Hikayeler “<i>…olarak, …istiyorum, böylece…</i>” kalıbıyla yazılmış ve sekiz epik altında toplanmıştır. Her hikayenin kabul kriterleri testlerde kontrol listesi olarak kullanılır. Etiketler: öncelik (MoSCoW) ve sürüm. 1.0’daki numaralar korunmuş, yeni hikayeler US-31’den başlar.</p>
 
 <h2>E1 · Hesap ve öğrenci doğrulaması</h2>
 <div class="story"><div class="head"><span class="id">US-01 · Okul e-postasıyla kayıt</span><span><span class="tag must">Must</span><span class="tag v1">V1</span><span class="small">UC-01</span></span></div>
 <div class="text">Bir üniversite öğrencisi olarak okulumun verdiği e-posta adresiyle kayıt olmak istiyorum, böylece yalnızca gerçek öğrencilerin bulunduğu bir topluluğa katılırım.</div>
-<ul><li><code>.edu.tr</code> ile bitmeyen adreslerde kayıt reddedilir ve nedeni yazılır.</li><li>Listede olmayan (İstanbul dışı) üniversite adreslerinde “şimdilik sadece İstanbul” mesajı gösterilir.</li><li>Geçerli adres yazıldığında üniversite adı ve kampüsü anında gösterilir.</li><li>Şifre en az 8 karakterdir ve tekrarıyla eşleşmelidir.</li><li>Öğrencilik beyanı ve KVKK onayı işaretlenmeden kayıt tamamlanmaz.</li><li>Aynı e-postayla ikinci hesap açılamaz.</li></ul></div>
+<ul><li><code>.edu.tr</code> ile bitmeyen adreslerde kayıt reddedilir ve nedeni yazılır.</li><li>Listede olmayan (İstanbul dışı) üniversite adreslerinde “şimdilik sadece İstanbul” mesajı gösterilir.</li><li>Geçerli adres yazıldığında üniversite adı anında gösterilir.</li><li>Şifre en az 8 karakterdir ve tekrarıyla eşleşmelidir.</li><li>Öğrencilik beyanı ve KVKK onayı işaretlenmeden kayıt tamamlanmaz.</li><li>Aynı e-postayla ikinci hesap açılamaz.</li></ul></div>
 
 <div class="story"><div class="head"><span class="id">US-02 · Doğrulama maili</span><span><span class="tag must">Must</span><span class="tag v1">V1</span><span class="small">UC-02</span></span></div>
 <div class="text">Yeni kayıt olan öğrenci olarak okul adresime doğrulama linki gelmesini istiyorum, böylece adresin bana ait olduğunu ve öğrenci olduğumu kanıtlarım.</div>
-<ul><li>Kayıttan hemen sonra okul adresine doğrulama maili gider ve “Mailini kontrol et” ekranı açılır.</li><li>Linke tıklanınca hesap doğrulanır, oturum açılır ve doğrulama tarihi kaydedilir.</li><li>Mail tekrar gönderilebilir; iki gönderim arasında 60 saniye beklenir.</li><li>Doğrulanmamış hesapla giriş denenirse kullanıcı uyarılır ve doğrulama ekranına yönlendirilir.</li></ul></div>
+<ul><li>Kayıttan hemen sonra okul adresine doğrulama maili gider ve “Mailini kontrol et” ekranı açılır.</li><li>Linke tıklanınca hesap doğrulanır, oturum açılır ve doğrulama tarihi kaydedilir.</li><li>Mail tekrar gönderilebilir; iki gönderim arasında 60 saniye beklenir.</li><li>Süresi dolmuş ya da kullanılmış linkte boş sayfa yerine anlaşılır bir hata gösterilir.</li></ul></div>
 
-<div class="story"><div class="head"><span class="id">US-03 · Giriş</span><span><span class="tag must">Must</span><span class="tag v1">V1</span><span class="small">UC-03</span></span></div>
-<div class="text">Kayıtlı öğrenci olarak okul e-postam ve şifremle giriş yapmak istiyorum, böylece puanlarıma ve kampanyalara her cihazdan ulaşırım.</div>
-<ul><li>Hatalı bilgide “E-posta ya da şifre hatalı” mesajı gösterilir; hangi alanın yanlış olduğu belirtilmez.</li><li>Oturum cihazda saklanır; uygulama yeniden açıldığında tekrar giriş istenmez.</li><li>Girişten sonra kullanıcı durumuna göre yönlendirilir: avatar yoksa avatar ekranı, doğrulama dolmuşsa yıllık doğrulama, aksi hâlde Keşfet.</li></ul></div>
+<div class="story"><div class="head"><span class="id">US-03 · Giriş ve rol yönlendirmesi</span><span><span class="tag must">Must</span><span class="tag v1">V1</span><span class="tag v2">V2 güncel</span><span class="small">UC-03</span></span></div>
+<div class="text">Kayıtlı kullanıcı olarak e-postam ve şifremle giriş yapmak istiyorum, böylece rolüme uygun ekrana her cihazdan ulaşırım.</div>
+<ul><li>Hatalı bilgide “E-posta ya da şifre hatalı” gösterilir; hangi alanın yanlış olduğu belirtilmez.</li><li>Oturum cihazda saklanır; uygulama yeniden açıldığında tekrar giriş istenmez.</li><li>Öğrenci Keşfet’e (avatar yoksa önce karakter ekranına), mekan sahibi mekan paneline yönlendirilir; admin profilden yönetim paneline geçer.</li></ul></div>
 
 <div class="story"><div class="head"><span class="id">US-04 · Yıllık yeniden doğrulama</span><span><span class="tag must">Must</span><span class="tag v1">V1</span><span class="small">UC-04</span></span></div>
 <div class="text">Platform olarak öğrenciliğin her yıl yeniden doğrulanmasını istiyoruz, böylece mezun olan ya da okulu bırakan kişiler öğrenci ayrıcalıklarını kullanmaya devam edemez.</div>
-<ul><li>Son doğrulamanın üzerinden 365 gün geçince kullanıcı yıllık doğrulama ekranına yönlendirilir.</li><li>Okul adresine 6 haneli kod gönderilir; doğru kod girildiğinde doğrulama tarihi yenilenir.</li><li>Hatalı veya süresi dolmuş kodda hata gösterilir.</li><li>Doğrulaması dolmuş kullanıcı puan veremez ve kampanya kodu alamaz; bu kural veritabanında da (RLS ve fonksiyon) uygulanır.</li><li>Profil sayfasında doğrulamanın bitiş tarihi ve kalan gün sayısı görünür.</li></ul></div>
+<ul><li>Son doğrulamanın üzerinden 365 gün geçince kullanıcı uyarılır; uygulamaya bakmaya devam edebilir.</li><li>Okul adresine link ve 6–10 haneli kod içeren mail gönderilir; ikisinden biriyle doğrulama tarihi yenilenir.</li><li>Hatalı veya süresi dolmuş kodda hata gösterilir.</li><li>Doğrulaması dolmuş kullanıcı puan veremez ve kampanya kodu alamaz; bu kural veritabanında da (RLS ve fonksiyon) uygulanır.</li><li>Profil sayfasında doğrulamanın bitiş tarihi ve kalan gün sayısı görünür.</li></ul></div>
 
 <div class="story"><div class="head"><span class="id">US-05 · Çıkış</span><span><span class="tag must">Must</span><span class="tag v1">V1</span><span class="small">UC-05</span></span></div>
-<div class="text">Öğrenci olarak hesabımdan çıkış yapabilmek istiyorum, böylece ortak kullanılan bir cihazda hesabım açık kalmaz.</div>
-<ul><li>Çıkıştan sonra oturum silinir ve giriş ekranı açılır.</li></ul></div>
+<div class="text">Kullanıcı olarak hesabımdan çıkış yapabilmek istiyorum, böylece ortak kullanılan bir cihazda hesabım açık kalmaz.</div>
+<ul><li>Çıkıştan sonra oturum silinir ve uygulama misafir olarak açılır. Panellerde de (telefonda dahil) çıkış ve “Uygulamaya dön” butonu bulunur.</li></ul></div>
 
-<h2>E2 · Profil ve avatar</h2>
-<div class="story"><div class="head"><span class="id">US-06 · Pixel avatar</span><span><span class="tag should">Should</span><span class="tag v1">V1 (basit)</span><span class="small">UC-06</span></span></div>
-<div class="text">Öğrenci olarak kendime pixel tarzda bir karakter oluşturmak istiyorum, böylece gerçek fotoğrafımı paylaşmadan yorumlarda kendimi ifade ederim.</div>
-<ul><li>İlk girişte avatar oluşturma ekranı açılır; avatar kaydedilmeden uygulamaya geçilmez.</li><li>Saç modeli (3), saç rengi (5), ten rengi (4), tişört rengi (6) ve gözlük seçilebilir; önizleme anında güncellenir.</li><li>“Rastgele” butonu rastgele bir karakter oluşturur.</li><li>Avatar ve takma ad profil sayfasından sonradan değiştirilebilir.</li></ul></div>
+<div class="story"><div class="head"><span class="id">US-31 · Şifremi unuttum</span><span><span class="tag must">Must</span><span class="tag v2">V2</span><span class="small">UC-21</span></span></div>
+<div class="text">Kullanıcı olarak şifremi unuttuğumda e-postama gelen linkle yeni şifre belirlemek istiyorum, böylece hesabımı kaybetmem.</div>
+<ul><li>Giriş ekranında “Şifremi unuttum” bağlantısı bulunur.</li><li>Adres kayıtlı olsun olmasın aynı mesaj gösterilir (hesap var mı bilgisi sızmaz).</li><li>Linkle açılan ekranda yeni şifre iki kez yazılır; en az 8 karakterdir.</li><li>Geçersiz linkte “Yeni link iste” seçeneği çıkar. Link web ve mobil uygulamada aynı ekranı açar.</li></ul></div>
+
+<div class="story"><div class="head"><span class="id">US-32 · Hesabımı silme</span><span><span class="tag should">Should</span><span class="tag v2">V2</span><span class="small">UC-22</span></span></div>
+<div class="text">Öğrenci olarak hesabımı ve verilerimi kendim silmek istiyorum, böylece KVKK kapsamındaki silme hakkımı kimseye yazmadan kullanırım.</div>
+<ul><li>Silinecek veriler (profil, yorumlar, favoriler, kodlar) işlemden önce listelenir.</li><li>Şifre ve “SİL” onayı istenir; şifre sunucuda tekrar kontrol edilir.</li><li>Silme sonrası kullanıcı çıkış yapmış olur ve aynı e-postayla yeniden kayıt olabilir.</li><li>Mekan sahibi ve admin hesapları bu ekrandan silinemez.</li></ul></div>
+
+<h2>E2 · Profil ve karakter</h2>
+<div class="story"><div class="head"><span class="id">US-06 · Pixel karakter</span><span><span class="tag should">Should</span><span class="tag v1">V1</span><span class="small">UC-06</span></span></div>
+<div class="text">Kullanıcı olarak kendime pixel tarzda bir karakter oluşturmak istiyorum, böylece gerçek fotoğrafımı paylaşmadan yorumlarda kendimi ifade ederim.</div>
+<ul><li>Öğrencide ilk girişte karakter ekranı açılır; misafir karakterini isteğe bağlı oluşturur ve karakter cihazında kalır.</li><li>Saç modeli, saç rengi, ten rengi, tişört rengi ve gözlük seçilebilir; önizleme anında güncellenir. “Rastgele” butonu vardır.</li><li>Karakter ve takma ad profil sayfasından sonradan değiştirilebilir.</li></ul></div>
 
 <div class="story"><div class="head"><span class="id">US-07 · Profil sayfası</span><span><span class="tag should">Should</span><span class="tag v1">V1</span></span></div>
 <div class="text">Öğrenci olarak profilimde bilgilerimi, favorilerimi ve yorumlarımı görmek istiyorum, böylece hesabımı tek yerden yönetirim.</div>
-<ul><li>Takma ad, okul e-postası, üniversite, “Doğrulanmış öğrenci” rozeti ve doğrulama bitiş tarihi gösterilir.</li><li>Favori mekanlar ve yazılan yorumlar listelenir; tıklanınca ilgili mekan açılır.</li></ul></div>
+<ul><li>Takma ad, okul e-postası, üniversite, “Doğrulanmış öğrenci” rozeti ve doğrulama bitiş tarihi gösterilir.</li><li>Favoriler ve yorumlar listelenir; gizlenen yorumda “ekip tarafından gizlendi” notu görünür.</li><li>Profilde “Hesabımı sil” bağlantısı, admin için “Yönetim paneli” butonu bulunur. Mekan sahibinin profili mekan bilgisini ve panele geçişi gösterir.</li></ul></div>
 
 <h2>E3 · Mekan keşfi</h2>
-<div class="story"><div class="head"><span class="id">US-08 · Kampüsüme yakın mekanlar</span><span><span class="tag must">Must</span><span class="tag v1">V1</span><span class="small">UC-07</span></span></div>
-<div class="text">Öğrenci olarak kampüsümün çevresindeki mekanları görmek istiyorum, böylece ders arasında nereye gideceğime hızlıca karar veririm.</div>
-<ul><li>Liste varsayılan olarak öğrencinin kendi kampüsüne göre açılır; “Tüm İstanbul” ve diğer kampüslere geçilebilir.</li><li>Her kartta genel puan, dört kriter çubuğu, yorum sayısı, kategori, semt, fiyat seviyesi ve kampüse mesafe görünür.</li><li>Aktif kampanyası olan mekanlarda kampanya rozeti görünür; öne çıkan kampanya listenin üstünde gösterilir.</li></ul></div>
+<div class="story"><div class="head"><span class="id">US-28 · Misafir olarak gezinme</span><span><span class="tag should">Should</span><span class="tag v2">V2</span><span class="small">UC-07, UC-08</span></span></div>
+<div class="text">Okul e-postası olmayan ya da henüz kayıt olmamış biri olarak uygulamaya giriş yapmadan bakmak istiyorum, böylece kayıt olmaya değip değmediğine karar veririm.</div>
+<ul><li>Uygulama giriş istemeden Keşfet ekranıyla açılır; mekanlar, puanlar, yorumlar ve aktif kampanyalar görünür.</li><li>Puan verme ve kod alma yerine “Giriş yap / Kayıt ol” çağrısı gösterilir.</li><li>Misafirin veritabanından okuyabildiği şey yalnızca aktif mekanlar, aktif kampanyalar, kimliksiz yorum akışı ve toplam istatistiklerdir (RLS ile test edildi).</li></ul></div>
+
+<div class="story"><div class="head"><span class="id">US-08 · Yakınımdaki mekanlar</span><span><span class="tag must">Must</span><span class="tag v1">V1</span><span class="tag v2">V2 güncel</span><span class="small">UC-07, UC-23</span></span></div>
+<div class="text">Kullanıcı olarak bulunduğum yere ya da kampüsüme yakın mekanları görmek istiyorum, böylece ders arasında nereye gideceğime hızlıca karar veririm.</div>
+<ul><li>Konum izni verilirse mekanlar bulunduğum yere uzaklığa göre sıralanır; mesafe cihazda hesaplanır, konum sunucuya gönderilmez.</li><li>İzin verilmezse ya da istenmezse bir kampüs seçilir; öğrencide kendi üniversitesinin kampüsü varsayılandır. Bir üniversitenin birden çok kampüsü olabilir.</li><li>Her kartta genel puan, dört kriter çubuğu, yorum sayısı, kategori, semt, fiyat seviyesi ve mesafe görünür; kampanyalı mekanlarda rozet vardır.</li></ul></div>
 
 <div class="story"><div class="head"><span class="id">US-09 · Arama, filtre ve sıralama</span><span><span class="tag should">Should</span><span class="tag v1">V1</span><span class="small">UC-07</span></span></div>
-<div class="text">Öğrenci olarak mekanları ada, semte ve kategoriye göre arayıp puana, yakınlığa veya fiyata göre sıralamak istiyorum, böylece ihtiyacıma uygun yeri bulurum.</div>
+<div class="text">Kullanıcı olarak mekanları ada, semte ve kategoriye göre arayıp puana, yakınlığa veya fiyata göre sıralamak istiyorum, böylece ihtiyacıma uygun yeri bulurum.</div>
 <ul><li>Arama mekan adında ve semtte Türkçe karakter duyarlı çalışır.</li><li>Kategori filtresi (kafe, restoran, fast food, tatlıcı, çalışma kafe) tek dokunuşla açılıp kapanır.</li><li>Sonuç yoksa “Burada henüz mekan yok” mesajı ve filtreleri temizleme seçeneği çıkar.</li></ul></div>
 
 <div class="story"><div class="head"><span class="id">US-10 · Mekan detayı</span><span><span class="tag must">Must</span><span class="tag v1">V1</span><span class="small">UC-08</span></span></div>
-<div class="text">Öğrenci olarak bir mekanın öğrenci puanlarını, kampanyalarını ve yorumlarını tek sayfada görmek istiyorum, böylece gitmeden önce fikir sahibi olurum.</div>
-<ul><li>Mekan bilgisi, kampüse mesafe ve tahmini yürüyüş süresi, genel puan ve dört kriter ortalaması gösterilir.</li><li>Aktif kampanyalar, puan verme formu ve en yeni yorumlar aynı sayfada yer alır.</li></ul></div>
+<div class="text">Kullanıcı olarak bir mekanın öğrenci puanlarını, kampanyalarını ve yorumlarını tek sayfada görmek istiyorum, böylece gitmeden önce fikir sahibi olurum.</div>
+<ul><li>Mekan bilgisi, mesafe ve tahmini yürüyüş süresi, genel puan ve dört kriter ortalaması gösterilir.</li><li>Aktif kampanyalar, puan formu ve en yeni yorumlar aynı sayfadadır. Sayfa telefonda tek sütun, geniş ekranda iki sütun düzenindedir.</li></ul></div>
 
-<div class="story"><div class="head"><span class="id">US-11 · Favoriler</span><span><span class="tag could">Could</span><span class="tag v1">V1</span><span class="small">UC-11</span></span></div>
-<div class="text">Öğrenci olarak sevdiğim mekanları favorilere eklemek istiyorum, böylece onlara hızlıca dönerim (ve ileride kampanyalarından haberdar olurum).</div>
-<ul><li>Kalp ikonu listede ve detayda favori ekler/çıkarır; durum anında değişir.</li><li>Favoriler profil sayfasında listelenir.</li></ul></div>
+<div class="story"><div class="head"><span class="id">US-11 · Favoriler</span><span><span class="tag could">Could</span><span class="tag v1">V1</span><span class="tag v2">V2 güncel</span><span class="small">UC-11</span></span></div>
+<div class="text">Kullanıcı olarak sevdiğim mekanları favorilere eklemek istiyorum, böylece onlara hızlıca dönerim.</div>
+<ul><li>Kalp ikonu listede ve detayda favori ekler/çıkarır; durum anında değişir.</li><li>Misafirin favorileri cihazında tutulur; giriş yapınca hesabına taşınır ve cihazdaki kopya temizlenir.</li></ul></div>
 
 <h2>E4 · Puanlama ve yorum</h2>
 <div class="story"><div class="head"><span class="id">US-12 · Dört kriterli puan</span><span><span class="tag must">Must</span><span class="tag v1">V1</span><span class="small">UC-09</span></span></div>
 <div class="text">Doğrulanmış öğrenci olarak bir mekanı fiyat, ders çalışmaya uygunluk, porsiyon ve ortam açısından ayrı ayrı puanlamak istiyorum, böylece diğer öğrenciler benim önemsediğim kriterlere göre karar verebilir.</div>
-<ul><li>Dört kriterin her biri 1–5 arasında zorunludur; yorum isteğe bağlıdır ve en fazla 500 karakterdir.</li><li>Gönderildiğinde mekanın kriter ortalamaları ve yorum sayısı güncellenir.</li><li>Her öğrenci bir mekana yalnızca bir kez puan verebilir.</li></ul></div>
+<ul><li>Dört kriterin her biri 1–5 arasında zorunludur; yorum isteğe bağlıdır ve en fazla 500 karakterdir.</li><li>Gönderildiğinde mekanın kriter ortalamaları ve yorum sayısı güncellenir.</li><li>Her öğrenci bir mekana yalnızca bir kez puan verebilir. Mekan sahibi ve admin puan veremez.</li></ul></div>
 
 <div class="story"><div class="head"><span class="id">US-13 · Yorumu düzenleme ve silme</span><span><span class="tag should">Should</span><span class="tag v1">V1</span><span class="small">UC-10</span></span></div>
 <div class="text">Öğrenci olarak verdiğim puanı sonradan güncellemek veya silmek istiyorum, böylece mekan değiştiğinde görüşüm de güncel kalır.</div>
-<ul><li>Daha önce puan verilmiş mekanda form mevcut puanlarla dolu gelir; “Güncelle” ve “Sil” seçenekleri görünür.</li><li>Kullanıcı yalnızca kendi yorumunu düzenleyip silebilir (RLS).</li></ul></div>
+<ul><li>Daha önce puan verilmiş mekanda form mevcut puanlarla dolu gelir; “Güncelle” ve “Sil” seçenekleri görünür.</li><li>Kullanıcı yalnızca kendi yorumunu düzenleyip silebilir; güncellemede yalnızca puan ve metin değişebilir (RLS + sütun yetkisi).</li></ul></div>
 
 <div class="story"><div class="head"><span class="id">US-14 · Yorumlarda gizlilik</span><span><span class="tag must">Must</span><span class="tag v1">V1</span></span></div>
 <div class="text">Öğrenci olarak yorumlarımda gerçek kimliğimin ve e-postamın görünmemesini istiyorum, böylece rahatça yorum yaparım.</div>
-<ul><li>Yorumlarda yalnızca takma ad, avatar, “ÖĞRENCİ” rozeti ve üniversite kısaltması görünür.</li><li>E-posta adresi hiçbir kullanıcıya ve mekana gösterilmez.</li></ul></div>
+<ul><li>Yorumlarda yalnızca takma ad, avatar, “ÖĞRENCİ” rozeti ve üniversite kısaltması görünür.</li><li>E-posta ve kullanıcı kimliği hiçbir kullanıcıya, mekana ve misafire gösterilmez; yorum akışı kimlik sütunu içermez.</li></ul></div>
+
+<div class="story"><div class="head"><span class="id">US-33 · Yorum moderasyonu</span><span><span class="tag should">Should</span><span class="tag v2">V2</span><span class="small">UC-20</span></span></div>
+<div class="text">Admin olarak uygunsuz bir yorumu gördüğüm yerde gizlemek istiyorum, böylece platformdaki içerik temiz kalır ve mekanlar haksız puanlardan korunur.</div>
+<ul><li>Mekan sayfasındaki her yorumun yanında yalnızca admin’e görünen “Gizle” butonu vardır; iki aşamalı onayla çalışır.</li><li>Yönetim panelinde son yorumlar ve gizlenenler listelenir; gizlenen yorum geri açılabilir.</li><li>Gizlenen yorum listeden ve ortalamalardan çıkar ama silinmez.</li></ul></div>
 
 <h2>E5 · Öğrenci kampanyaları</h2>
 <div class="story"><div class="head"><span class="id">US-15 · Kampanyaları görme</span><span><span class="tag must">Must</span><span class="tag v1">V1</span></span></div>
-<div class="text">Öğrenci olarak aktif öğrenci kampanyalarını tek bir yerde görmek istiyorum, böylece bütçeme uygun fırsatları kaçırmam.</div>
-<ul><li>Kampanyalar sekmesi tüm aktif kampanyaları kampüse yakınlığa göre sıralar.</li><li>Her kampanyada indirim, başlık, açıklama, mekan, mesafe ve son gün gösterilir.</li></ul></div>
+<div class="text">Kullanıcı olarak aktif öğrenci kampanyalarını tek bir yerde görmek istiyorum, böylece bütçeme uygun fırsatları kaçırmam.</div>
+<ul><li>Kampanyalar sekmesi tüm aktif kampanyaları yakınlığa göre sıralar; misafir de görür.</li><li>Her kampanyada indirim, başlık, açıklama, mekan, mesafe ve son gün gösterilir. Durdurulan ya da süresi biten kampanya listeden düşer.</li></ul></div>
 
 <div class="story"><div class="head"><span class="id">US-16 · Kampanya kodu alma</span><span><span class="tag must">Must</span><span class="tag v1">V1</span><span class="small">UC-12</span></span></div>
 <div class="text">Doğrulanmış öğrenci olarak bir kampanya için kod almak istiyorum, böylece kasada öğrenci indirimini kolayca kullanırım.</div>
-<ul><li>“Kodu al” ile QR ve 6 karakterli kod gösterilir; kod 10 dakika geçerlidir ve geri sayım görünür.</li><li>Aynı kampanya için geçerli bir kod varsa yeni kod üretilmez, mevcut kod gösterilir.</li><li>Kod tek kullanımlıktır; süresi dolunca “Süresi doldu” görünür.</li><li>Doğrulaması dolmuş kullanıcı kod alamaz.</li></ul></div>
+<ul><li>“Kodu al” ile QR ve 6 karakterli kod gösterilir; kod 10 dakika geçerlidir ve geri sayım görünür.</li><li>Aynı kampanya için geçerli bir kod varsa yeni kod üretilmez, mevcut kod gösterilir.</li><li>Kod tek kullanımlıktır; süresi dolunca “Süresi doldu” görünür.</li><li>Misafir ve doğrulaması dolmuş kullanıcı kod alamaz; sırasıyla girişe ve yenilemeye yönlendirilir.</li></ul></div>
 
-<h2>E6 · Mekan paneli (V1 taslak)</h2>
-<div class="story"><div class="head"><span class="id">US-17 · Platforma katılım</span><span><span class="tag should">Should</span><span class="tag tsl">V1 taslak</span><span class="small">UC-13, UC-18</span></span></div>
-<div class="text">Mekan sahibi olarak Uğrak ekibiyle iletişime geçip platforma katılmak istiyorum, böylece öğrencilere doğrudan ulaşırım.</div>
-<ul><li>Süreç: iletişim → başvuru kaydı → görüşme → onay → ekip mekan hesabını açar → mekan kampanya girer.</li><li>Mekan hesabı yalnızca kendi mekanının verilerine erişebilir.</li></ul></div>
+<h2>E6 · Mekan paneli</h2>
+<div class="story"><div class="head"><span class="id">US-17 · Başvuru formu ile katılım</span><span><span class="tag should">Should</span><span class="tag v2">V2</span><span class="small">UC-13, UC-18, UC-21</span></span></div>
+<div class="text">Mekan sahibi olarak uygulamadaki formla başvurup onaylanınca kendi şifremle panele girmek istiyorum, böylece kimseye şifre sormadan platforma katılırım.</div>
+<ul><li>Başvuru formu giriş gerektirmez; aynı iletişim bilgisiyle 24 saatte bir başvuru yapılabilir.</li><li>Onaydan sonra yetkiliye şifre belirleme maili gelir; şifreyi kendisi belirler, ekip şifreyi hiç görmez.</li><li>Mekan hesabı yalnızca kendi mekanının verilerine erişebilir ve öğrenci sayılmaz.</li></ul></div>
 
-<div class="story"><div class="head"><span class="id">US-18 · Kampanya yönetimi</span><span><span class="tag must">Must</span><span class="tag tsl">V1 taslak</span><span class="tag v2">V2</span><span class="small">UC-14</span></span></div>
-<div class="text">Mekan sahibi olarak öğrencilere özel kampanya oluşturup durdurmak istiyorum, böylece yoğun olmayan saatlerde öğrenci çekerim.</div>
-<ul><li>Başlık, indirim metni ve bitiş tarihiyle kampanya oluşturulur; kampanya durdurulup yeniden başlatılabilir.</li><li>Her kampanyanın kullanım sayısı görünür.</li></ul></div>
+<div class="story"><div class="head"><span class="id">US-18 · Kampanya yönetimi</span><span><span class="tag must">Must</span><span class="tag v2">V2</span><span class="small">UC-14</span></span></div>
+<div class="text">Mekan sahibi olarak öğrencilere özel kampanya açıp durdurmak ve uzatmak istiyorum, böylece yoğun olmayan saatlerde öğrenci çekerim.</div>
+<ul><li>Başlık, indirim metni, açıklama, başlangıç (hemen ya da yarın 09:00) ve süre (1 gün – 3 ay) ile kampanya açılır.</li><li>Kampanya durdurulup yeniden başlatılabilir, bitişi 7’şer gün uzatılabilir; silinemez.</li><li>Aynı anda en fazla 3 canlı kampanya olabilir; başlamış kampanyanın koşulları değiştirilemez.</li><li>Her kampanyanın son 30 günde alınan ve kullanılan kod sayısı görünür.</li></ul></div>
 
-<div class="story"><div class="head"><span class="id">US-19 · Kod doğrulama</span><span><span class="tag must">Must</span><span class="tag tsl">V1 taslak</span><span class="tag v2">V2</span><span class="small">UC-15</span></span></div>
-<div class="text">Mekan sahibi olarak öğrencinin gösterdiği kodu doğrulamak istiyorum, böylece indirimin sadece gerçek öğrencilere ve bir kez uygulandığından emin olurum.</div>
-<ul><li>Geçerli kodda kampanya adı ve “Geçerli” sonucu gösterilir; kod kullanıldı olarak işaretlenir.</li><li>Başka mekana ait, kullanılmış veya süresi dolmuş kodda hata gösterilir.</li><li>Mekan, kodu kullanan öğrencinin kimliğini görmez.</li></ul></div>
+<div class="story"><div class="head"><span class="id">US-19 · Kamerayla kod doğrulama</span><span><span class="tag must">Must</span><span class="tag v2">V2</span><span class="small">UC-15</span></span></div>
+<div class="text">Mekan sahibi olarak öğrencinin gösterdiği QR’ı telefonumun kamerasıyla okutmak istiyorum, böylece indirimin sadece gerçek öğrencilere ve bir kez uygulandığından saniyeler içinde emin olurum.</div>
+<ul><li>Kamera izni yalnızca “QR okut”a basınca istenir; izin yoksa kod elle yazılabilir.</li><li>Geçerli kodda kampanya adıyla büyük “GEÇERLİ” sonucu; kullanılmış, süresi dolmuş, başka mekana ait, durdurulmuş kampanya ve hatalı biçim için ayrı ve anlaşılır mesajlar gösterilir.</li><li>10 dakikada 20 hatalı denemeden sonra doğrulama kısa süre durur (kod tahminine karşı).</li><li>Mekan, kodu kullanan öğrencinin kimliğini görmez.</li></ul></div>
 
-<div class="story"><div class="head"><span class="id">US-20 · İstatistikler</span><span><span class="tag could">Could</span><span class="tag tsl">V1 taslak</span><span class="small">UC-16</span></span></div>
+<div class="story"><div class="head"><span class="id">US-20 · Özet ve istatistikler</span><span><span class="tag could">Could</span><span class="tag v2">V2</span><span class="small">UC-16</span></span></div>
 <div class="text">Mekan sahibi olarak kod kullanım sayılarını ve öğrenci puanlarımı görmek istiyorum, böylece kampanyalarımın işe yarayıp yaramadığını anlarım.</div>
-<ul><li>Haftalık kod kullanımı, aktif kampanya sayısı, kriter ortalamaları ve son yorumlar gösterilir.</li></ul></div>
+<ul><li>Bugün ve son 7 günde kullanılan kod, yürürlükteki kampanya sayısı (en fazla 3), favoriye ekleyen öğrenci sayısı, kriter ortalamaları ve son yorumlar gösterilir.</li><li>Son kod kullanımları saatle listelenir; öğrenci bilgisi içermez.</li></ul></div>
 
-<h2>E7 · Yönetim paneli (V1 taslak)</h2>
-<div class="story"><div class="head"><span class="id">US-21 · Başvuru ve hesap yönetimi</span><span><span class="tag should">Should</span><span class="tag tsl">V1 taslak</span><span class="small">UC-17, UC-18</span></span></div>
-<div class="text">Admin olarak mekan başvurularını takip edip onaylanan mekanlar için hesap açmak istiyorum, böylece sadece anlaştığımız mekanlar kampanya yayınlar.</div>
-<ul><li>Başvurular “Beklemede / Görüşüldü / Onaylandı / Reddedildi” durumlarıyla listelenir.</li><li>Onaylanan başvurudan mekan hesabı oluşturulur ve yetkiliye giriş bilgisi gönderilir.</li></ul></div>
+<h2>E7 · Yönetim paneli</h2>
+<div class="story"><div class="head"><span class="id">US-21 · Başvuru yönetimi ve onay</span><span><span class="tag should">Should</span><span class="tag v2">V2</span><span class="small">UC-17, UC-18</span></span></div>
+<div class="text">Admin olarak mekan başvurularını takip edip onaylanan mekanlar için mekanı ve sahip hesabını tek adımda açmak istiyorum, böylece sadece anlaştığımız mekanlar kampanya yayınlar.</div>
+<ul><li>Başvurular “Beklemede / Görüşüldü / Onaylandı / Reddedildi” durumlarıyla listelenir; admin not ekleyebilir.</li><li>Onaylanan ya da reddedilen başvuru kapanır, tekrar açılamaz (veritabanı kuralı).</li><li>Onayda mekan oluşturulur, sahip hesabı açılır ve şifre belirleme maili gider; bir adım başarısız olursa yarım kayıt kalmaz.</li></ul></div>
 
-<div class="story"><div class="head"><span class="id">US-22 · Üniversite alan adları</span><span><span class="tag should">Should</span><span class="tag tsl">V1 taslak</span><span class="small">UC-19</span></span></div>
-<div class="text">Admin olarak kabul edilen üniversite alan adlarını yönetmek istiyorum, böylece öğrenci alt alan adı kullanan üniversitelerde personel hesaplarını ayırırım.</div>
-<ul><li>Her üniversite için kabul edilen alan adları ve “öğrenci formatı doğrulandı” işareti tutulur.</li></ul></div>
+<div class="story"><div class="head"><span class="id">US-22 · Kampüs listesi</span><span><span class="tag should">Should</span><span class="tag v2">V2 güncel</span><span class="small">UC-19</span></span></div>
+<div class="text">Admin olarak üniversitelerin kampüslerini ve koordinatlarını yönetmek istiyorum, böylece konum izni vermeyen öğrenciler de doğru kampüse göre sıralama alır.</div>
+<ul><li>Kampüs eklenebilir, adı ve koordinatı düzeltilebilir; koordinat Google Maps bağlantısından da okunur.</li><li>Koordinat İstanbul sınırları dışındaysa kaydedilmez.</li></ul></div>
+
+<div class="story"><div class="head"><span class="id">US-34 · Mekan ve sahip yönetimi</span><span><span class="tag should">Should</span><span class="tag v2">V2</span><span class="small">UC-24, UC-25</span></span></div>
+<div class="text">Admin olarak mekan bilgilerini düzeltmek, mekanı geçici kapatmak ve sahibini değiştirmek istiyorum, böylece yanlış ya da kapanan mekanlar öğrencilere görünmez.</div>
+<ul><li>Mekan bilgileri düzenlenebilir; “Kapat” ile mekan listeden kalkar, silinmez.</li><li>Sahipsiz mekana sahip atanabilir, sahip ayrılabilir; sahibe giriş linki tekrar gönderilebilir.</li><li>Mekan sahibi kendi mekanının bilgisini ve sahiplik alanını değiştiremez (sütun yetkisi).</li></ul></div>
 
 <h2>E8 · Gizlilik ve KVKK</h2>
 <div class="story"><div class="head"><span class="id">US-23 · Aydınlatma metni</span><span><span class="tag must">Must</span><span class="tag v1">V1</span></span></div>
 <div class="text">Kullanıcı olarak hangi verilerimin neden işlendiğini kayıt olmadan önce okumak istiyorum, böylece bilinçli onay veririm.</div>
 <ul><li>Aydınlatma metni kayıt ekranından, giriş ekranından ve profilden erişilebilir.</li><li>Kayıtta onay zorunludur ve onay zamanı kaydedilir.</li></ul></div>
 
-<div class="story"><div class="head"><span class="id">US-24 · Veri silme talebi</span><span><span class="tag should">Should</span><span class="tag v2">V2</span></span></div>
-<div class="text">Kullanıcı olarak hesabımın ve verilerimin silinmesini talep etmek istiyorum, böylece KVKK kapsamındaki hakkımı kullanırım.</div>
-<ul><li>Hesap silindiğinde profil, yorumlar ve favoriler silinir; kod kayıtları anonimleştirilir.</li></ul></div>
+<div class="story"><div class="head"><span class="id">US-24 · Veri silme hakkı</span><span><span class="tag should">Should</span><span class="tag v2">V2 — tamamlandı</span><span class="small">UC-22</span></span></div>
+<div class="text">Kullanıcı olarak hesabımın ve verilerimin silinmesini istemek istiyorum, böylece KVKK kapsamındaki hakkımı kullanırım.</div>
+<ul><li>Uygulama içinden yapılır (US-32). Profil, yorumlar, favoriler ve kod kayıtları birlikte silinir.</li></ul></div>
+
+<div class="story"><div class="head"><span class="id">US-35 · Konum gizliliği</span><span><span class="tag must">Must</span><span class="tag v2">V2</span><span class="small">UC-23</span></span></div>
+<div class="text">Kullanıcı olarak konumumu paylaşmadan da uygulamayı kullanabilmek, paylaşırsam da konumumun kaydedilmemesini istiyorum.</div>
+<ul><li>Konum izni yalnızca “Konumumu kullan”a basınca istenir; reddedilirse kampüs seçimiyle devam edilir.</li><li>Konum yalnızca cihazda mesafe hesabında kullanılır; sunucuya gönderilmez ve saklanmaz.</li></ul></div>
 
 <h2>Sonraki sürümlere bırakılan hikayeler</h2>
 <table>
   <thead><tr><th style="width:12%">No</th><th>Hikaye</th><th style="width:14%">Öncelik</th></tr></thead>
   <tbody>
-    <tr><td>US-25</td><td>Öğrenci olarak mekanları harita üzerinde görmek istiyorum (kampüs merkezli, 1 km yürüme halkası).</td><td><span class="tag should">Should</span></td></tr>
+    <tr><td>US-25</td><td>Öğrenci olarak mekanları harita üzerinde görmek istiyorum (konum merkezli, 1 km yürüme halkası, kampanyalı pinler).</td><td><span class="tag should">Should</span></td></tr>
     <tr><td>US-26</td><td>Öğrenci olarak kategorili bir forumda diğer öğrencilerle konuşmak istiyorum.</td><td><span class="tag could">Could</span></td></tr>
     <tr><td>US-27</td><td>Öğrenci olarak favori mekanımda yeni kampanya çıkınca bildirim almak istiyorum.</td><td><span class="tag should">Should</span></td></tr>
-    <tr><td>US-28</td><td>Okul e-postası olmayan biri olarak mekanlara misafir olarak bakmak istiyorum.</td><td><span class="tag could">Could</span></td></tr>
     <tr><td>US-29</td><td>Mezun olarak okul e-postam kapansa da (e-Devlet mezun belgesi vb. ile) platformda kalmak istiyorum.</td><td><span class="tag could">Could</span></td></tr>
-    <tr><td>US-30</td><td>Öğrenci olarak uygunsuz bir yorumu şikayet etmek istiyorum.</td><td><span class="tag should">Should</span></td></tr>
+    <tr><td>US-30</td><td>Öğrenci olarak uygunsuz bir yorumu şikayet etmek istiyorum (admin gizleme altyapısı V2’de hazır).</td><td><span class="tag should">Should</span></td></tr>
+    <tr><td>US-36</td><td>Mekan sahibi olarak mekanıma fotoğraf ve çalışma saati eklemek, yorumlara yanıt vermek istiyorum.</td><td><span class="tag could">Could</span></td></tr>
+    <tr><td>US-37</td><td>Öğrenci olarak doğrulamam bitmeden 14 gün önce hatırlatma maili almak istiyorum.</td><td><span class="tag could">Could</span></td></tr>
   </tbody>
 </table>
 
 <!-- ============================ 5. FR ============================ -->
 <h1 id="fr">5. İşlevsel gereksinimler</h1>
+<p>FR-01–FR-30 1.0 sürümünden gelir (taslak olanlar V2’de canlıya çekildi); FR-31 ve sonrası 2.0’da eklendi. “DB” sütunu, kuralın yalnızca ekranda değil veritabanında da uygulandığını gösterir.</p>
 <table>
-  <thead><tr><th style="width:9%">No</th><th>Gereksinim</th><th style="width:12%">Hikaye</th><th style="width:13%">Sürüm</th></tr></thead>
+  <thead><tr><th style="width:8%">No</th><th>Gereksinim</th><th style="width:12%">Hikaye</th><th style="width:7%">DB</th><th style="width:9%">Sürüm</th></tr></thead>
   <tbody>
-    <tr><td colspan="4"><b>Hesap ve doğrulama</b></td></tr>
-    <tr><td>FR-01</td><td>Sistem yalnızca <code>.edu.tr</code> ile biten ve üniversite listesindeki bir alan adına (veya alt alan adına) ait e-posta adreslerinin kaydına izin vermelidir.</td><td>US-01</td><td>V1</td></tr>
-    <tr><td>FR-02</td><td>Alan adı kontrolü hem istemcide hem veritabanı tetikleyicisinde yapılmalıdır.</td><td>US-01</td><td>V1</td></tr>
-    <tr><td>FR-03</td><td>Sistem e-posta adresinden üniversiteyi ve kampüsü otomatik belirlemeli ve profile kaydetmelidir.</td><td>US-01</td><td>V1</td></tr>
-    <tr><td>FR-04</td><td>Kayıt; takma ad (en fazla 24 karakter), e-posta, şifre (en az 8 karakter), öğrencilik beyanı ve KVKK onayı içermelidir.</td><td>US-01, US-23</td><td>V1</td></tr>
-    <tr><td>FR-05</td><td>Sistem kayıttan sonra okul adresine doğrulama linki göndermeli; link tıklanana kadar giriş engellenmelidir.</td><td>US-02</td><td>V1</td></tr>
-    <tr><td>FR-06</td><td>Doğrulama maili, gönderimler arasında en az 60 saniye olacak şekilde tekrar gönderilebilmelidir.</td><td>US-02</td><td>V1</td></tr>
-    <tr><td>FR-07</td><td>Link tıklandığında profilin doğrulama tarihi (<code>verified_at</code>) kaydedilmelidir.</td><td>US-02</td><td>V1</td></tr>
-    <tr><td>FR-08</td><td>Sistem doğrulama tarihinden 365 gün sonra kullanıcıyı yıllık doğrulamaya yönlendirmeli ve okul adresine 6 haneli kod göndermelidir.</td><td>US-04</td><td>V1</td></tr>
-    <tr><td>FR-09</td><td>Doğrulaması geçerli olmayan kullanıcının puan vermesi ve kampanya kodu alması veritabanı düzeyinde engellenmelidir.</td><td>US-04</td><td>V1</td></tr>
-    <tr><td>FR-10</td><td>Kullanıcı e-posta ve şifreyle giriş ve çıkış yapabilmeli; oturum cihazda saklanmalıdır.</td><td>US-03, US-05</td><td>V1</td></tr>
-    <tr><td colspan="4"><b>Profil ve avatar</b></td></tr>
-    <tr><td>FR-11</td><td>İlk girişte avatar oluşturma zorunlu olmalıdır; avatar saç modeli, saç rengi, ten rengi, tişört rengi ve gözlük seçeneklerinden oluşmalıdır.</td><td>US-06</td><td>V1</td></tr>
-    <tr><td>FR-12</td><td>Kullanıcı profilinde yalnızca takma ad ve avatar değiştirilebilmelidir; rol, üniversite ve doğrulama tarihi kullanıcı tarafından değiştirilemez.</td><td>US-06, US-07</td><td>V1</td></tr>
-    <tr><td>FR-13</td><td>Profil sayfası doğrulama bitiş tarihini, kalan günü, favorileri ve kullanıcının yorumlarını göstermelidir.</td><td>US-07</td><td>V1</td></tr>
-    <tr><td colspan="4"><b>Mekanlar</b></td></tr>
-    <tr><td>FR-14</td><td>Mekan listesi varsayılan olarak kullanıcının kampüsüne göre gösterilmeli; “Tüm İstanbul” ve diğer kampüsler seçilebilmelidir.</td><td>US-08</td><td>V1</td></tr>
-    <tr><td>FR-15</td><td>Liste ad/semt araması, kategori filtresi ve puan / yakınlık / fiyat sıralaması sunmalıdır.</td><td>US-09</td><td>V1</td></tr>
-    <tr><td>FR-16</td><td>Her mekan için genel puan, dört kriter ortalaması ve yorum sayısı veritabanındaki <code>venue_stats</code> görünümünden hesaplanmalıdır.</td><td>US-08, US-10</td><td>V1</td></tr>
-    <tr><td>FR-17</td><td>Mekanın seçili kampüse kuş uçuşu mesafesi ve tahmini yürüme süresi gösterilmelidir.</td><td>US-08, US-10</td><td>V1</td></tr>
-    <tr><td>FR-18</td><td>Kullanıcı mekanları favorilere ekleyip çıkarabilmelidir.</td><td>US-11</td><td>V1</td></tr>
-    <tr><td colspan="4"><b>Puanlama</b></td></tr>
-    <tr><td>FR-19</td><td>Puan; fiyat, ders, porsiyon ve ortam için 1–5 arası dört zorunlu değer ve en fazla 500 karakterlik isteğe bağlı yorumdan oluşmalıdır.</td><td>US-12</td><td>V1</td></tr>
-    <tr><td>FR-20</td><td>Bir kullanıcı bir mekana en fazla bir yorum yapabilmeli; ikinci gönderim mevcut yorumu güncellemelidir.</td><td>US-12, US-13</td><td>V1</td></tr>
-    <tr><td>FR-21</td><td>Kullanıcı yalnızca kendi yorumunu düzenleyip silebilmelidir.</td><td>US-13</td><td>V1</td></tr>
-    <tr><td>FR-22</td><td>Yorum listesinde e-posta gösterilmemeli; takma ad, avatar ve üniversite kısaltması gösterilmelidir.</td><td>US-14</td><td>V1</td></tr>
-    <tr><td colspan="4"><b>Kampanyalar</b></td></tr>
-    <tr><td>FR-23</td><td>Yalnızca aktif ve tarih aralığındaki kampanyalar listelenmelidir.</td><td>US-15</td><td>V1</td></tr>
-    <tr><td>FR-24</td><td>Kampanya kodu 6 karakterli, benzersiz, 10 dakika geçerli ve tek kullanımlık olmalı; QR karşılığıyla gösterilmelidir.</td><td>US-16</td><td>V1</td></tr>
-    <tr><td>FR-25</td><td>Aynı kullanıcı ve kampanya için geçerli kod varsa yeni kod üretilmemelidir.</td><td>US-16</td><td>V1</td></tr>
-    <tr><td>FR-26</td><td>Mekan sahibi yalnızca kendi mekanına ait, süresi dolmamış ve kullanılmamış kodu kullanıldı olarak işaretleyebilmelidir.</td><td>US-19</td><td>V1 (DB) / V2 (ekran)</td></tr>
-    <tr><td colspan="4"><b>Paneller</b></td></tr>
-    <tr><td>FR-27</td><td>Mekan paneli; özet, kampanyalar, kod doğrulama, yorumlar ve mekan bilgileri bölümlerini içermelidir.</td><td>US-18–20</td><td>V1 taslak</td></tr>
-    <tr><td>FR-28</td><td>Mekan sahibi yalnızca kendi mekanının kampanyalarını oluşturup değiştirebilmelidir.</td><td>US-18</td><td>V1 (DB) / V2</td></tr>
-    <tr><td>FR-29</td><td>Admin paneli; mekan başvuruları, mekan hesabı oluşturma, mekanlar ve üniversite alan adları bölümlerini içermelidir.</td><td>US-21, US-22</td><td>V1 taslak</td></tr>
-    <tr><td>FR-30</td><td>Mekan başvuruları herkes tarafından oluşturulabilmeli, yalnızca admin tarafından görülüp güncellenebilmelidir.</td><td>US-17, US-21</td><td>V1 (DB)</td></tr>
+    <tr><td colspan="5"><b>Hesap ve doğrulama</b></td></tr>
+    <tr><td>FR-01</td><td>Sistem öğrenci kaydına yalnızca <code>.edu.tr</code> ile biten ve üniversite listesindeki bir alan adına (veya alt alan adına) ait adreslerle izin vermelidir.</td><td>US-01</td><td>✔</td><td>V1</td></tr>
+    <tr><td>FR-02</td><td>Alan adı kontrolü hem istemcide hem veritabanı tetikleyicisinde yapılmalıdır.</td><td>US-01</td><td>✔</td><td>V1</td></tr>
+    <tr><td>FR-03</td><td>Sistem e-posta adresinden üniversiteyi otomatik belirlemeli ve profile kaydetmelidir.</td><td>US-01</td><td>✔</td><td>V1</td></tr>
+    <tr><td>FR-04</td><td>Kayıt; takma ad (en fazla 24 karakter), e-posta, şifre (en az 8 karakter), öğrencilik beyanı ve KVKK onayı içermelidir.</td><td>US-01, US-23</td><td>✔</td><td>V1</td></tr>
+    <tr><td>FR-05</td><td>Sistem kayıttan sonra okul adresine doğrulama linki göndermeli; link tıklanana kadar giriş engellenmelidir.</td><td>US-02</td><td>✔</td><td>V1</td></tr>
+    <tr><td>FR-06</td><td>Doğrulama maili, gönderimler arasında en az 60 saniye olacak şekilde tekrar gönderilebilmelidir.</td><td>US-02</td><td></td><td>V1</td></tr>
+    <tr><td>FR-07</td><td>Link tıklandığında profilin doğrulama tarihi (<code>verified_at</code>) kaydedilmelidir.</td><td>US-02</td><td>✔</td><td>V1</td></tr>
+    <tr><td>FR-08</td><td>Doğrulama tarihinden 365 gün sonra kullanıcı uyarılmalı ve okul adresine link + 6–10 haneli kod içeren yenileme maili gönderilebilmelidir.</td><td>US-04</td><td></td><td>V1/V2</td></tr>
+    <tr><td>FR-09</td><td>Doğrulaması geçerli olmayan kullanıcının puan vermesi ve kampanya kodu alması veritabanı düzeyinde engellenmelidir.</td><td>US-04</td><td>✔</td><td>V1</td></tr>
+    <tr><td>FR-10</td><td>Kullanıcı e-posta ve şifreyle giriş ve çıkış yapabilmeli; oturum cihazda saklanmalı; girişten sonra rolüne göre yönlendirilmelidir.</td><td>US-03, US-05</td><td></td><td>V1</td></tr>
+    <tr><td colspan="5"><b>Profil ve karakter</b></td></tr>
+    <tr><td>FR-11</td><td>Öğrencide ilk girişte karakter oluşturma zorunlu olmalıdır; karakter saç modeli, saç rengi, ten rengi, tişört rengi ve gözlük seçeneklerinden oluşmalıdır.</td><td>US-06</td><td></td><td>V1</td></tr>
+    <tr><td>FR-12</td><td>Kullanıcı profilinde yalnızca takma ad ve avatar değiştirilebilmelidir; rol, üniversite ve doğrulama tarihi kullanıcı tarafından değiştirilemez.</td><td>US-06, US-07</td><td>✔</td><td>V1</td></tr>
+    <tr><td>FR-13</td><td>Profil sayfası doğrulama bitiş tarihini, kalan günü, favorileri ve kullanıcının yorumlarını (gizlenme durumu dahil) göstermelidir.</td><td>US-07</td><td></td><td>V1</td></tr>
+    <tr><td colspan="5"><b>Mekanlar</b></td></tr>
+    <tr><td>FR-14</td><td>Mekan listesi konuma ya da seçilen kampüse göre sıralanmalı; “Tüm İstanbul” görünümü bulunmalıdır.</td><td>US-08</td><td></td><td>V1/V2</td></tr>
+    <tr><td>FR-15</td><td>Liste ad/semt araması, kategori filtresi ve puan / yakınlık / fiyat sıralaması sunmalıdır.</td><td>US-09</td><td></td><td>V1</td></tr>
+    <tr><td>FR-16</td><td>Her mekan için genel puan, dört kriter ortalaması ve yorum sayısı <code>venue_stats</code> görünümünden, gizlenen yorumlar hariç hesaplanmalıdır.</td><td>US-08, US-10</td><td>✔</td><td>V1</td></tr>
+    <tr><td>FR-17</td><td>Mekanın konuma / kampüse kuş uçuşu mesafesi ve tahmini yürüme süresi gösterilmelidir.</td><td>US-08, US-10</td><td></td><td>V1</td></tr>
+    <tr><td>FR-18</td><td>Kullanıcı mekanları favorilere ekleyip çıkarabilmelidir.</td><td>US-11</td><td>✔</td><td>V1</td></tr>
+    <tr><td colspan="5"><b>Puanlama</b></td></tr>
+    <tr><td>FR-19</td><td>Puan; dört zorunlu 1–5 değer ve en fazla 500 karakterlik isteğe bağlı yorumdan oluşmalıdır.</td><td>US-12</td><td>✔</td><td>V1</td></tr>
+    <tr><td>FR-20</td><td>Bir kullanıcı bir mekana en fazla bir yorum yapabilmeli; ikinci gönderim mevcut yorumu güncellemelidir.</td><td>US-12, US-13</td><td>✔</td><td>V1</td></tr>
+    <tr><td>FR-21</td><td>Kullanıcı yalnızca kendi yorumunu düzenleyip silebilmeli; güncellemede yalnızca puan ve metin değişebilmelidir.</td><td>US-13</td><td>✔</td><td>V1</td></tr>
+    <tr><td>FR-22</td><td>Yorum akışında e-posta ve kullanıcı kimliği bulunmamalı; takma ad, avatar ve üniversite kısaltması gösterilmelidir.</td><td>US-14</td><td>✔</td><td>V1</td></tr>
+    <tr><td colspan="5"><b>Kampanyalar</b></td></tr>
+    <tr><td>FR-23</td><td>Yalnızca aktif ve tarih aralığındaki kampanyalar listelenmelidir.</td><td>US-15</td><td>✔</td><td>V1</td></tr>
+    <tr><td>FR-24</td><td>Kampanya kodu 6 karakterli, benzersiz, 10 dakika geçerli ve tek kullanımlık olmalı; QR karşılığıyla gösterilmelidir.</td><td>US-16</td><td>✔</td><td>V1</td></tr>
+    <tr><td>FR-25</td><td>Aynı kullanıcı ve kampanya için geçerli kod varsa yeni kod üretilmemelidir.</td><td>US-16</td><td>✔</td><td>V1</td></tr>
+    <tr><td>FR-26</td><td>Mekan sahibi yalnızca kendi mekanına ait, süresi dolmamış ve kullanılmamış kodu kullanıldı olarak işaretleyebilmelidir.</td><td>US-19</td><td>✔</td><td>V2</td></tr>
+    <tr><td colspan="5"><b>Paneller</b></td></tr>
+    <tr><td>FR-27</td><td>Mekan paneli; kod doğrulama, özet, kampanyalar, yorumlar ve mekan bilgileri sekmelerini içermelidir.</td><td>US-18–20</td><td></td><td>V2</td></tr>
+    <tr><td>FR-28</td><td>Mekan sahibi yalnızca kendi mekanının kampanyalarını oluşturup değiştirebilmelidir.</td><td>US-18</td><td>✔</td><td>V2</td></tr>
+    <tr><td>FR-29</td><td>Yönetim paneli; başvurular, mekanlar, yorumlar ve kampüsler sekmelerini içermelidir.</td><td>US-21, US-22, US-33, US-34</td><td></td><td>V2</td></tr>
+    <tr><td>FR-30</td><td>Mekan başvuruları giriş yapmadan oluşturulabilmeli, yalnızca admin tarafından görülüp güncellenebilmelidir.</td><td>US-17, US-21</td><td>✔</td><td>V2</td></tr>
+    <tr><td colspan="5"><b>2.0’da eklenenler — misafir, konum, hesap</b></td></tr>
+    <tr><td>FR-31</td><td>Giriş yapmamış kullanıcı aktif mekanları, aktif kampanyaları, kimliksiz yorum akışını ve toplam istatistikleri okuyabilmeli; başka hiçbir tabloyu okuyamamalı ve hiçbir yere yazamamalıdır.</td><td>US-28</td><td>✔</td><td>V2</td></tr>
+    <tr><td>FR-32</td><td>Misafirin favorileri ve karakteri cihazda tutulmalı, ilk girişte hesaba taşınmalıdır.</td><td>US-11, US-28</td><td></td><td>V2</td></tr>
+    <tr><td>FR-33</td><td>Konum izni yalnızca kullanıcı istediğinde istenmeli; mesafe cihazda hesaplanmalı ve konum sunucuya gönderilmemelidir.</td><td>US-08, US-35</td><td></td><td>V2</td></tr>
+    <tr><td>FR-34</td><td>Bir üniversitenin birden fazla kampüsü tanımlanabilmeli; konumsuz kullanıcı kampüs seçerek sıralama alabilmelidir.</td><td>US-08, US-22</td><td>✔</td><td>V2</td></tr>
+    <tr><td>FR-35</td><td>Şifremi unuttum akışı, adresin kayıtlı olup olmadığını belli etmeyen tek tip bir mesaj göstermeli ve linkle yeni şifre belirletmelidir.</td><td>US-31</td><td></td><td>V2</td></tr>
+    <tr><td>FR-36</td><td>Süresi dolmuş, kullanılmış ya da hatalı mail linklerinde kullanıcıya anlaşılır bir mesaj ve yeni link isteme seçeneği gösterilmelidir.</td><td>US-02, US-31</td><td></td><td>V2</td></tr>
+    <tr><td>FR-37</td><td>Öğrenci, şifresini ve “SİL” onayını vererek hesabını silebilmeli; silme sunucuda şifre tekrar kontrol edilerek yapılmalı ve tüm kişisel verileri kaldırmalıdır.</td><td>US-32, US-24</td><td>✔</td><td>V2</td></tr>
+    <tr><td>FR-38</td><td>Mekan sahibi ve admin hesapları uygulama içinden silinememelidir.</td><td>US-32</td><td>✔</td><td>V2</td></tr>
+    <tr><td colspan="5"><b>2.0’da eklenenler — mekan katılımı</b></td></tr>
+    <tr><td>FR-39</td><td>Başvuru formu alan uzunluklarını ve e-posta biçimini doğrulamalı; aynı telefon / e-postayla 24 saatte bir ve sistem genelinde saatte en fazla 30 başvuru kabul etmelidir.</td><td>US-17</td><td>✔</td><td>V2</td></tr>
+    <tr><td>FR-40</td><td>Başvuru yapan kişi başvurunun durumunu belirleyememeli; onaylanan ya da reddedilen başvuru yeniden açılamamalıdır.</td><td>US-21</td><td>✔</td><td>V2</td></tr>
+    <tr><td>FR-41</td><td>Okul dışı bir e-postayla hesap yalnızca admin’in açtığı, 15 dakika geçerli ve tek kullanımlık davetle açılabilmelidir.</td><td>US-17, US-21</td><td>✔</td><td>V2</td></tr>
+    <tr><td>FR-42</td><td>Onayda mekan, sahip hesabı ve başvuru durumu birlikte oluşturulmalı; bir adım başarısız olursa açılan hesap geri silinmelidir.</td><td>US-21</td><td>✔</td><td>V2</td></tr>
+    <tr><td>FR-43</td><td>Sahip hesabının şifresini sahip kendisi, gelen linkle belirlemelidir; admin şifre görmemeli ve girmemelidir.</td><td>US-17</td><td></td><td>V2</td></tr>
+    <tr><td>FR-44</td><td>Mekan sahibi hiçbir koşulda doğrulanmış öğrenci sayılmamalıdır (puan veremez, kod alamaz).</td><td>US-12, US-17</td><td>✔</td><td>V2</td></tr>
+    <tr><td>FR-45</td><td>Mekan konumu İstanbul sınırları içinde olmalı; konum Google Maps bağlantısından okunabilmelidir.</td><td>US-21, US-34</td><td>✔</td><td>V2</td></tr>
+    <tr><td colspan="5"><b>2.0’da eklenenler — kampanya ve kod</b></td></tr>
+    <tr><td>FR-46</td><td>Kampanya süresi en fazla 90 gün, başlangıcı en fazla 30 gün ileri olmalı; bir mekanın aynı anda en fazla 3 canlı kampanyası olmalıdır.</td><td>US-18</td><td>✔</td><td>V2</td></tr>
+    <tr><td>FR-47</td><td>Başlamış kampanyanın başlık, indirim ve açıklaması değiştirilememeli; kampanyalar silinememeli, yalnızca durdurulabilmelidir.</td><td>US-18</td><td>✔</td><td>V2</td></tr>
+    <tr><td>FR-48</td><td>Kod doğrulama sonucu USED, EXPIRED, NOT_FOUND, FORMAT, STOPPED, LIMIT ya da OK olarak ayrıştırılmalı ve her biri için ayrı mesaj gösterilmelidir.</td><td>US-19</td><td>✔</td><td>V2</td></tr>
+    <tr><td>FR-49</td><td>Bir mekan sahibi 10 dakikada en fazla 20 hatalı kod deneyebilmelidir.</td><td>US-19</td><td>✔</td><td>V2</td></tr>
+    <tr><td>FR-50</td><td>Kod kamerayla QR okutularak ya da elle yazılarak doğrulanabilmeli; elle girişte küçük harf, boşluk ve tire düzeltilmelidir.</td><td>US-19</td><td></td><td>V2</td></tr>
+    <tr><td colspan="5"><b>2.0’da eklenenler — moderasyon ve yönetim</b></td></tr>
+    <tr><td>FR-51</td><td>Admin yorumları gizleyip geri açabilmeli; gizlenen yorum akıştan ve ortalamalardan çıkmalı, silinmemelidir.</td><td>US-33</td><td>✔</td><td>V2</td></tr>
+    <tr><td>FR-52</td><td>Admin mekanları düzenleyip kapatabilmeli, sahip atayıp ayırabilmeli ve daveti tekrar gönderebilmelidir; mekan sahibi kendi mekanının sahiplik alanını değiştirememelidir.</td><td>US-34</td><td>✔</td><td>V2</td></tr>
   </tbody>
 </table>
 
@@ -492,20 +654,26 @@
 <table>
   <thead><tr><th style="width:10%">No</th><th style="width:18%">Kategori</th><th>Gereksinim ve ölçüt</th></tr></thead>
   <tbody>
-    <tr><td>NFR-01</td><td>Güvenlik</td><td>Tüm tablolarda RLS açık olmalıdır. Kullanıcılar yalnızca yetkili oldukları satırları okuyup yazabilir. Kritik işlemler (kod üretme, kod kullanma, yeniden doğrulama) yalnızca veritabanı fonksiyonlarıyla yapılır.</td></tr>
+    <tr><td>NFR-01</td><td>Güvenlik</td><td>Tüm tablolarda RLS açık olmalıdır. Kullanıcılar yalnızca yetkili oldukları satırları okuyup yazabilir. Kritik işlemler (kod üretme, kod kullanma, yeniden doğrulama, onay) yalnızca veritabanı fonksiyonlarıyla yapılır.</td></tr>
     <tr><td>NFR-02</td><td>Güvenlik</td><td>Şifreler düz metin olarak saklanmaz; Supabase Auth tarafından tek yönlü özet (hash) olarak tutulur. Tüm iletişim HTTPS üzerinden yapılır.</td></tr>
-    <tr><td>NFR-03</td><td>Güvenlik</td><td>Kampanya kodları tahmin edilemez rastgele karakterlerden oluşur. Karışabilen karakterler (0/O, 1/I) kullanılmaz. Kod 10 dakika sonra geçersiz olur.</td></tr>
-    <tr><td>NFR-04</td><td>Gizlilik</td><td>E-posta adresi diğer kullanıcılara ve mekanlara gösterilmez. Yorum akışı yalnızca gerekli sütunları dışarı açan bir görünümden (<code>review_feed</code>) okunur.</td></tr>
+    <tr><td>NFR-03</td><td>Güvenlik</td><td>Kampanya kodları tahmin edilemez rastgele karakterlerden oluşur. Karışabilen karakterler (0/O, 1/I) kullanılmaz. Kod 10 dakika sonra geçersiz olur; hatalı deneme sayısı sınırlıdır.</td></tr>
+    <tr><td>NFR-04</td><td>Gizlilik</td><td>E-posta adresi ve kullanıcı kimliği diğer kullanıcılara, mekanlara ve misafirlere gösterilmez. Yorum akışı, istatistikler ve mekan sahibinin kod listesi yalnızca gerekli sütunları dışarı açan görünüm ve fonksiyonlardan okunur.</td></tr>
     <tr><td>NFR-05</td><td>Performans</td><td>Mekan listesi ve mekan detayı, 4G bağlantıda 2 saniye içinde yüklenmelidir. Liste için tek seferde en fazla üç paralel sorgu yapılır.</td></tr>
-    <tr><td>NFR-06</td><td>Kullanılabilirlik</td><td>Yeni bir öğrenci kayıt, doğrulama ve avatar adımlarını 3 dakika içinde tamamlayabilmelidir. Hata mesajları Türkçe, anlaşılır ve alanın yanında gösterilir.</td></tr>
-    <tr><td>NFR-07</td><td>Erişilebilirlik</td><td>Dokunulabilir alanlar en az 36×36 px olmalı; butonlara ve ikonlara erişilebilirlik etiketi verilmeli; puan renkleri metinle de desteklenmelidir (renk tek başına anlam taşımaz).</td></tr>
-    <tr><td>NFR-08</td><td>Taşınabilirlik</td><td>Uygulama tek kod tabanıyla web, Android ve iOS’ta çalışmalıdır (Expo / React Native Web). Platforma özel kod en aza indirilir.</td></tr>
-    <tr><td>NFR-09</td><td>Bakım kolaylığı</td><td>Kod TypeScript ile yazılır. Ekranlar veri katmanını tek bir <code>Api</code> arayüzü üzerinden kullanır; veri kaynağı (demo / Supabase) ekranları değiştirmeden değiştirilebilir.</td></tr>
+    <tr><td>NFR-06</td><td>Kullanılabilirlik</td><td>Yeni bir öğrenci kayıt, doğrulama ve karakter adımlarını 3 dakika içinde tamamlayabilmelidir. Hata mesajları Türkçe, anlaşılır ve alanın yanında gösterilir. Geri alınması zor işlemler iki aşamalı butonla onaylanır.</td></tr>
+    <tr><td>NFR-07</td><td>Erişilebilirlik</td><td>Dokunulabilir alanlar en az 36×36 px olmalı; butonlara ve ikonlara erişilebilirlik etiketi verilmeli; renk tek başına anlam taşımaz (kod sonucu metinle de yazılır).</td></tr>
+    <tr><td>NFR-08</td><td>Taşınabilirlik</td><td>Uygulama tek kod tabanıyla web, Android ve iOS’ta çalışmalıdır. Ekranlar telefonda tek sütun, geniş ekranda iki sütun düzenine geçer; aynı ekran her iki boyutta test edilir.</td></tr>
+    <tr><td>NFR-09</td><td>Bakım kolaylığı</td><td>Kod TypeScript ile yazılır. Ekranlar veri katmanını tek bir <code>Api</code> arayüzü üzerinden kullanır; veri kaynağı (demo / Supabase) ekranları değiştirmeden değiştirilebilir. İş kuralları (sınırlar, kod biçimi) tek dosyada (<code>src/lib/rules.ts</code>) toplanır.</td></tr>
     <tr><td>NFR-10</td><td>Güvenilirlik</td><td>Supabase bağlantısı tanımlı değilse uygulama demo modunda çalışmaya devam eder; sunum internet ya da mail servisine bağımlı kalmaz.</td></tr>
-    <tr><td>NFR-11</td><td>Ölçeklenebilirlik</td><td>Yeni bir üniversite veya şehir eklemek kod değişikliği gerektirmez; yalnızca <code>universities</code> tablosuna satır eklenir.</td></tr>
+    <tr><td>NFR-11</td><td>Ölçeklenebilirlik</td><td>Yeni bir üniversite, kampüs veya şehir eklemek kod değişikliği gerektirmez; yalnızca ilgili tabloya satır eklenir.</td></tr>
     <tr><td>NFR-12</td><td>Yerelleştirme</td><td>Arayüz Türkçedir; arama Türkçe büyük/küçük harf kurallarına (İ/ı) uygun çalışır; tarihler <code>tr-TR</code> biçiminde gösterilir.</td></tr>
     <tr><td>NFR-13</td><td>Uyumluluk</td><td>Kişisel veri işleme KVKK’ya uygun yapılır (Bölüm 7).</td></tr>
-    <tr><td>NFR-14</td><td>Telif</td><td>Görseller, avatar parçaları ve arayüz özgün tasarımdır; üçüncü taraf oyun ya da marka görselleri kullanılmaz.</td></tr>
+    <tr><td>NFR-14</td><td>Telif</td><td>Görseller, karakter parçaları ve arayüz özgün tasarımdır; üçüncü taraf oyun ya da marka görselleri kullanılmaz.</td></tr>
+    <tr><td>NFR-15</td><td>Güvenlik</td><td>PostgreSQL fonksiyonları varsayılan olarak herkese açık olduğu için her migration’ın sonunda tüm fonksiyon yetkileri kapatılır ve yalnızca gerekenler açılır (“son kilit”). Yönetim fonksiyonları yalnızca servis rolüne açıktır.</td></tr>
+    <tr><td>NFR-16</td><td>Güvenlik</td><td>Gizli servis anahtarı yalnızca Edge Function ortam değişkenindedir; uygulama yalnızca herkese açık (publishable) anahtarı içerir. Edge Function isteği yapanın rolünü sunucuda kendisi kontrol eder.</td></tr>
+    <tr><td>NFR-17</td><td>Test edilebilirlik</td><td>Erişim kuralları otomatik testle kontrol edilir: 150 kural; misafir, öğrenci, doğrulaması dolmuş öğrenci, mekan sahibi (kendi ve başka mekanın verisi), admin ve servis rolü için “okuyabilir / okuyamaz / yazabilir / yazamaz” beklentileri (<code>npm run test:db</code>). Her migration sonrası çalıştırılır.</td></tr>
+    <tr><td>NFR-18</td><td>Test edilebilirlik</td><td>Ana kullanıcı akışları (misafir, kayıt, puan, kod, panel, admin onayı, şifre sıfırlama) tarayıcıda otomatik uçtan uca testle kontrol edilir.</td></tr>
+    <tr><td>NFR-19</td><td>Güvenilirlik</td><td>Mail linkleri web’de ve derlenmiş mobil uygulamada aynı ekrana yönlenir; tanınmayan ya da bozuk linkte uygulama boş sayfa göstermez.</td></tr>
+    <tr><td>NFR-20</td><td>Gizlilik</td><td>Kamera ve konum izinleri yalnızca ilgili butona basıldığında, amacını söyleyen bir metinle istenir; mikrofon izni istenmez.</td></tr>
   </tbody>
 </table>
 
@@ -518,57 +686,64 @@
 <table>
   <thead><tr><th style="width:20%">Veri</th><th style="width:27%">Amaç</th><th style="width:27%">Hukuki sebep (KVKK m.5/2)</th><th>Saklama süresi</th></tr></thead>
   <tbody>
-    <tr><td>Okul e-posta adresi</td><td>Hesap oluşturma, öğrencilik doğrulaması, yıllık doğrulama</td><td>(c) sözleşmenin kurulması ve ifası</td><td>Hesap açık olduğu sürece</td></tr>
+    <tr><td>Okul e-posta adresi</td><td>Hesap oluşturma, öğrencilik doğrulaması, yıllık doğrulama, şifre sıfırlama</td><td>(c) sözleşmenin kurulması ve ifası</td><td>Hesap açık olduğu sürece</td></tr>
     <tr><td>Takma ad, avatar</td><td>Yorumlarda kullanıcıyı temsil etme</td><td>(c) sözleşmenin ifası</td><td>Hesap açık olduğu sürece</td></tr>
     <tr><td>Üniversite, doğrulama tarihi</td><td>Kampüse göre içerik, öğrenci statüsünün süresi</td><td>(c) sözleşmenin ifası</td><td>Hesap açık olduğu sürece</td></tr>
     <tr><td>Şifre özeti, oturum bilgisi</td><td>Kimlik doğrulama, hesap güvenliği</td><td>(c) sözleşmenin ifası · (f) meşru menfaat</td><td>Hesap açık olduğu sürece</td></tr>
     <tr><td>Puan, yorum, favori</td><td>Platformun temel hizmeti</td><td>(c) sözleşmenin ifası</td><td>Hesap silinene kadar</td></tr>
-    <tr><td>Kampanya kodu kayıtları</td><td>Tek kullanım kontrolü, suistimalin önlenmesi, mekan istatistikleri</td><td>(f) meşru menfaat · (e) hakkın korunması</td><td>En fazla 2 yıl, sonra anonim</td></tr>
-    <tr><td>KVKK onay zamanı</td><td>Aydınlatmanın yapıldığının ispatı</td><td>(ç) hukuki yükümlülük · (e) hakkın korunması</td><td>Hesap silindikten sonra 2 yıl</td></tr>
-    <tr><td>Mekan yetkilisi adı, telefonu, e-postası</td><td>Mekan katılım süreci ve hesap açma</td><td>(c) sözleşmenin kurulması</td><td>Sözleşme süresince + 2 yıl</td></tr>
+    <tr><td>Kampanya kodu kayıtları</td><td>Tek kullanım kontrolü, suistimalin önlenmesi, mekan istatistikleri</td><td>(f) meşru menfaat · (e) hakkın korunması</td><td>Hesap silinene kadar (en fazla 2 yıl)</td></tr>
+    <tr><td>Hatalı kod denemeleri</td><td>Kod tahmin saldırısını önleme</td><td>(f) meşru menfaat</td><td>1 gün (yalnızca mekan hesabı, zaman ve sonuç tutulur)</td></tr>
+    <tr><td>KVKK onay zamanı</td><td>Aydınlatmanın yapıldığının ispatı</td><td>(ç) hukuki yükümlülük · (e) hakkın korunması</td><td>Hesap açık olduğu sürece</td></tr>
+    <tr><td>Mekan başvurusu: yetkili adı, telefon, e-posta, not</td><td>Katılım sürecini yürütme, iletişim</td><td>(c) sözleşmenin kurulması</td><td>Karar sonrası 2 yıl</td></tr>
+    <tr><td>Mekan sahibi hesabı: ad, e-posta</td><td>Panel girişi, davet ve şifre maili</td><td>(c) sözleşmenin ifası</td><td>Sözleşme süresince + 2 yıl</td></tr>
+    <tr><td>Misafir favorileri ve karakteri</td><td>Giriş yapmadan kişiselleştirme</td><td>Sunucuya gelmez; yalnızca cihazda</td><td>Kullanıcı silene / giriş yapana kadar (cihazda)</td></tr>
   </tbody>
 </table>
-<p>Uğrak <b>T.C. kimlik numarası, öğrenci belgesi, fotoğraf, konum veya özel nitelikli kişisel veri toplamaz.</b> V2’de anlık konum kullanılması durumunda konum yalnızca cihazda hesaplamada kullanılacak, sunucuya kaydedilmeyecek ve izin işletim sistemi üzerinden ayrıca istenecektir.</p>
+<p>Uğrak <b>T.C. kimlik numarası, öğrenci belgesi, fotoğraf veya özel nitelikli kişisel veri toplamaz.</b> <b>Konum</b> yalnızca kullanıcı “Konumumu kullan”a bastığında, işletim sistemi izniyle alınır; mesafe hesabı cihazda yapılır ve konum sunucuya gönderilmez, saklanmaz. <b>Kamera</b> yalnızca mekan panelinde QR okutmak için kullanılır; görüntü kaydedilmez ve gönderilmez.</p>
 
 <h2>7.2 İlkeler ve uygulamadaki karşılığı</h2>
 <table>
   <thead><tr><th style="width:30%">KVKK ilkesi (m.4)</th><th>Uğrak’taki uygulama</th></tr></thead>
   <tbody>
     <tr><td>Belirli, açık ve meşru amaç</td><td>Her veri alanı Bölüm 7.1’deki bir amaca bağlıdır.</td></tr>
-    <tr><td>Amaçla bağlantılı, sınırlı ve ölçülü olma</td><td>Ad-soyad, telefon, doğum tarihi istenmez. Takma ad kullanılır, fotoğraf yerine pixel avatar vardır.</td></tr>
+    <tr><td>Amaçla bağlantılı, sınırlı ve ölçülü olma</td><td>Öğrenciden ad-soyad, telefon, doğum tarihi istenmez. Takma ad kullanılır, fotoğraf yerine pixel karakter vardır. Konum işlenir ama saklanmaz. Mekan, kod kullanan öğrencinin kimliğini görmez.</td></tr>
     <tr><td>Doğru ve gerektiğinde güncel olma</td><td>Öğrenci statüsü yılda bir yeniden doğrulanır.</td></tr>
-    <tr><td>Gerekli süre kadar muhafaza</td><td>Saklama süreleri tanımlıdır. 2 yıl hiç giriş yapılmayan hesaplar silinir (V2’de zamanlanmış görev).</td></tr>
+    <tr><td>Gerekli süre kadar muhafaza</td><td>Saklama süreleri tanımlıdır. Hesap silindiğinde ilişkili tüm kayıtlar birlikte silinir. 2 yıl hiç giriş yapılmayan hesapların silinmesi sonraki sürümde zamanlanmış görevle yapılacaktır.</td></tr>
   </tbody>
 </table>
 
 <h2>7.3 Aydınlatma ve rıza</h2>
 <ul>
   <li>Aydınlatma metni kayıt ekranında onay kutusuyla, ayrıca giriş ekranında ve profilde bağlantıyla sunulur (<code>/kvkk</code>). Onay zamanı <code>profiles.kvkk_accepted_at</code> alanına kaydedilir.</li>
-  <li>V1’deki işlemler sözleşmenin ifası ve meşru menfaat sebeplerine dayandığından ayrıca açık rıza gerekmez. Pazarlama bildirimleri (V2) ve konum gibi zorunlu olmayan işlemler için ayrı ve isteğe bağlı açık rıza alınacaktır.</li>
+  <li>Mekan başvuru formunda verilerin yalnızca başvuruyu değerlendirmek için kullanılacağı belirtilir.</li>
+  <li>Mevcut işlemler sözleşmenin ifası ve meşru menfaat sebeplerine dayandığından ayrıca açık rıza gerekmez. Konum ve kamera işletim sistemi izniyle, isteğe bağlı olarak kullanılır. Pazarlama bildirimleri (sonraki sürüm) için ayrı ve isteğe bağlı açık rıza alınacaktır.</li>
 </ul>
 
 <h2>7.4 Aktarım</h2>
 <ul>
-  <li>Veriler barındırma ve veritabanı hizmeti sağlayan Supabase altyapısında saklanır. Proje bölgesi olarak Avrupa (Frankfurt) seçilir. Yurt dışına aktarım KVKK m.9’daki şartlara uygun yürütülür.</li>
-  <li>Mekanlara öğrenci kimliği aktarılmaz. Mekan yalnızca kendi kampanya kodunun geçerliliğini ve toplu istatistikleri görür.</li>
+  <li>Veriler barındırma ve veritabanı hizmeti sağlayan Supabase altyapısında saklanır. Proje bölgesi olarak Avrupa (Frankfurt) seçilir. Mailler bağlanan SMTP servisi üzerinden gönderilir. Yurt dışına aktarım KVKK m.9’daki şartlara uygun yürütülür.</li>
+  <li>Mekanlara öğrenci kimliği aktarılmaz. Mekan yalnızca kendi kampanya kodunun geçerliliğini, kullanım saatini ve toplu istatistikleri görür.</li>
 </ul>
 
 <h2>7.5 İlgili kişi hakları (m.11)</h2>
-<p>Kullanıcılar verilerinin işlenip işlenmediğini öğrenme, bilgi talep etme, düzeltme, silme, aktarıldığı kişileri bilme ve itiraz haklarına sahiptir. V1’de başvurular proje e-posta adresi üzerinden alınır ve en geç 30 gün içinde yanıtlanır. V2’de profilde “Verilerimi indir” ve “Hesabımı sil” işlemleri eklenecektir (US-24).</p>
+<p>Kullanıcılar verilerinin işlenip işlenmediğini öğrenme, bilgi talep etme, düzeltme, silme, aktarıldığı kişileri bilme ve itiraz haklarına sahiptir. <b>Silme hakkı V2’de uygulama içinden kullanılabilir</b> (Profil → Hesabımı sil, UC-22). Takma ad ve karakter profilden düzeltilebilir. Diğer başvurular proje e-posta adresi üzerinden alınır ve en geç 30 gün içinde yanıtlanır. “Verilerimi indir” sonraki sürümde eklenecektir.</p>
 
 <h2>7.6 Teknik ve idari tedbirler</h2>
 <div class="grid2">
 <div class="box"><b>Teknik</b><ul style="margin-top:4pt">
-  <li>Tüm tablolarda RLS; sütun düzeyi güncelleme yetkisi</li>
-  <li>Şifre özeti ve oturum yönetimi Supabase Auth’ta</li>
+  <li>Tüm tablolarda RLS; sütun düzeyi okuma ve güncelleme yetkileri</li>
+  <li>Fonksiyon yetkilerinde “son kilit”; yönetim fonksiyonları yalnızca servis rolünde</li>
+  <li>150 kurallı otomatik erişim testi</li>
+  <li>Şifre özeti ve oturum yönetimi Supabase Auth’ta; hesap var mı bilgisini sızdırmayan şifre sıfırlama</li>
   <li>HTTPS ile şifreli iletişim</li>
-  <li>E-postayı dışarı açmayan yorum görünümü</li>
-  <li>Kritik işlemler yalnızca sunucu fonksiyonlarında</li>
-  <li>Gizli anahtarlar koda gömülmez (<code>.env</code>, git dışı)</li>
+  <li>Kimlik sütunu içermeyen yorum ve kod görünümleri</li>
+  <li>Servis anahtarı yalnızca Edge Function’da; <code>.env</code> git dışında</li>
+  <li>Kod denemesi ve başvuru sayısı sınırları</li>
 </ul></div>
 <div class="box"><b>İdari</b><ul style="margin-top:4pt">
   <li>Veritabanı yönetici erişimi yalnızca iki ekip üyesinde</li>
   <li>Admin rolü yalnızca veritabanından elle atanır</li>
+  <li>Mekan sahibinin şifresini ekip görmez; sahip kendisi belirler</li>
   <li>Mekan sözleşmesinde öğrenci verisinin talep edilmeyeceği maddesi</li>
   <li>Veri ihlali durumunda 72 saat içinde Kurul’a bildirim prosedürü</li>
 </ul></div>
@@ -576,42 +751,60 @@
 
 <!-- ============================ 8. VERİ MODELİ ============================ -->
 <h1 id="veri">8. Veri modeli ve backend mimarisi</h1>
-<p>Backend Supabase üzerinde çalışan PostgreSQL veritabanıdır. Ayrı bir uygulama sunucusu yoktur. İş kuralları tetikleyiciler, fonksiyonlar ve RLS ile veritabanında uygulanır, uygulama Supabase’in otomatik REST API’sini kullanır. Şemanın tamamı tek dosyadadır: <code>supabase/schema.sql</code>.</p>
-<div class="figure"><img src="diagrams/er.svg" style="max-height:215mm"><div class="caption">Şekil 6 — Varlık-ilişki diyagramı</div></div>
+<p>Backend Supabase üzerinde çalışan PostgreSQL veritabanıdır. Ayrı bir uygulama sunucusu yoktur. İş kuralları tetikleyiciler, fonksiyonlar ve RLS ile veritabanında uygulanır; uygulama Supabase’in otomatik REST API’sini kullanır. Gizli servis anahtarı gerektiren iki işlem (hesap açma, hesap silme) Edge Function olarak çalışır. Şema bir ana dosya ve sırayla çalıştırılan migration dosyalarından oluşur: <code>schema.sql</code> → <code>2026-11-03-arel-alan-adi.sql</code> → <code>2026-11-04-faz1-…sql</code> → <code>2026-11-05-faz2-paneller.sql</code>. Tüm dosyalar tekrar çalıştırılabilir (idempotent).</p>
+<div class="figure"><img src="diagrams/er.svg" style="max-height:215mm"><div class="caption">Şekil 8 — Varlık-ilişki diyagramı (2.0)</div></div>
 
 <h2>8.1 Tablolar</h2>
 <table>
-  <thead><tr><th style="width:20%">Tablo</th><th>İçerik ve kurallar</th></tr></thead>
+  <thead><tr><th style="width:21%">Tablo</th><th>İçerik ve kurallar</th></tr></thead>
   <tbody>
-    <tr><td><code>universities</code></td><td>İstanbul üniversiteleri, kabul edilen e-posta alan adları, kampüs koordinatı. Herkes okuyabilir.</td></tr>
-    <tr><td><code>profiles</code></td><td>Kullanıcı profili (auth.users ile 1-1). Rol, doğrulama tarihi, avatar (jsonb), KVKK onayı. Kullanıcı yalnızca kendi profilini görür ve yalnızca takma ad ile avatarı değiştirebilir.</td></tr>
-    <tr><td><code>venues</code></td><td>Mekanlar, yakın kampüs ve mekan sahibi hesabı. Giriş yapan herkes aktif mekanları okur; yalnızca admin yazar.</td></tr>
-    <tr><td><code>reviews</code></td><td>Dört kriter puanı ve yorum. <code>UNIQUE(user_id, venue_id)</code>. Ekleme ve güncelleme için doğrulamanın geçerli olması gerekir.</td></tr>
-    <tr><td><code>campaigns</code></td><td>Mekan kampanyaları. Herkes aktif olanları okur; yalnızca mekanın sahibi ve admin yazar.</td></tr>
-    <tr><td><code>redemptions</code></td><td>Kampanya kodları. Yalnızca <code>create_redemption()</code> ve <code>redeem_code()</code> fonksiyonlarıyla yazılır.</td></tr>
+    <tr><td><code>universities</code></td><td>İstanbul üniversiteleri ve kabul edilen e-posta alan adları. Herkes okuyabilir.</td></tr>
+    <tr><td><code>campuses</code> <span class="tag v2">V2</span></td><td>Üniversitelerin kampüsleri ve koordinatları (bir üniversitenin birden çok kampüsü). Herkes okur, yalnızca admin yazar.</td></tr>
+    <tr><td><code>profiles</code></td><td>Kullanıcı profili (auth.users ile 1-1). Rol (<code>student</code> / <code>venue_owner</code> / <code>admin</code>), doğrulama tarihi, avatar (jsonb), KVKK onayı. Kullanıcı yalnızca kendi profilini görür ve yalnızca takma ad ile avatarı değiştirebilir.</td></tr>
+    <tr><td><code>venues</code></td><td>Mekanlar, konum ve mekan sahibi. Misafir dahil herkes aktif mekanları okur; <code>owner_id</code> sütunu API’den okunamaz. Yalnızca admin yazar; silinemez, kapatılır. Konum İstanbul sınırları içinde olmalıdır.</td></tr>
+    <tr><td><code>reviews</code></td><td>Dört kriter puanı ve yorum. <code>UNIQUE(user_id, venue_id)</code>. Ekleme için doğrulamanın geçerli olması gerekir; tabloyu kullanıcı yalnızca kendi satırı için okur. <code>hidden_at</code> admin gizlemesini tutar.</td></tr>
+    <tr><td><code>campaigns</code></td><td>Mekan kampanyaları. Herkes aktif olanları okur; yalnızca mekanın sahibi ve admin yazar. <code>validate_campaign</code> tetikleyicisi süre, sayı ve kilit kurallarını uygular.</td></tr>
+    <tr><td><code>redemptions</code></td><td>Kampanya kodları. Öğrenci yalnızca kendi kodlarını okur. Yalnızca <code>create_redemption()</code> ve <code>redeem_code()</code> fonksiyonlarıyla yazılır.</td></tr>
+    <tr><td><code>redeem_attempts</code> <span class="tag v2">V2</span></td><td>Mekan hesabının kod deneme kayıtları (deneme sınırı için). API’den hiç erişilemez; 1 gün sonra temizlenir.</td></tr>
     <tr><td><code>favorites</code></td><td>Kullanıcıya özel favoriler.</td></tr>
-    <tr><td><code>venue_applications</code></td><td>Mekan katılım başvuruları. Herkes ekleyebilir, yalnızca admin okur.</td></tr>
+    <tr><td><code>venue_applications</code></td><td>Mekan katılım başvuruları. Misafir ekleyebilir (alan ve sıklık sınırlarıyla), yalnızca admin okur ve durum / not günceller. V2 alanları: <code>admin_note</code>, <code>venue_id</code>, <code>decided_at</code>, <code>decided_by</code>.</td></tr>
+    <tr><td><code>owner_invites</code> <span class="tag v2">V2</span></td><td>Mekan sahibi davetleri: e-posta, son geçerlilik (15 dk), kullanıldı mı, açan admin. API’den erişilemez; yalnızca kayıt tetikleyicisi ve yönetim fonksiyonları kullanır.</td></tr>
   </tbody>
 </table>
 
 <h2>8.2 Tetikleyiciler, fonksiyonlar ve görünümler</h2>
 <table>
-  <thead><tr><th style="width:30%">Nesne</th><th>Görev</th></tr></thead>
+  <thead><tr><th style="width:33%">Nesne</th><th>Görev</th></tr></thead>
   <tbody>
-    <tr><td><code>check_edu_email</code> (BEFORE INSERT auth.users)</td><td>Alan adı listede değilse kaydı reddeder.</td></tr>
-    <tr><td><code>handle_new_user</code> (AFTER INSERT)</td><td>Profil satırını oluşturur; üniversiteyi, takma adı ve KVKK onayını yazar.</td></tr>
-    <tr><td><code>handle_email_confirmed</code> (AFTER UPDATE)</td><td>Doğrulama linki tıklanınca <code>verified_at</code> alanını doldurur.</td></tr>
-    <tr><td><code>is_verified(uid)</code></td><td>Doğrulama son 365 gün içinde mi? RLS kurallarında kullanılır.</td></tr>
-    <tr><td><code>refresh_verification()</code></td><td>Son 15 dakikada e-posta koduyla açılmış oturumda doğrulama tarihini yeniler.</td></tr>
+    <tr><td><code>check_edu_email</code> (BEFORE INSERT auth.users)</td><td>Alan adı listede değilse ve geçerli bir mekan sahibi daveti yoksa kaydı reddeder.</td></tr>
+    <tr><td><code>handle_new_user</code> (AFTER INSERT)</td><td>Profil satırını oluşturur; öğrenci için üniversiteyi, mekan sahibi için rolü yazar ve daveti kullanılmış yapar.</td></tr>
+    <tr><td><code>handle_email_confirmed</code> (AFTER UPDATE)</td><td>Doğrulama linki tıklanınca öğrencinin <code>verified_at</code> alanını doldurur (mekan sahibinde doldurmaz).</td></tr>
+    <tr><td><code>is_verified(uid)</code>, <code>am_i_verified()</code></td><td>Doğrulama son 365 gün içinde mi ve kişi öğrenci mi? RLS kurallarında kullanılır.</td></tr>
+    <tr><td><code>refresh_verification()</code></td><td>Son 15 dakikada e-posta link/koduyla açılmış oturumda doğrulama tarihini yeniler.</td></tr>
     <tr><td><code>create_redemption(kampanya)</code></td><td>Doğrulama ve kampanya kontrolü yapar; benzersiz, 10 dakika geçerli kod üretir.</td></tr>
-    <tr><td><code>redeem_code(kod)</code></td><td>Kodun mekan sahibinin mekanına ait, geçerli ve kullanılmamış olduğunu kontrol edip kullanır.</td></tr>
-    <tr><td><code>venue_stats</code> (görünüm)</td><td>Mekan başına kriter ortalamaları ve yorum sayısı.</td></tr>
-    <tr><td><code>review_feed</code> (görünüm)</td><td>Yorum + yazarın takma adı, avatarı, üniversite kısaltması (e-posta hariç).</td></tr>
+    <tr><td><code>redeem_code(kod)</code> <span class="tag v2">V2</span></td><td>Kodu normalleştirir, deneme sınırını kontrol eder; sonucu (OK/USED/EXPIRED/NOT_FOUND/FORMAT/STOPPED/LIMIT), kampanya adı ve kullanım saatiyle döndürür. Öğrenci kimliğini döndürmez.</td></tr>
+    <tr><td><code>validate_campaign</code>, <code>guard_application_status</code> <span class="tag v2">V2</span></td><td>Kampanya kuralları ve kapanan başvurunun yeniden açılmasını engelleme.</td></tr>
+    <tr><td><code>limit_venue_applications</code> <span class="tag v2">V2</span></td><td>Başvuru sıklık sınırı (24 saatte bir, saatte en fazla 30).</td></tr>
+    <tr><td><code>my_venues()</code>, <code>venue_favorite_count()</code> <span class="tag v2">V2</span></td><td>Mekan sahibinin kendi mekanları ve favori sayısı.</td></tr>
+    <tr><td><code>admin_venues()</code>, <code>admin_reviews()</code>, <code>admin_set_review_hidden()</code>, <code>admin_detach_owner()</code> <span class="tag v2">V2</span></td><td>Yönetim paneli işlemleri; yalnızca admin rolüyle çalışır.</td></tr>
+    <tr><td><code>admin_prepare_owner()</code>, <code>admin_attach_venue()</code> <span class="tag v2">V2</span></td><td>Yalnızca servis rolüne açık; Edge Function’dan çağrılır. Davet açar, mekanı oluşturup sahibe bağlar, başvuruyu kapatır.</td></tr>
+    <tr><td><code>venue_stats</code> (görünüm)</td><td>Mekan başına kriter ortalamaları ve yorum sayısı (gizlenen yorumlar hariç).</td></tr>
+    <tr><td><code>review_feed</code> (görünüm)</td><td>Yorum + takma ad, avatar, üniversite kısaltması; kimlik ve e-posta yok, “benim yorumum mu” bilgisi var.</td></tr>
+    <tr><td><code>my_reviews</code>, <code>venue_redemptions</code> (görünüm)</td><td>Öğrencinin kendi yorumları (gizlenme durumuyla); mekan sahibinin kendi mekanının kod kullanımları (kimliksiz).</td></tr>
   </tbody>
 </table>
 
-<h2>8.3 Uygulama mimarisi</h2>
-<p>İstemci Expo Router ile dosya tabanlı yönlendirme kullanır. Ekranlar <code>src/app/</code>, ortak bileşenler <code>src/components/</code>, veri katmanı <code>src/lib/api/</code> altındadır. Veri katmanı iki uygulamaya sahiptir: <b>Supabase</b> (gerçek backend) ve <b>Demo</b> (tarayıcıda; doğrulama maillerini uygulama içi “demo gelen kutusu”nda gösterir). Hangisinin çalışacağı <code>.env</code> dosyasındaki Supabase bilgilerine göre otomatik seçilir. Kurallar iki modda da aynıdır.</p>
+<h2>8.3 Edge Functions</h2>
+<table>
+  <thead><tr><th style="width:21%">Fonksiyon</th><th>Görev ve güvenlik kontrolleri</th></tr></thead>
+  <tbody>
+    <tr><td><code>admin-mekan</code></td><td>İşlemler: <code>approve</code> (başvurudan mekan + sahip), <code>assignOwner</code> (var olan mekana sahip), <code>resendInvite</code>. İsteği yapanın oturumunu ve admin rolünü sunucuda kontrol eder; alanları yeniden doğrular; hata olursa açılan hesabı geri siler.</td></tr>
+    <tr><td><code>hesap-sil</code></td><td>Oturumu ve şifreyi tekrar kontrol eder, “SİL” onayı ister, mekan sahibi ve admin hesaplarını reddeder; ardından hesabı siler.</td></tr>
+  </tbody>
+</table>
+
+<h2>8.4 Uygulama mimarisi</h2>
+<p>İstemci Expo Router ile dosya tabanlı yönlendirme kullanır. Ekranlar <code>src/app/</code>, ortak bileşenler <code>src/components/</code>, veri katmanı <code>src/lib/api/</code>, iş kuralları <code>src/lib/rules.ts</code> altındadır. Veri katmanı iki uygulamaya sahiptir: <b>Supabase</b> (gerçek backend) ve <b>Demo</b> (cihazda; mailleri uygulama içi “demo gelen kutusu”nda gösterir, hazır öğrenci, mekan sahibi ve admin hesapları içerir). Hangisinin çalışacağı <code>.env</code> dosyasındaki Supabase bilgilerine göre otomatik seçilir. Kurallar iki modda da aynıdır. Rol tabanlı yönlendirme bir “kapı” bileşeninde (<code>AuthGate</code>) toplanır: şifre belirleme linki, mekan sahibinin panele yönlenmesi ve bozuk linkler burada ele alınır.</p>
 
 <!-- ============================ 9. RİSKLER ============================ -->
 <h1 id="risk">9. Riskler, kısıtlar ve açık konular</h1>
@@ -621,110 +814,138 @@
 <table>
   <thead><tr><th style="width:26%">Yöntem</th><th>Açıklama</th><th style="width:22%">Karar</th></tr></thead>
   <tbody>
-    <tr><td>1. Öğrenci alt alan adı listesi</td><td>Öğrencilere ayrı alt alan adı veren üniversitelerde yalnızca o alt alan kabul edilir (<code>universities.domains</code>).</td><td><span class="tag v1">V1 — kullanılıyor</span></td></tr>
+    <tr><td>1. Öğrenci alt alan adı listesi</td><td>Öğrencilere ayrı alt alan adı veren üniversitelerde yalnızca o alt alan kabul edilir (<code>universities.domains</code>).</td><td><span class="tag v1">Kullanılıyor</span></td></tr>
     <tr><td>2. Mail formatı sezgisi</td><td>Öğrenci numarası içeren adres kalıbı. Güvenilir değil, kural olarak kullanılmaz.</td><td>Kullanılmıyor</td></tr>
-    <tr><td>3. Kullanıcı beyanı</td><td>Kayıtta “aktif öğrenciyim” beyanı; aykırı kullanım şikayet edilebilir.</td><td><span class="tag v1">V1 — kullanılıyor</span></td></tr>
-    <tr><td>4. Kasada fiziksel kontrol</td><td>Mekan kodu kabul ederken öğrenci kimlik kartına bakar. Suistimal riskinin en yüksek olduğu kampanya noktasını kapatır.</td><td><span class="tag v1">V1 — süreç kuralı</span></td></tr>
+    <tr><td>3. Kullanıcı beyanı</td><td>Kayıtta “aktif öğrenciyim” beyanı; aykırı yorumlar admin tarafından gizlenebilir.</td><td><span class="tag v1">Kullanılıyor</span></td></tr>
+    <tr><td>4. Kasada fiziksel kontrol</td><td>Mekan kodu kabul ederken gerekirse öğrenci kimlik kartına bakar. Suistimal riskinin en yüksek olduğu kampanya noktasını kapatır.</td><td><span class="tag v1">Süreç kuralı</span></td></tr>
     <tr><td>5. e-Devlet öğrenci belgesi</td><td>Barkodla doğrulanabilir ama otomatik API yoktur; elle kontrol ve ek KVKK yükü getirir.</td><td>Mezun akışı için değerlendirilecek</td></tr>
     <tr><td>6. Üniversite kimlik federasyonu (SSO)</td><td>Kişinin öğrenci/personel bilgisini doğrudan verir; kurumsal anlaşma gerektirir.</td><td>Uzun vadeli hedef</td></tr>
   </tbody>
 </table>
-<p><b>Sonuç:</b> V1’de 1 + 3 + 4 katmanlı yapı kullanılır ve bu durum bilinen bir kısıt olarak kabul edilir. Personelin mekan puanlaması küçük bir risktir; asıl suistimal noktası olan kampanyalar kasadaki kimlik kontrolüyle korunur.</p>
+<p><b>Sonuç:</b> 1 + 3 + 4 katmanlı yapı kullanılır ve bu durum bilinen bir kısıt olarak kabul edilir. Personelin mekan puanlaması küçük bir risktir; asıl suistimal noktası olan kampanyalar tek kullanımlık kod ve kasadaki kontrolle korunur.</p>
 
 <h2>9.2 Diğer riskler</h2>
 <table>
-  <thead><tr><th style="width:24%">Risk</th><th style="width:11%">Etki</th><th>Önlem</th></tr></thead>
+  <thead><tr><th style="width:26%">Risk</th><th style="width:10%">Etki</th><th>Önlem</th></tr></thead>
   <tbody>
-    <tr><td>Doğrulama maillerinin okul sunucularında spam’e düşmesi veya gecikmesi</td><td>Yüksek</td><td>Kendi alan adıyla SMTP servisi (SPF/DKIM) bağlanır; “tekrar gönder” ve spam klasörü uyarısı vardır. Sunumda demo modu kullanılabilir.</td></tr>
-    <tr><td>Supabase ücretsiz planındaki mail gönderim limiti</td><td>Orta</td><td>Özel SMTP servisi bağlanır.</td></tr>
-    <tr><td>Soğuk başlangıç (boş uygulama)</td><td>Yüksek</td><td>Tek kampüsle (Arel çevresi) başlanır, mekan başvuruları ekip tarafından aktif olarak toplanır.</td></tr>
-    <tr><td>Sahte veya kötü niyetli yorum</td><td>Orta</td><td>Edu doğrulaması, mekan başına tek yorum, yıllık doğrulama; V2’de şikayet ve moderasyon.</td></tr>
-    <tr><td>Mezunların edu mailinin açık kalması</td><td>Düşük</td><td>Yıllık yeniden doğrulama sınırlar; mezun rolü sonraki sürümde ele alınacak.</td></tr>
-    <tr><td>Mekan verisinin dış kaynaktan çekilmesi (Google Places)</td><td>Orta</td><td>Hizmet koşulları kalıcı veri saklamayı kısıtlar; yalnızca izin verilen alanlar (ör. place_id) saklanacak, koşullar V2’de incelenecek.</td></tr>
+    <tr><td>Doğrulama maillerinin okul sunucularında spam’e düşmesi veya gecikmesi</td><td>Yüksek</td><td>Özel SMTP servisi bağlanır; tüm mail şablonları Türkçe ve sade hazırlandı; “tekrar gönder” ve spam klasörü uyarısı vardır. Sunumda demo modu kullanılabilir.</td></tr>
+    <tr><td>Okul mail sistemlerinin linkleri önceden “taraması” (link tarayıcıları tek kullanımlık linki tüketebilir)</td><td>Orta</td><td>Yenileme mailinde link yanında kod da gönderilir; kod 6–10 haneyi kabul eder. Kullanılmış link için anlaşılır mesaj ve yeni link isteme.</td></tr>
+    <tr><td>Supabase Site URL ve yönlendirme adreslerinin yanlış tanımlanması (linkin boş sayfa açması)</td><td>Orta</td><td>Kurulum adımları README’de; uygulama bozuk/eksik linki tanıyıp mesaj gösterir. Web yayını yapıldığında Site URL yayın adresine çekilir.</td></tr>
+    <tr><td>SMTP sağlayıcısının günlük gönderim limiti</td><td>Orta</td><td>Ders kapsamında Gmail uygulama şifresi yeterli; yayında işlem odaklı bir mail servisi bağlanır.</td></tr>
+    <tr><td>Soğuk başlangıç (boş uygulama)</td><td>Yüksek</td><td>Tek kampüsle (Arel çevresi) başlanır; başvuru formu ve misafir modu katılımı kolaylaştırır.</td></tr>
+    <tr><td>Sahte veya kötü niyetli yorum</td><td>Orta</td><td>Edu doğrulaması, mekan başına tek yorum, yıllık doğrulama, admin moderasyonu; şikayet butonu sonraki sürümde.</td></tr>
+    <tr><td>Kod tahmin denemesi (mekan hesabı ele geçirilirse)</td><td>Düşük</td><td>10 dakikada 20 hatalı deneme sınırı; kodlar 10 dakika geçerli ve geniş karakter kümesinden.</td></tr>
     <tr><td>Kod ekran görüntüsüyle paylaşılması</td><td>Düşük</td><td>Kod 10 dakika geçerli ve tek kullanımlık; kasada kimlik kontrolü.</td></tr>
-    <tr><td>Kişisel veri ihlali</td><td>Yüksek</td><td>RLS, minimum veri, gizli anahtarların koda konmaması, ihlal bildirim prosedürü.</td></tr>
+    <tr><td>Başvuru formunun spam ile doldurulması</td><td>Düşük</td><td>Alan sınırları, iletişim başına 24 saatte bir ve saatte en fazla 30 başvuru.</td></tr>
+    <tr><td>Yeni bir veritabanı fonksiyonunun yanlışlıkla herkese açık kalması</td><td>Orta</td><td>Her migration sonunda “son kilit”; erişim testi her değişiklikte çalıştırılır.</td></tr>
+    <tr><td>Mezunların edu mailinin açık kalması</td><td>Düşük</td><td>Yıllık yeniden doğrulama sınırlar; mezun rolü sonraki sürümde ele alınacak.</td></tr>
+    <tr><td>Mekan verisinin dış kaynaktan çekilmesi (Google Places)</td><td>Orta</td><td>Hizmet koşulları kalıcı veri saklamayı kısıtlar; şimdilik veri başvurudan elle girilir, Google Maps bağlantısı yalnızca koordinat okumak için kullanılır.</td></tr>
+    <tr><td>Kişisel veri ihlali</td><td>Yüksek</td><td>RLS, minimum veri, servis anahtarının yalnızca sunucuda olması, ihlal bildirim prosedürü.</td></tr>
   </tbody>
 </table>
 
 <h2>9.3 Açık konular</h2>
 <ul>
-  <li>Misafir rolünün yetkileri (yalnızca görüntüleme mi?) ve mezun doğrulama yöntemi — sonraki sürümde karar verilecek.</li>
-  <li>İstanbul’daki her üniversitenin öğrenci e-posta formatının tek tek doğrulanması (admin panelindeki “kontrol edilecek” işaretleri).</li>
+  <li>Mezun doğrulama yöntemi — sonraki sürümde karar verilecek.</li>
+  <li>İstanbul’daki her üniversitenin öğrenci e-posta formatının ve kampüs koordinatlarının tek tek doğrulanması.</li>
+  <li>Edge Function’ların ve kamerayla QR okutmanın gerçek Supabase projesi ve gerçek telefonla canlı testi (demo modda ve otomatik testlerde doğrulandı).</li>
+  <li>Web sürümünün yayın adresi ve buna göre Site URL ayarı.</li>
   <li>Mekanlarla gelir modeli (kampanya başına, aylık abonelik) — ürün kararı, ders kapsamı dışında.</li>
 </ul>
 
 <!-- ============================ 10. SÜRÜM ============================ -->
 <h1 id="surum">10. Sürüm kapsamı</h1>
 <table>
-  <thead><tr><th style="width:30%">Özellik</th><th style="width:17%">V1 (bu sunum)</th><th>Sonraki sürümler</th></tr></thead>
+  <thead><tr><th style="width:27%">Özellik</th><th style="width:15%">V1 (22 Ekim)</th><th style="width:22%">V2 (bu sürüm)</th><th>Sonraki sürümler</th></tr></thead>
   <tbody>
-    <tr><td>Edu e-posta ile kayıt, doğrulama maili, giriş/çıkış</td><td><span class="tag v1">Çalışıyor</span></td><td>Şifre sıfırlama ekranı</td></tr>
-    <tr><td>Yıllık yeniden doğrulama</td><td><span class="tag v1">Çalışıyor</span></td><td>Bitişten 14 gün önce hatırlatma maili</td></tr>
-    <tr><td>KVKK aydınlatma ve onay</td><td><span class="tag v1">Çalışıyor</span></td><td>Veri indirme ve hesap silme</td></tr>
-    <tr><td>Pixel avatar</td><td><span class="tag v1">Basit sürüm</span></td><td>Gelişmiş oluşturucu: daha fazla parça, animasyon, 4 yön (tasarımı hazır)</td></tr>
-    <tr><td>Mekan listesi, detay, arama, filtre</td><td><span class="tag v1">Çalışıyor</span></td><td>Fotoğraflar, çalışma saatleri</td></tr>
-    <tr><td>4 kriterli puan ve yorum</td><td><span class="tag v1">Çalışıyor</span></td><td>Şikayet, moderasyon, mekanın yanıtı</td></tr>
-    <tr><td>Kampanya kodu (QR + 6 hane)</td><td><span class="tag v1">Çalışıyor</span></td><td>—</td></tr>
-    <tr><td>Favoriler</td><td><span class="tag v1">Çalışıyor</span></td><td>Favori mekan kampanya bildirimi</td></tr>
-    <tr><td>Mekan paneli</td><td><span class="tag tsl">Taslak</span></td><td>Canlı veri, kamerayla QR okutma</td></tr>
-    <tr><td>Admin paneli</td><td><span class="tag tsl">Taslak</span></td><td>Canlı veri, şikayet yönetimi</td></tr>
-    <tr><td>Harita</td><td>—</td><td>Kampüs merkezli harita, 1 km halkası, kampanyalı pinler</td></tr>
-    <tr><td>Forum</td><td>—</td><td>Kategorili öğrenci forumu</td></tr>
-    <tr><td>Bildirimler</td><td>—</td><td>Expo Notifications ile kampanya bildirimi</td></tr>
-    <tr><td>Misafir / mezun rolleri</td><td>—</td><td>Rol tanımı ve doğrulama yöntemi kararından sonra</td></tr>
-    <tr><td>Mobil uygulama (store)</td><td>Aynı kod Expo Go ile çalışır</td><td>EAS Build ile Android/iOS yayını</td></tr>
+    <tr><td>Edu e-posta ile kayıt, doğrulama, giriş/çıkış</td><td><span class="tag v1">Çalışıyor</span></td><td>Bozuk link mesajları, rol yönlendirmesi</td><td>—</td></tr>
+    <tr><td>Şifremi unuttum</td><td>—</td><td><span class="tag v2">Çalışıyor</span></td><td>—</td></tr>
+    <tr><td>Yıllık yeniden doğrulama</td><td><span class="tag v1">Çalışıyor</span></td><td>Link + kod; süresi dolan bakabilir</td><td>Bitişten 14 gün önce hatırlatma</td></tr>
+    <tr><td>KVKK aydınlatma ve hesap silme</td><td>Aydınlatma</td><td><span class="tag v2">Hesap silme</span></td><td>Verilerimi indir</td></tr>
+    <tr><td>Misafir modu</td><td>—</td><td><span class="tag v2">Çalışıyor</span></td><td>—</td></tr>
+    <tr><td>Konuma / kampüse göre keşif</td><td>Tek kampüs</td><td><span class="tag v2">Konum + çoklu kampüs</span></td><td>Harita, 1 km halkası</td></tr>
+    <tr><td>Pixel karakter</td><td><span class="tag v1">Basit sürüm</span></td><td>Misafirde cihazda</td><td>Gelişmiş oluşturucu (tasarımı hazır)</td></tr>
+    <tr><td>Mekan listesi, detay, arama, filtre</td><td><span class="tag v1">Çalışıyor</span></td><td>Telefon düzeni iyileştirildi</td><td>Fotoğraflar, çalışma saatleri</td></tr>
+    <tr><td>4 kriterli puan ve yorum</td><td><span class="tag v1">Çalışıyor</span></td><td><span class="tag v2">Admin moderasyonu</span></td><td>Şikayet butonu, mekanın yanıtı</td></tr>
+    <tr><td>Kampanya kodu (QR + 6 karakter)</td><td><span class="tag v1">Çalışıyor</span></td><td>Ayrıntılı sonuç, deneme sınırı</td><td>—</td></tr>
+    <tr><td>Favoriler</td><td><span class="tag v1">Çalışıyor</span></td><td>Misafir favorisi hesaba taşınır</td><td>Favori mekan kampanya bildirimi</td></tr>
+    <tr><td>Mekan başvurusu</td><td>Taslak</td><td><span class="tag v2">Form + sıklık sınırı</span></td><td>—</td></tr>
+    <tr><td>Mekan paneli</td><td><span class="tag tsl">Taslak</span></td><td><span class="tag v2">Canlı: QR, kampanya, özet</span></td><td>Fotoğraf, yorum yanıtı</td></tr>
+    <tr><td>Yönetim paneli</td><td><span class="tag tsl">Taslak</span></td><td><span class="tag v2">Canlı: onay, davet, mekan, yorum, kampüs</span></td><td>Şikayet kuyruğu</td></tr>
+    <tr><td>Forum, bildirimler</td><td>—</td><td>—</td><td>Kategorili forum, Expo Notifications</td></tr>
+    <tr><td>Mezun rolü</td><td>—</td><td>—</td><td>Doğrulama yöntemi kararından sonra</td></tr>
+    <tr><td>Mobil uygulama</td><td>Expo Go</td><td><span class="tag v2">Android APK (EAS Build)</span></td><td>Mağaza yayını</td></tr>
   </tbody>
 </table>
 
 <!-- ============================ 11. EKLER ============================ -->
 <h1 id="ek">11. Ekler</h1>
 
-<h2>Ek A — Ekran listesi (V1)</h2>
+<h2>Ek A — Ekran listesi (V2)</h2>
 <table>
   <thead><tr><th style="width:24%">Adres</th><th>Ekran</th><th style="width:18%">Use case</th></tr></thead>
   <tbody>
-    <tr><td><code>/giris</code></td><td>Giriş; kayıt, panel taslakları ve KVKK metnine bağlantılar</td><td>UC-03</td></tr>
+    <tr><td><code>/kesfet</code></td><td>Açılış ekranı (misafir dahil): mekan listesi, konum / kampüs seçimi, arama, filtre, sıralama, öne çıkan kampanya</td><td>UC-07, UC-11, UC-23</td></tr>
+    <tr><td><code>/mekan/[id]</code></td><td>Mekan detayı, kriter puanları, kampanyalar, puan formu, yorumlar; admin için “Gizle”</td><td>UC-08–UC-12, UC-20</td></tr>
+    <tr><td><code>/kampanyalar</code></td><td>Tüm aktif kampanyalar, kod alma</td><td>UC-12</td></tr>
+    <tr><td><code>/profil</code></td><td>Misafir: giriş çağrısı ve cihaz favorileri · Öğrenci: doğrulama süresi, favoriler, yorumlar, hesap silme · Mekan sahibi: mekan bilgisi ve panel · Admin: yönetim paneli butonu</td><td>UC-05, UC-06</td></tr>
+    <tr><td><code>/giris</code></td><td>Giriş; şifremi unuttum, kayıt, mekan başvurusu ve KVKK bağlantıları; (demo) hazır hesaplar</td><td>UC-03</td></tr>
     <tr><td><code>/kayit</code></td><td>Öğrenci kaydı (anlık üniversite tespiti, beyan, KVKK onayı)</td><td>UC-01</td></tr>
     <tr><td><code>/dogrulama?mod=kayit</code></td><td>“Mailini kontrol et”, tekrar gönder, (demo) gelen kutusu</td><td>UC-02</td></tr>
-    <tr><td><code>/dogrulama?mod=yenile</code></td><td>Yıllık yeniden doğrulama (6 haneli kod)</td><td>UC-04</td></tr>
-    <tr><td><code>/avatar</code></td><td>Pixel avatar oluşturucu</td><td>UC-06</td></tr>
-    <tr><td><code>/kesfet</code></td><td>Mekan listesi, kampüs seçimi, arama, filtre, sıralama, öne çıkan kampanya</td><td>UC-07, UC-11</td></tr>
-    <tr><td><code>/mekan/[id]</code></td><td>Mekan detayı, kriter puanları, kampanyalar, puan formu, yorumlar</td><td>UC-08–UC-12</td></tr>
-    <tr><td><code>/kampanyalar</code></td><td>Tüm aktif kampanyalar, kod alma</td><td>UC-12</td></tr>
-    <tr><td><code>/profil</code></td><td>Profil, doğrulama süresi, favoriler, yorumlar, çıkış, (demo) sunum araçları</td><td>UC-05, UC-06</td></tr>
+    <tr><td><code>/dogrulama?mod=yenile</code></td><td>Yıllık yeniden doğrulama (link ya da 6–10 haneli kod)</td><td>UC-04</td></tr>
+    <tr><td><code>/sifremi-unuttum</code></td><td>Şifre sıfırlama linki isteme</td><td>UC-21</td></tr>
+    <tr><td><code>/sifre</code></td><td>Yeni şifre belirleme (sıfırlama ve mekan sahibinin ilk şifresi)</td><td>UC-21</td></tr>
+    <tr><td><code>/hesap-sil</code></td><td>Hesabı ve verileri silme</td><td>UC-22</td></tr>
+    <tr><td><code>/avatar</code></td><td>Pixel karakter oluşturucu</td><td>UC-06</td></tr>
+    <tr><td><code>/mekan-basvuru</code></td><td>Mekan başvuru formu (giriş gerekmez)</td><td>UC-13</td></tr>
     <tr><td><code>/kvkk</code></td><td>KVKK aydınlatma metni</td><td>—</td></tr>
-    <tr><td><code>/panel</code></td><td>Mekan paneli taslağı: özet, kampanyalar, kod doğrulama, yorumlar, bilgiler</td><td>UC-13–UC-16</td></tr>
-    <tr><td><code>/admin</code></td><td>Admin paneli taslağı: başvurular, hesap oluşturma, mekanlar, üniversiteler</td><td>UC-17–UC-20</td></tr>
+    <tr><td><code>/panel</code></td><td>Mekan paneli: kod doğrula (QR), özet, kampanyalar, yorumlar, mekan bilgileri</td><td>UC-14–UC-16</td></tr>
+    <tr><td><code>/admin</code></td><td>Yönetim paneli: başvurular, mekanlar, yorumlar, kampüsler</td><td>UC-17–UC-20, UC-24, UC-25</td></tr>
   </tbody>
 </table>
 
 <h2>Ek B — Teknoloji yığını</h2>
 <table>
-  <thead><tr><th style="width:26%">Katman</th><th>Teknoloji</th><th style="width:36%">Seçim nedeni</th></tr></thead>
+  <thead><tr><th style="width:24%">Katman</th><th>Teknoloji</th><th style="width:34%">Seçim nedeni</th></tr></thead>
   <tbody>
-    <tr><td>Mobil + web istemci</td><td>Expo SDK 58, React Native 0.88, React Native Web, TypeScript</td><td>Tek kodla web, Android ve iOS</td></tr>
-    <tr><td>Yönlendirme</td><td>Expo Router (dosya tabanlı)</td><td>Web adresleri ve mobil navigasyon aynı yapıda</td></tr>
+    <tr><td>Mobil + web istemci</td><td>Expo SDK 58, React Native, React Native Web, TypeScript</td><td>Tek kodla web, Android ve iOS</td></tr>
+    <tr><td>Yönlendirme</td><td>Expo Router (dosya tabanlı)</td><td>Web adresleri, mobil navigasyon ve mail linkleri aynı yapıda</td></tr>
     <tr><td>Backend</td><td>Supabase: PostgreSQL, Auth, otomatik REST API</td><td>Ayrı sunucu yazmadan güvenli backend</td></tr>
-    <tr><td>Güvenlik</td><td>Row Level Security, SECURITY DEFINER fonksiyonlar, sütun yetkileri</td><td>Kurallar istemciden bağımsız uygulanır</td></tr>
-    <tr><td>Grafik</td><td>react-native-svg (pixel avatar, QR, ikonlar)</td><td>Her platformda aynı görünüm</td></tr>
-    <tr><td>QR</td><td>qrcode (saf JavaScript çekirdek)</td><td>Native modül gerektirmez</td></tr>
-    <tr><td>Yerel depolama</td><td>AsyncStorage (web’de localStorage)</td><td>Oturum ve demo verisi</td></tr>
-    <tr><td>Yayın</td><td>Statik web derlemesi (Netlify/Vercel), V2’de EAS Build</td><td>Ücretsiz ve hızlı</td></tr>
+    <tr><td>Sunucu fonksiyonları</td><td>Supabase Edge Functions (Deno)</td><td>Servis anahtarı gerektiren işlemler uygulamadan ayrı</td></tr>
+    <tr><td>Güvenlik</td><td>RLS, SECURITY DEFINER fonksiyonlar, sütun yetkileri, fonksiyon yetki kilidi</td><td>Kurallar istemciden bağımsız uygulanır</td></tr>
+    <tr><td>Konum</td><td>expo-location</td><td>İzinli, cihazda mesafe hesabı</td></tr>
+    <tr><td>Kamera / QR okuma</td><td>expo-camera (barkod tarama)</td><td>Kasada hızlı kod doğrulama</td></tr>
+    <tr><td>Grafik ve QR üretimi</td><td>react-native-svg, qrcode</td><td>Her platformda aynı görünüm, native modül gerekmez</td></tr>
+    <tr><td>Yerel depolama</td><td>AsyncStorage (web’de localStorage)</td><td>Oturum, misafir verisi, demo verisi</td></tr>
+    <tr><td>E-posta</td><td>Supabase Auth + özel SMTP, 6 Türkçe mail şablonu</td><td>Okul adreslerine teslimat</td></tr>
+    <tr><td>Test</td><td>PGlite (erişim testi), Playwright (uçtan uca), Deno check</td><td>Kurallar ve akışlar her değişiklikte doğrulanır</td></tr>
+    <tr><td>Yayın</td><td>Statik web derlemesi; EAS Build (Android APK)</td><td>Ücretsiz ve hızlı</td></tr>
   </tbody>
 </table>
 
-<h2>Ek C — İzlenebilirlik matrisi</h2>
+<h2>Ek C — Test özeti</h2>
 <table>
-  <thead><tr><th style="width:20%">Epik</th><th style="width:18%">Use case</th><th style="width:22%">Hikaye</th><th>İşlevsel gereksinim</th></tr></thead>
+  <thead><tr><th style="width:28%">Test</th><th>Kapsam</th><th style="width:18%">Sonuç</th></tr></thead>
   <tbody>
-    <tr><td>E1 Hesap ve doğrulama</td><td>UC-01–UC-05</td><td>US-01–US-05</td><td>FR-01–FR-10</td></tr>
-    <tr><td>E2 Profil ve avatar</td><td>UC-06</td><td>US-06, US-07</td><td>FR-11–FR-13</td></tr>
-    <tr><td>E3 Mekan keşfi</td><td>UC-07, UC-08, UC-11</td><td>US-08–US-11</td><td>FR-14–FR-18</td></tr>
-    <tr><td>E4 Puanlama</td><td>UC-09, UC-10</td><td>US-12–US-14</td><td>FR-19–FR-22</td></tr>
+    <tr><td>Veritabanı erişim testi</td><td>150 kural; 6 rol (misafir, öğrenci, süresi dolmuş öğrenci, mekan sahibi — kendi ve başka mekan için —, admin, servis rolü) × tablolar, görünümler ve fonksiyonlar</td><td>150 / 150</td></tr>
+    <tr><td>Misafir akışı (tarayıcı)</td><td>Misafir gezinme, favori taşıma, konum / kampüs, giriş çağrıları</td><td>38 / 38</td></tr>
+    <tr><td>Panel akışları (tarayıcı)</td><td>Başvuru, onay, şifre belirleme, kampanya, kod doğrulama sonuçları, moderasyon, hesap silme</td><td>33 / 33</td></tr>
+    <tr><td>Derleme</td><td>Web, Android ve iOS paket derlemesi; TypeScript tip kontrolü; Edge Function tip kontrolü</td><td>Başarılı</td></tr>
+  </tbody>
+</table>
+
+<h2>Ek D — İzlenebilirlik matrisi</h2>
+<table>
+  <thead><tr><th style="width:19%">Epik</th><th style="width:21%">Use case</th><th style="width:22%">Hikaye</th><th>İşlevsel gereksinim</th></tr></thead>
+  <tbody>
+    <tr><td>E1 Hesap ve doğrulama</td><td>UC-01–UC-05, UC-21, UC-22</td><td>US-01–US-05, US-31, US-32</td><td>FR-01–FR-10, FR-35–FR-38</td></tr>
+    <tr><td>E2 Profil ve karakter</td><td>UC-06</td><td>US-06, US-07</td><td>FR-11–FR-13, FR-32</td></tr>
+    <tr><td>E3 Mekan keşfi</td><td>UC-07, UC-08, UC-11, UC-23</td><td>US-08–US-11, US-28</td><td>FR-14–FR-18, FR-31–FR-34</td></tr>
+    <tr><td>E4 Puanlama</td><td>UC-09, UC-10, UC-20</td><td>US-12–US-14, US-33</td><td>FR-19–FR-22, FR-44, FR-51</td></tr>
     <tr><td>E5 Kampanyalar</td><td>UC-12</td><td>US-15, US-16</td><td>FR-23–FR-25</td></tr>
-    <tr><td>E6 Mekan paneli</td><td>UC-13–UC-16</td><td>US-17–US-20</td><td>FR-26–FR-28</td></tr>
-    <tr><td>E7 Yönetim paneli</td><td>UC-17–UC-20</td><td>US-21, US-22</td><td>FR-29, FR-30</td></tr>
-    <tr><td>E8 Gizlilik ve KVKK</td><td>—</td><td>US-23, US-24</td><td>FR-04, FR-22, NFR-04, NFR-13</td></tr>
+    <tr><td>E6 Mekan paneli</td><td>UC-13–UC-16</td><td>US-17–US-20</td><td>FR-26–FR-28, FR-39, FR-43, FR-46–FR-50</td></tr>
+    <tr><td>E7 Yönetim paneli</td><td>UC-17–UC-20, UC-24, UC-25</td><td>US-21, US-22, US-34</td><td>FR-29, FR-30, FR-40–FR-42, FR-45, FR-52</td></tr>
+    <tr><td>E8 Gizlilik ve KVKK</td><td>UC-22, UC-23</td><td>US-23, US-24, US-35</td><td>FR-04, FR-22, FR-33, FR-37, NFR-04, NFR-13, NFR-20</td></tr>
   </tbody>
 </table>
 

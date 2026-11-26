@@ -1,0 +1,55 @@
+@startuml
+!include _style.iuml
+' Kullanıcı arayüzü akışı: ekranlar arası geçişler (durum diyagramı)
+skinparam state {
+  BorderColor #1B1B1B
+  BackgroundColor #FFFFFF
+  BorderThickness 1.4
+  StartColor #1B1B1B
+  EndColor #1B1B1B
+}
+hide empty description
+
+state "Öğrenci uygulaması (sekmeler)" as TABS {
+  state "Keşfet\n/kesfet" as Kesfet
+  state "Kampanyalar\n/kampanyalar" as Kampanyalar
+  state "Profil\n/profil" as Profil
+  Kesfet -right-> Kampanyalar
+  Kampanyalar -right-> Profil
+}
+
+[*] --> Kesfet : uygulama açılır\n(misafir dahil)
+
+state "Mekan detayı\n/mekan/[id]" as Detay
+state "Giriş\n/giris" as Giris
+state "Kayıt\n/kayit" as Kayit
+state "Mailini kontrol et /\nYıllık yenileme\n/dogrulama" as Dogrulama
+state "Karakter\n/avatar" as Avatar
+state "Şifremi unuttum\n/sifremi-unuttum" as Unuttum
+state "Yeni şifre\n/sifre" as Sifre
+state "Hesabımı sil\n/hesap-sil" as Sil
+state "Mekan başvurusu\n/mekan-basvuru" as Basvuru
+state "Mekan paneli\n/panel" as Panel
+state "Yönetim paneli\n/admin" as Admin
+
+Kesfet --> Detay : mekan kartı
+Kampanyalar --> Detay
+Detay --> Giris : misafir "Puan ver" /\n"Kodu al"
+Detay --> Dogrulama : doğrulaması dolmuş
+Profil --> Giris : misafir
+Giris --> Kayit
+Giris --> Unuttum
+Giris --> Basvuru : "Mekan sahibiyim"
+Kayit --> Dogrulama
+Dogrulama --> Avatar : link tıklandı\n(ilk giriş)
+Avatar --> Kesfet
+Unuttum --> Sifre : mail linki
+Giris --> Kesfet : öğrenci
+Giris --> Panel : mekan sahibi
+Sifre --> Panel : mekan sahibinin\nilk şifresi
+Profil --> Sil
+Sil --> Kesfet : misafir olarak
+Profil --> Admin : admin
+Admin --> Kesfet : "Uygulamaya dön"
+Panel --> Kesfet : "Uygulamaya dön"
+@enduml

@@ -18,25 +18,36 @@ entity universities {
   id : serial <<PK>>
   name, short_name
   domains : text[]
-  student_domains_verified
   campus_name, lat, lng
+}
+entity campuses {
+  id : serial <<PK>>
+  university_id : <<FK>>
+  name, district
+  lat, lng, is_active
 }
 entity profiles {
   id : uuid <<PK, FK>>
   email
-  display_name
+  display_name : 1-24
   university_id : <<FK>>
-  avatar : jsonb
+  avatar : jsonb, en fazla 1 KB
   role : student | venue_owner | admin
   verified_at
   kvkk_accepted_at
 }
+entity owner_invites {
+  email : <<PK>>
+  display_name
+  created_by : <<FK>>
+  expires_at, used_at
+}
 entity venues {
   id : uuid <<PK>>
   name, category, district
-  lat, lng, price_level
-  university_id : <<FK>>
-  owner_id : <<FK>>
+  lat, lng : İstanbul içi
+  price_level, is_active
+  owner_id : <<FK>> — API'ye kapalı
 }
 entity reviews {
   id : uuid <<PK>>
@@ -44,13 +55,15 @@ entity reviews {
   venue_id : <<FK>>
   price, study, portion, vibe : 1-5
   comment : en fazla 500
+  hidden_at
   <<UNIQUE>> user_id + venue_id
 }
 entity campaigns {
   id : uuid <<PK>>
   venue_id : <<FK>>
   title, discount_text
-  starts_at, ends_at, is_active
+  starts_at, ends_at — en fazla 90 gün
+  is_active
 }
 entity redemptions {
   id : uuid <<PK>>
@@ -58,6 +71,11 @@ entity redemptions {
   user_id : <<FK>>
   code : <<UNIQUE>>
   expires_at, used_at
+}
+entity redeem_attempts {
+  id : <<PK>>
+  owner_id : <<FK>>
+  at, ok
 }
 entity favorites {
   user_id : <<PK, FK>>
@@ -67,10 +85,13 @@ entity venue_applications {
   id : uuid <<PK>>
   venue_name, contact_name
   phone, email, status
+  admin_note, decided_at
+  decided_by : <<FK>>
+  venue_id : <<FK>>
 }
 AU ||--|| profiles
 universities ||--o{ profiles
-universities ||--o{ venues
+universities ||--o{ campuses
 profiles |o--o{ venues : sahibi
 profiles ||--o{ reviews
 venues ||--o{ reviews
@@ -79,4 +100,7 @@ campaigns ||--o{ redemptions
 profiles ||--o{ redemptions
 profiles ||--o{ favorites
 venues ||--o{ favorites
+profiles ||--o{ redeem_attempts
+profiles |o--o{ owner_invites : yazan
+venue_applications }o--o| venues : açılan
 @enduml

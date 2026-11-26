@@ -1,0 +1,65 @@
+@startuml
+!include _style.iuml
+' Sistem mimarisi: istemci-sunucu, istemcide katmanlı yapı
+skinparam componentStyle rectangle
+skinparam component {
+  BorderColor #1B1B1B
+  BackgroundColor #FFFFFF
+  BorderThickness 1.4
+}
+skinparam database {
+  BorderColor #1B1B1B
+  BackgroundColor #DCE8FF
+}
+skinparam node {
+  BorderColor #1B1B1B
+  BackgroundColor #FFFBF2
+  BorderThickness 2
+}
+skinparam cloud {
+  BorderColor #1B1B1B
+  BackgroundColor #FFE6CC
+}
+
+node "İstemci cihaz\n(tarayıcı / Android / iOS)" as CLIENT {
+  rectangle "Uğrak uygulaması — Expo + React Native (tek kod tabanı)" as APP {
+    component "Sunum katmanı\nExpo Router ekranları\n(src/app)" as UI
+    component "Bileşenler\n(src/components)\nAuthGate, PanelKit, QrScanner…" as COMP
+    component "Oturum ve rol\n(src/lib/auth.tsx)" as AUTHCTX
+    component "İş kuralları\n(src/lib/rules.ts)" as RULES
+    component "Veri katmanı\nApi arayüzü\n(src/lib/api)" as API
+    component "SupabaseApi" as SAPI
+    component "DemoApi\n(cihazda, sunum modu)" as DAPI
+    component "Cihaz servisleri\nexpo-location · expo-camera\nAsyncStorage" as DEV
+  }
+}
+
+cloud "Supabase (yönetilen backend, AB bölgesi)" as SB {
+  component "Auth\n(kayıt, giriş, mail linkleri)" as SAUTH
+  component "REST API\n(PostgREST)" as REST
+  database "PostgreSQL\nRLS · tetikleyiciler\nSECURITY DEFINER fonksiyonlar\ngörünümler" as PG
+  component "Edge Functions (Deno)\nadmin-mekan · hesap-sil" as EF
+}
+
+cloud "SMTP\n(Gmail uygulama şifresi)" as SMTP
+actor "Okul / işletme\ne-posta kutusu" as MAIL
+
+UI --> COMP
+UI --> AUTHCTX
+UI --> RULES
+COMP --> API
+AUTHCTX --> API
+UI --> DEV
+API <|.. SAPI
+API <|.. DAPI
+SAPI --> SAUTH : HTTPS\n(publishable key + JWT)
+SAPI --> REST : HTTPS
+SAPI --> EF : HTTPS\n(JWT)
+REST --> PG : SQL\n(kullanıcının rolüyle)
+EF --> PG : servis rolü
+EF --> SAUTH : admin API
+SAUTH --> PG
+SAUTH --> SMTP
+SMTP --> MAIL
+MAIL ..> UI : link\n(derin bağlantı)
+@enduml

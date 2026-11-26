@@ -1,0 +1,76 @@
+@startuml
+!include _style.iuml
+' Bileşen diyagramı: modüller (M-01…M-10) ve aralarındaki arayüzler
+skinparam componentStyle uml2
+skinparam component {
+  BorderColor #1B1B1B
+  BackgroundColor #FFFFFF
+  BorderThickness 1.4
+}
+skinparam interface {
+  BorderColor #1B1B1B
+  BackgroundColor #FFE6CC
+}
+skinparam package {
+  BorderColor #1B1B1B
+  BackgroundColor #FFFBF2
+}
+
+package "İstemci — ekran modülleri (src/app, src/components)" as CL {
+  component "M-01 Kimlik ve Hesap" as M1
+  component "M-02 Profil ve Avatar" as M2
+  component "M-03 Mekan Keşfi" as M3
+  component "M-04 Puanlama" as M4
+  component "M-05 Kampanya ve Kod" as M5
+  component "M-06 Mekan Paneli" as M6
+  component "M-07 Yönetim Paneli" as M7
+  component "AuthGate / RequireRole\n(rol tabanlı yönlendirme)" as GATE
+}
+
+interface "Api" as IAPI
+
+package "İstemci — veri erişimi (src/lib)" as DL {
+  component "M-08 Veri Erişim Katmanı\nSupabaseApi · DemoApi · rules.ts" as M8
+}
+
+interface "REST / RPC" as IREST
+interface "Auth" as IAUTH
+interface "Edge HTTP" as IEF
+
+package "Sunucu — Supabase" as SV {
+  component "M-09 Veritabanı Güvenlik ve İş Kuralları\nRLS · tetikleyiciler · fonksiyonlar" as M9
+  component "M-10 Sunucu Fonksiyonları\nadmin-mekan · hesap-sil" as M10
+}
+
+M1 -[hidden]right- M2
+M2 -[hidden]right- M3
+M3 -[hidden]right- M4
+M5 -[hidden]right- M6
+M6 -[hidden]right- M7
+M7 -[hidden]right- GATE
+M1 -[hidden]down- M5
+
+GATE ..> M1 : oturum / rol
+M3 ..> M4 : detay sayfası
+M3 ..> M5 : aktif kampanyalar
+
+M5 ..> IAPI
+M6 ..> IAPI
+M7 ..> IAPI
+GATE ..> IAPI
+IAPI -down- M8
+
+M8 ..> IREST
+M8 ..> IAUTH
+M8 ..> IEF
+IREST -down- M9
+IAUTH -down- M9
+IEF -down- M10
+M10 ..> M9 : servis rolü
+
+note right of IAPI
+  M-01…M-07'nin hepsi veriye
+  yalnızca Api arayüzü üzerinden
+  erişir (oklar sadeleştirildi).
+end note
+@enduml

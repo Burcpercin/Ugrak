@@ -1,0 +1,122 @@
+@startuml
+!include _style.iuml
+' Sınıf diyagramı: veri erişim katmanı ve temel alan tipleri (src/lib/types.ts)
+skinparam class {
+  BorderColor #1B1B1B
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #DCE8FF
+  BorderThickness 1.4
+}
+hide empty members
+skinparam classAttributeIconSize 0
+
+interface Api <<interface>> {
+  +mode : 'demo' | 'supabase'
+  .. Hesap ..
+  +signUp(input) : needsVerification
+  +signIn(email, sifre)
+  +requestPasswordReset(email)
+  +updatePassword(sifre)
+  +deleteAccount(sifre)
+  +confirmReverify(email, kod)
+  .. Öğrenci ..
+  +listVenues() : VenueListItem[]
+  +getVenue(id) : VenueDetail
+  +saveReview(venueId, Scores, yorum)
+  +toggleFavorite(venueId) : boolean
+  +createRedemption(kampanyaId) : Redemption
+  .. Mekan sahibi ..
+  +ownerDashboard(venueId) : OwnerDashboard
+  +createCampaign(venueId, CampaignInput)
+  +redeemCode(kod) : RedeemResult
+  .. Admin ..
+  +adminApprove(basvuruId, VenueInput, sahip) : InviteResult
+  +adminSetReviewHidden(id, gizli)
+  +adminSaveCampus(kampus)
+}
+
+class SupabaseApi {
+  -client : SupabaseClient
+  -callFn(ad, govde)
+}
+class DemoApi {
+  -store : DemoStore (v2)
+  -inbox : DemoMail[]
+}
+Api <|.. SupabaseApi
+Api <|.. DemoApi
+
+class Profile {
+  +id : uuid
+  +email : string
+  +display_name : string
+  +role : student | venue_owner | admin
+  +verified_at : tarih
+  +avatar : AvatarConfig
+}
+class AvatarConfig {
+  +skin, hairColor, shirt : number
+  +hairStyle : kisa | uzun | bere
+  +glasses : boolean
+}
+class Venue {
+  +id : uuid
+  +name, category, district : string
+  +lat, lng : number
+  +price_level : 1..3
+}
+class VenueStats {
+  +avg_price, avg_study,
+   avg_portion, avg_vibe : number
+  +review_count : number
+}
+class Campaign {
+  +id : uuid
+  +title, discount_text : string
+  +starts_at, ends_at : tarih
+  +is_active : boolean
+}
+class ReviewItem {
+  +price, study, portion, vibe : 1..5
+  +comment : string
+  +display_name, uni_short
+  +is_mine : boolean
+}
+class Redemption {
+  +code : string — 6 karakter
+  +expires_at : tarih
+  +used_at : tarih
+}
+class RedeemResult {
+  +ok : boolean
+  +reason : RedeemReason
+  +campaign_title : string
+}
+enum RedeemReason {
+  OK
+  USED
+  EXPIRED
+  NOT_FOUND
+  FORMAT
+  STOPPED
+  LIMIT
+}
+class VenueDetail
+class OwnerDashboard {
+  +favorites : number
+}
+
+Profile *-- AvatarConfig
+VenueDetail o-- "1" Venue
+VenueDetail o-- "1" VenueStats
+VenueDetail o-- "*" Campaign
+VenueDetail o-- "*" ReviewItem
+OwnerDashboard o-- "1" Venue
+OwnerDashboard o-- "*" Campaign
+Campaign "1" -- "*" Redemption : üretir >
+RedeemResult --> RedeemReason
+Api ..> VenueDetail
+Api ..> OwnerDashboard
+Api ..> RedeemResult
+Api ..> Profile
+@enduml

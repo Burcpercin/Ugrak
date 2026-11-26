@@ -8,8 +8,8 @@ skinparam activity {
 }
 |Öğrenci|
 start
-:Okul e-postası, takma ad, şifre girer;
-:Öğrencilik beyanı + KVKK onayı verir;
+:Misafir olarak gezerken "Kayıt ol" der;
+:Okul e-postası, takma ad, şifre,\nöğrencilik beyanı ve KVKK onayı;
 |Uygulama|
 if (Adres .edu.tr ve listedeki bir\nİstanbul üniversitesine mi ait?) then (hayır)
   :Hata gösterir;
@@ -28,25 +28,24 @@ endif
 |Öğrenci|
 :Linke tıklar;
 |Veritabanı|
-:email_confirmed_at dolar →\nverified_at = şimdi;
-|Öğrenci|
-:Avatarını oluşturur, uygulamayı kullanır;
+:verified_at = şimdi;
 |Uygulama|
+:Misafir favorilerini hesaba taşır,\nkarakter ekranını açar;
 repeat
   :Her açılışta verified_at kontrol edilir;
 repeat while (365 gün doldu mu?) is (hayır)
 -> evet;
-:Yıllık doğrulama ekranına yönlendirir;
+:Gezmeye izin verir, "Doğrulaman doldu"\nşeridi gösterir; puan ve kod kilitli;
 |E-posta servisi|
-:Okul adresine 6 haneli kod gönderir;
+:Okul adresine yenileme linki\nve kod gönderir;
 |Öğrenci|
-if (Kodu girebildi mi?) then (evet)
+if (Linke dokundu ya da kodu yazdı mı?) then (evet)
   |Veritabanı|
   :refresh_verification()\nverified_at = şimdi;
   stop
 else (hayır — mezun / adres kapalı)
   |Uygulama|
-  :Hesap görüntüleme modunda kalır\n(puan ve kampanya kapalı);
+  :Hesap gezinme modunda kalır\n(puan ve kampanya kapalı);
   stop
 endif
 @enduml

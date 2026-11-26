@@ -1,0 +1,42 @@
+@startuml
+!include _style.iuml
+skinparam sequence {
+  ParticipantBorderColor #1B1B1B
+  ParticipantBackgroundColor #DCE8FF
+  LifeLineBorderColor #1B1B1B
+  ArrowColor #1B1B1B
+  BoxBorderColor #1B1B1B
+}
+hide footbox
+actor "Öğrenci" as O
+participant "Uğrak\n(öğrenci)" as U
+database "Veritabanı" as D
+participant "Mekan paneli" as P
+actor "Mekan sahibi" as M
+O -> U : "Kodu al"
+U -> D : create_redemption(kampanya)
+D -> D : doğrulama geçerli mi?\nkampanya yürürlükte mi?
+D --> U : 6 karakterli kod\n(10 dk, tek kullanımlık)
+U --> O : QR + kod + geri sayım
+O -> M : Kasada QR'ı gösterir
+M -> P : QR okutur ya da kodu yazar
+P -> D : redeem_code(kod)
+D -> D : 10 dk'da 20 hatalı deneme\nsınırı aşıldı mı?
+alt kod geçerli
+  D -> D : used_at = şimdi
+  D --> P : OK + kampanya adı
+  P --> M : "KOD ONAYLANDI"
+else başka mekanın / yok
+  D --> P : NOT_FOUND
+else kullanılmış
+  D --> P : USED
+else süresi dolmuş
+  D --> P : EXPIRED
+else kampanya durdurulmuş
+  D --> P : STOPPED
+end
+note over P, M
+  Mekan, öğrencinin kimliğini hiçbir
+  aşamada görmez (KVKK).
+end note
+@enduml

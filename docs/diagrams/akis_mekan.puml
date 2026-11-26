@@ -1,0 +1,47 @@
+@startuml
+!include _style.iuml
+skinparam activity {
+  BorderColor #1B1B1B
+  BackgroundColor #FFFFFF
+  DiamondBackgroundColor #FFE6CC
+  DiamondBorderColor #1B1B1B
+}
+|Mekan sahibi|
+start
+:"Mekan sahibiyim, başvur" formunu doldurur\n(mekan, ad, telefon, işletme e-postası);
+|Veritabanı|
+if (Alan sınırları ve 24 saat kuralı) then (aykırı)
+  :Başvuruyu reddeder;
+  stop
+else (uygun)
+  :Başvuru "beklemede";
+endif
+|Admin|
+:Mekanla görüşür, not yazar;
+:Konumu, kategoriyi ve sahibin\ne-postasını girip "Onayla" der;
+|Sunucu fonksiyonu|
+:Çağıranın admin olduğunu doğrular;
+|Veritabanı|
+if (E-posta bir öğrenci/admin hesabına mı ait?) then (evet)
+  :Reddeder: işletme e-postası iste;
+  stop
+else (hayır)
+  :15 dk geçerli tek kullanımlık davet yazar;
+endif
+|Sunucu fonksiyonu|
+:Mekan sahibi hesabını açar\n(davet sayesinde .edu dışı adres);
+|Veritabanı|
+if (Mekan açılabildi mi?) then (hayır)
+  |Sunucu fonksiyonu|
+  :Açılan hesabı geri siler;
+  stop
+else (evet)
+  :Mekan açılır, başvuru "onaylandı";
+endif
+|E-posta servisi|
+:"Şifreni belirle" maili gönderir;
+|Mekan sahibi|
+:Linke dokunur, şifresini belirler;
+:Mekan paneline düşer:\nkampanya açar, kod doğrular;
+stop
+@enduml
