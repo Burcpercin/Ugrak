@@ -5,12 +5,19 @@ import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import type { AvatarConfig } from '@/lib/types';
 import {
+  AVATAR_BGS,
   Avatar,
+  BEARD_STYLES,
   DEFAULT_AVATAR,
+  EYE_STYLES,
+  GLASSES_STYLES,
   HAIR_COLORS,
   HAIR_STYLES,
+  MOUTH_STYLES,
   SHIRTS,
   SKINS,
+  TOP_STYLES,
+  normalizeAvatar,
   randomAvatar,
 } from '@/components/Avatar';
 import { Banner, Box, Button, Chip, Field, H2, H3, Loading, Row, Screen, Small } from '@/components/ui';
@@ -24,7 +31,8 @@ export default function AvatarScreen() {
   const { session, profile, setProfile, ready, guestAvatar, setGuestAvatar } = useAuth();
   // Misafir de karakter oluşturabilir; karakter sadece bu cihazda saklanır.
   const guest = ready && !session;
-  const [cfg, setCfg] = useState<AvatarConfig>(DEFAULT_AVATAR);
+  const [cfg, setCfg] = useState<AvatarConfig>(() => normalizeAvatar(DEFAULT_AVATAR));
+  const [tab, setTab] = useState<Tab>('yuz');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,12 +40,12 @@ export default function AvatarScreen() {
 
   useEffect(() => {
     if (profile) {
-      if (profile.avatar && Object.keys(profile.avatar).length) setCfg({ ...DEFAULT_AVATAR, ...profile.avatar });
+      if (profile.avatar && Object.keys(profile.avatar).length) setCfg(normalizeAvatar(profile.avatar));
       // İlk kez karakter oluşturan öğrenci misafirken yaptığı karakterle başlar.
-      else if (guestAvatar) setCfg({ ...DEFAULT_AVATAR, ...guestAvatar });
+      else if (guestAvatar) setCfg(normalizeAvatar(guestAvatar));
       setName(profile.display_name);
     } else if (guest && guestAvatar) {
-      setCfg({ ...DEFAULT_AVATAR, ...guestAvatar });
+      setCfg(normalizeAvatar(guestAvatar));
     }
   }, [profile?.id, guest]);
 
@@ -49,20 +57,20 @@ export default function AvatarScreen() {
     );
   }
 
-  const set = <K extends keyof AvatarConfig>(k: K, v: AvatarConfig[K]) => setCfg((c) => ({ ...c, [k]: v }));
+  const set = <K extends keyof AvatarConfig>(k: K, v: AvatarConfig[K]) => setCfg((c) => normalizeAvatar({ ...c, [k]: v }));
 
   async function save() {
     setError(null);
     setBusy(true);
     try {
       if (guest) {
-        await setGuestAvatar(cfg);
+        await setGuestAvatar(normalizeAvatar(cfg));
         router.replace('/profil');
         return;
       }
       const trimmed = name.trim();
       if (trimmed.length < 1 || trimmed.length > 24) throw new Error('Takma ad 1-24 karakter olmalı.');
-      const p = await api.updateProfile({ avatar: cfg, display_name: trimmed });
+      const p = await api.updateProfile({ avatar: normalizeAvatar(cfg), display_name: trimmed });
       setProfile(p);
       router.replace(first ? '/kesfet?hosgeldin=1' : '/profil');
     } catch (e) {
@@ -82,13 +90,17 @@ export default function AvatarScreen() {
           <View style={{ position: 'absolute', top: 40, right: 36, width: 38, height: 12, backgroundColor: '#fff' }} />
           <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: isWide ? 48 : 34, backgroundColor: '#6BBF59', borderTopWidth: 3, borderColor: colors.ink }} />
           <View style={{ marginBottom: isWide ? 30 : 20 }}>
-            <Avatar config={cfg} size={isWide ? 200 : 128} />
+            <Avatar config={cfg} size={isWide ? 220 : 144} />
+          </View>
+          <View style={{ position: 'absolute', top: 10, right: 10, alignItems: 'center' }}>
+            <Avatar config={cfg} size={38} framed />
+            <Small style={{ color: colors.ink, marginTop: 2, fontSize: 11 }}>yorumlarda</Small>
           </View>
         </View>
       </Box>
       <Row style={{ gap: 10, marginTop: 14 }}>
         <Button small variant="accent" title="🎲 Rastgele" onPress={() => setCfg(randomAvatar())} />
-        <Button small variant="secondary" title="Sıfırla" onPress={() => setCfg(DEFAULT_AVATAR)} />
+        <Button small variant="secondary" title="Sıfırla" onPress={() => setCfg(normalizeAvatar(DEFAULT_AVATAR))} />
       </Row>
     </View>
   );
@@ -105,27 +117,61 @@ export default function AvatarScreen() {
           <Field label="Takma ad" value={name} onChangeText={setName} maxLength={24} />
         )}
 
-        <H3 style={styles.section}>Saç modeli</H3>
-        <Row style={{ flexWrap: 'wrap' }}>
-          {HAIR_STYLES.map((h) => (
-            <Chip key={h.key} label={h.label} active={cfg.hairStyle === h.key} onPress={() => set('hairStyle', h.key)} />
+        <Row style={{ flexWrap: 'wrap', marginTop: 2, marginBottom: 6 }}>
+          {TABS.map((t) => (
+            <Chip key={t.key} label={t.label} active={tab === t.key} onPress={() => setTab(t.key)} />
           ))}
         </Row>
 
-        <H3 style={styles.section}>{cfg.hairStyle === 'bere' ? 'Saç rengi (bere altında)' : 'Saç rengi'}</H3>
-        <Swatches colors={HAIR_COLORS} value={cfg.hairColor} onChange={(i) => set('hairColor', i)} />
+        {tab === 'yuz' ? (
+          <View>
+            <H3 style={styles.section}>Ten rengi</H3>
+            <Swatches colors={SKINS} value={cfg.skin} onChange={(i) => set('skin', i)} />
+            <H3 style={styles.section}>Gözler</H3>
+            <Options opts={EYE_STYLES} value={cfg.eyes} onChange={(v) => set('eyes', v)} />
+            <H3 style={styles.section}>Ağız</H3>
+            <Options opts={MOUTH_STYLES} value={cfg.mouth} onChange={(v) => set('mouth', v)} />
+            <H3 style={styles.section}>Sakal / bıyık</H3>
+            <Options opts={BEARD_STYLES} value={cfg.beard} onChange={(v) => set('beard', v)} />
+            <H3 style={styles.section}>Çil</H3>
+            <Toggle value={!!cfg.freckles} onChange={(v) => set('freckles', v)} />
+          </View>
+        ) : null}
 
-        <H3 style={styles.section}>Ten rengi</H3>
-        <Swatches colors={SKINS} value={cfg.skin} onChange={(i) => set('skin', i)} />
+        {tab === 'sac' ? (
+          <View>
+            <H3 style={styles.section}>Saç modeli</H3>
+            <Options opts={HAIR_STYLES} value={cfg.hairStyle} onChange={(v) => set('hairStyle', v)} />
+            <H3 style={styles.section}>
+              {cfg.hairStyle === 'bere' || cfg.hairStyle === 'kep' ? 'Saç rengi (altta kalan)' : 'Saç rengi'}
+            </H3>
+            <Swatches colors={HAIR_COLORS} value={cfg.hairColor} onChange={(i) => set('hairColor', i)} />
+          </View>
+        ) : null}
 
-        <H3 style={styles.section}>Tişört</H3>
-        <Swatches colors={SHIRTS} value={cfg.shirt} onChange={(i) => set('shirt', i)} />
+        {tab === 'kiyafet' ? (
+          <View>
+            <H3 style={styles.section}>Kıyafet</H3>
+            <Options opts={TOP_STYLES} value={cfg.top} onChange={(v) => set('top', v)} />
+            <H3 style={styles.section}>{cfg.hairStyle === 'bere' || cfg.hairStyle === 'kep' ? 'Renk (bere / kep de bu renkte)' : 'Renk'}</H3>
+            <Swatches colors={SHIRTS} value={cfg.shirt} onChange={(i) => set('shirt', i)} />
+          </View>
+        ) : null}
 
-        <H3 style={styles.section}>Aksesuar</H3>
-        <Row style={{ flexWrap: 'wrap' }}>
-          <Chip label="Yok" active={!cfg.glasses} onPress={() => set('glasses', false)} />
-          <Chip label="Gözlük" active={cfg.glasses} onPress={() => set('glasses', true)} />
-        </Row>
+        {tab === 'aksesuar' ? (
+          <View>
+            <H3 style={styles.section}>Gözlük</H3>
+            <Options opts={GLASSES_STYLES} value={cfg.glassesType} onChange={(v) => set('glassesType', v)} />
+            <H3 style={styles.section}>Takılar</H3>
+            <Row style={{ flexWrap: 'wrap' }}>
+              <Chip label="🎧 Kulaklık" active={!!cfg.headphones} onPress={() => set('headphones', !cfg.headphones)} />
+              <Chip label="Küpe" active={!!cfg.earring} onPress={() => set('earring', !cfg.earring)} />
+              <Chip label="Atkı" active={!!cfg.scarf} onPress={() => set('scarf', !cfg.scarf)} />
+            </Row>
+            <H3 style={styles.section}>Arka plan (yorumlarda)</H3>
+            <Swatches colors={AVATAR_BGS} value={cfg.bg ?? 0} onChange={(i) => set('bg', i)} />
+          </View>
+        ) : null}
       </Box>
 
       {error ? (
@@ -189,4 +235,31 @@ function Swatches({ colors: list, value, onChange }: { colors: string[]; value: 
   );
 }
 
-const styles = { section: { fontSize: 15, marginTop: 6, marginBottom: 8 } };
+const styles = { section: { fontSize: 18, marginTop: 8, marginBottom: 8 } };
+
+type Tab = 'yuz' | 'sac' | 'kiyafet' | 'aksesuar';
+const TABS: { key: Tab; label: string }[] = [
+  { key: 'yuz', label: 'Yüz' },
+  { key: 'sac', label: 'Saç' },
+  { key: 'kiyafet', label: 'Kıyafet' },
+  { key: 'aksesuar', label: 'Aksesuar' },
+];
+
+function Options<T extends string>({ opts, value, onChange }: { opts: { key: T; label: string }[]; value: T | undefined; onChange: (v: T) => void }) {
+  return (
+    <Row style={{ flexWrap: 'wrap' }}>
+      {opts.map((o) => (
+        <Chip key={o.key} label={o.label} active={value === o.key} onPress={() => onChange(o.key)} />
+      ))}
+    </Row>
+  );
+}
+
+function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <Row style={{ flexWrap: 'wrap' }}>
+      <Chip label="Yok" active={!value} onPress={() => onChange(false)} />
+      <Chip label="Var" active={value} onPress={() => onChange(true)} />
+    </Row>
+  );
+}

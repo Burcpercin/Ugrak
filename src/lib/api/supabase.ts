@@ -24,6 +24,7 @@ import type {
 } from '../types';
 import { normalizeCode, validateCampaign, validateVenue } from '../rules';
 import { STATIC_CAMPUSES, checkStudentEmail } from '../universities';
+import { normalizeAvatar } from '../avatar';
 import { AppError } from './errors';
 
 // =====================================================================
@@ -306,7 +307,8 @@ export function createSupabaseApi(url: string, key: string): Api {
 
     async updateProfile(patch) {
       const user = await requireUser();
-      const { data, error } = await sb.from('profiles').update(patch).eq('id', user.id).select('*').single();
+      const row = patch.avatar !== undefined ? { ...patch, avatar: normalizeAvatar(patch.avatar) } : patch;
+      const { data, error } = await sb.from('profiles').update(row).eq('id', user.id).select('*').single();
       if (error) mapDbError(error);
       return data as Profile;
     },

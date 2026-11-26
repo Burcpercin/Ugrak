@@ -17,12 +17,35 @@ export type Campus = {
   lng: number;
 };
 
+export type HairStyle = 'kisa' | 'uzun' | 'bere' | 'kivircik' | 'atkuyrugu' | 'topuz' | 'yanayrik' | 'kep' | 'cokkisa';
+export type EyeStyle = 'normal' | 'mutlu' | 'kirpma';
+export type MouthStyle = 'gulumseme' | 'genis' | 'duz' | 'saskin';
+export type BeardStyle = 'yok' | 'biyik' | 'sakal' | 'keci';
+export type TopStyle = 'tisort' | 'kapusonlu' | 'gomlek' | 'kazak' | 'cizgili';
+export type GlassesStyle = 'yok' | 'kare' | 'yuvarlak' | 'gunes';
+
+/**
+ * Pixel karakter. İlk beş alan V1'den beri var; diğerleri isteğe bağlı
+ * (eski kayıtlarda yoksa varsayılan kullanılır). `glasses`, eski uygulama
+ * sürümleri okuyabilsin diye glassesType ile birlikte yazılır.
+ * Geçerli değerler veritabanında da kontrol edilir (avatar_is_valid).
+ */
 export type AvatarConfig = {
   skin: number;
-  hairStyle: 'kisa' | 'uzun' | 'bere';
+  hairStyle: HairStyle;
   hairColor: number;
   shirt: number;
   glasses: boolean;
+  glassesType?: GlassesStyle;
+  eyes?: EyeStyle;
+  mouth?: MouthStyle;
+  freckles?: boolean;
+  beard?: BeardStyle;
+  top?: TopStyle;
+  headphones?: boolean;
+  earring?: boolean;
+  scarf?: boolean;
+  bg?: number;
 };
 
 export type Profile = {

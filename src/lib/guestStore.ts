@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { AvatarConfig } from './types';
+import { normalizeAvatar } from './avatar';
 
 // =====================================================================
 // MİSAFİR VERİSİ — sadece bu cihazda
@@ -52,10 +53,10 @@ export const guestStore = {
 
   async avatar(): Promise<AvatarConfig | null> {
     const a = await read<AvatarConfig | null>(K_AVATAR, null);
-    return a && typeof a === 'object' ? a : null;
+    return a && typeof a === 'object' ? normalizeAvatar(a) : null;
   },
 
   async setAvatar(a: AvatarConfig | null) {
-    await write(K_AVATAR, a);
+    await write(K_AVATAR, a ? normalizeAvatar(a) : null);
   },
 };

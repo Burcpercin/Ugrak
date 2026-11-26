@@ -21,6 +21,7 @@ const SQL_FILES = [
   '2026-11-04-faz1-guvenlik-misafir-kampus.sql',
   '2026-11-05-faz2-paneller.sql',
   '2026-11-26-faz3-sertlestirme.sql',
+  '2026-11-26-faz3b-karakter.sql',
 ];
 
 const db = new PGlite({ extensions: { pgcrypto } });
@@ -184,6 +185,14 @@ await deny('öğrenci', 'kendini admin yapamaz', `update profiles set role = 'ad
 await deny('öğrenci', 'doğrulama tarihini değiştiremez', `update profiles set verified_at = now() + interval '10 years' where id = '${U.ali}' returning id`);
 await deny('öğrenci', 'başkasının profilini değiştiremez', `update profiles set display_name = 'x' where id = '${U.ayse}' returning id`);
 await deny('öğrenci', '25 karakterden uzun takma ad kabul edilmez', `update profiles set display_name = repeat('a', 30) where id = '${U.ali}' returning id`);
+await allow('öğrenci', 'yeni karakter seçeneklerini kaydedebilir', `update profiles set avatar = '{"skin":5,"hairStyle":"kivircik","hairColor":7,"shirt":9,"glasses":true,"glassesType":"gunes","eyes":"mutlu","mouth":"genis","freckles":true,"beard":"keci","top":"kapusonlu","headphones":true,"earring":false,"scarf":true,"bg":7}' where id = '${U.ali}' returning id`, ONE);
+await allow('öğrenci', 'eski (V1) karakter biçimi de geçerli', `update profiles set avatar = '{"skin":1,"hairStyle":"bere","hairColor":2,"shirt":3,"glasses":false}' where id = '${U.ali}' returning id`, ONE);
+await deny('öğrenci', 'karaktere bilinmeyen alan yazamaz', `update profiles set avatar = '{"skin":1,"script":"<b>x</b>"}' where id = '${U.ali}' returning id`);
+await deny('öğrenci', 'listede olmayan renk numarası yazamaz', `update profiles set avatar = '{"skin":9}' where id = '${U.ali}' returning id`);
+await deny('öğrenci', 'tam sayı olmayan renk numarası yazamaz', `update profiles set avatar = '{"shirt":1.5}' where id = '${U.ali}' returning id`);
+await deny('öğrenci', 'tanımsız saç modeli yazamaz', `update profiles set avatar = '{"hairStyle":"hack"}' where id = '${U.ali}' returning id`);
+await deny('öğrenci', 'açık/kapalı alana metin yazamaz', `update profiles set avatar = '{"scarf":"evet"}' where id = '${U.ali}' returning id`);
+await deny('öğrenci', 'karakter yerine dizi yazamaz', `update profiles set avatar = '[1,2,3]' where id = '${U.ali}' returning id`);
 await deny('öğrenci', 'çok büyük avatar verisi kabul edilmez', `update profiles set avatar = jsonb_build_object('x', repeat('a', 2000)) where id = '${U.ali}' returning id`);
 await allow('öğrenci', 'mekana puan verebilir', `insert into reviews (user_id, venue_id, price, study, portion, vibe, comment) values ('${U.ali}', '${V2}', 5, 4, 3, 5, 'iyi') returning id`, ONE);
 await deny('öğrenci', 'aynı mekana ikinci kez puan veremez', `insert into reviews (user_id, venue_id, price, study, portion, vibe) values ('${U.ali}', '${V2}', 1, 1, 1, 1) returning id`);

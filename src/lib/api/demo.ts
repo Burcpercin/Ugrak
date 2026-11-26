@@ -26,6 +26,7 @@ import {
   validateVenue,
 } from '../rules';
 import { STATIC_CAMPUSES, checkStudentEmail, universityById } from '../universities';
+import { normalizeAvatar } from '../avatar';
 import { DEMO_AUTHORS, SEED_REVIEWS, SEED_VENUES, seedCampaigns } from '../seed';
 import { AppError } from './errors';
 
@@ -534,7 +535,7 @@ export const demoApi: Api = {
       if (name.length < 1 || name.length > 24) throw new AppError('NAME', 'Takma ad 1-24 karakter olmalı.');
       u.display_name = name;
     }
-    if (patch.avatar !== undefined) u.avatar = patch.avatar;
+    if (patch.avatar !== undefined) u.avatar = patch.avatar ? normalizeAvatar(patch.avatar) : null;
     await save(s);
     return toProfile(u);
   },
