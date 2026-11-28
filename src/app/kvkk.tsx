@@ -50,6 +50,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     title: '5. Aktarım',
     body: [
       'Veriler uygulamanın barındırma ve veritabanı altyapısını sağlayan hizmet sağlayıcıda (Supabase) saklanır. Sunucunun yurt dışında bulunması hâlinde aktarım KVKK m.9’daki şartlara uygun olarak yapılır.',
+      'Keşfet’teki harita, harita görüntülerini OpenStreetMap sunucularından yükler. Bu sırada cihazının IP adresi ve haritada görüntülenen bölge OpenStreetMap’e iletilir; konumun, hesabın ya da e-postan iletilmez.',
       'Yorumlarda yalnızca takma ad, avatar ve üniversite kısaltması görünür; e-posta adresi başka kullanıcılarla ya da mekanlarla paylaşılmaz. Şikayet ve bildirimleri yalnızca admin görür; şikayet edenin kimliği yorum sahibine ya da mekana gösterilmez.',
       'Mekanlar, kendi kampanyalarına ait kodların kullanılıp kullanılmadığını görür; öğrencinin kimliğini görmez.',
     ],

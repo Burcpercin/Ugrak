@@ -10,6 +10,7 @@ import { LocationBar } from '@/components/LocationBar';
 import { AccessStrip } from '@/components/StudentOnly';
 import { StudentPage } from '@/components/StudentPage';
 import { VenueCard } from '@/components/VenueCard';
+import { VenueMap } from '@/components/map/VenueMap';
 import { Banner, Box, Button, Chip, H1, H2, H3, Loading, P, Row, Small } from '@/components/ui';
 import { CATEGORY_LABEL, colors, fonts } from '@/theme';
 
@@ -169,6 +170,10 @@ export default function Kesfet() {
         <View style={column(isWide, 1)}>
           {error ? <Banner kind="error" text={error} /> : null}
           {!venues ? <Loading /> : null}
+
+          {venues && list.length > 0 ? (
+            <VenueMap items={list} origin={origin} height={isWide ? 240 : 180} onOpenVenue={(id) => router.push(`/mekan/${id}`)} />
+          ) : null}
 
           {featured ? (
             <Box bg={colors.orange} style={{ marginBottom: 20 }} onPress={() => router.push(`/mekan/${featured.v.id}`)}>

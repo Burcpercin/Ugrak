@@ -1,0 +1,152 @@
+import React, { useMemo, useState } from 'react';
+import { Modal, Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { VenueListItem } from '@/lib/types';
+import { formatDistance } from '@/lib/universities';
+import { CATEGORY_LABEL, colors, fonts } from '@/theme';
+import { priceText } from '../VenueCard';
+import { Button, H3, Row, ScoreTile, Small } from '../ui';
+import { MapFrame } from './MapFrame';
+import type { MapInbound, MapOrigin, MapOutbound } from './mapHtml';
+
+type Item = { v: VenueListItem; d: number | null };
+
+/**
+ * Keşfet'teki küçük harita. Listeyle aynı filtreli mekanları gösterir.
+ * Dokununca tam ekran açılır; orada pine dokununca mekan kartı çıkar.
+ * Harita yüklenemezse kutu gizlenir, liste normal çalışır.
+ */
+export function VenueMap({
+  items,
+  origin,
+  height = 180,
+  onOpenVenue,
+}: {
+  items: Item[];
+  origin: MapOrigin | null;
+  height?: number;
+  onOpenVenue: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const insets = useSafeAreaInsets();
+
+  const points = useMemo(
+    () =>
+      items.map(({ v }) => ({
+        id: v.id,
+        name: v.name,
+        lat: v.lat,
+        lng: v.lng,
+        score: v.stats.avg_overall,
+        campaign: v.campaigns.length > 0,
+      })),
+    [items],
+  );
+  // Konum varsa harita konumun çevresine odaklanır: 3 km içindekiler, yoksa en yakın 5 mekan.
+  const focusIds = useMemo(() => {
+    if (!origin) return null;
+    const near = items.filter((x) => x.d != null && x.d <= 3000);
+    const pick = near.length >= 2 ? near : [...items].sort((a, b) => (a.d ?? Infinity) - (b.d ?? Infinity)).slice(0, 5);
+    return pick.map((x) => x.v.id);
+  }, [items, origin]);
+  // Filtre değişince harita yeniden ortalanır; sadece seçim değişince kaydırılmaz.
+  const miniData = useMemo<MapInbound>(() => ({ type: 'data', points, origin, selectedId: null, fit: true, focusIds }), [points, origin, focusIds]);
+  const fullBase = useMemo<MapInbound>(() => ({ type: 'data', points, origin, selectedId: null, fit: true, focusIds }), [points, origin, focusIds]);
+  const fullData = useMemo<MapInbound>(
+    () => (selected ? { ...fullBase, selectedId: selected, fit: false } : fullBase),
+    [fullBase, selected],
+  );
+
+  const sel = selected ? items.find((x) => x.v.id === selected) ?? null : null;
+  const onMsg = (m: MapOutbound) => {
+    if (m.type === 'error') setFailed(true);
+    if (m.type === 'select') setSelected(m.id);
+  };
+
+  if (failed) return null;
+
+  return (
+    <>
+      <View
+        style={{ height, borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.grey, marginBottom: 16, overflow: 'hidden' }}
+      >
+        <MapFrame interactive={false} data={miniData} onMessage={onMsg} testID="mini-harita" />
+        {/* Küçük harita kaydırılmaz; üstündeki şeffaf alan dokununca büyütür */}
+        <Pressable
+          onPress={() => {
+            setSelected(null);
+            setOpen(true);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={`Haritayı büyüt, ${items.length} mekan`}
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+        >
+          <View
+            style={{
+              position: 'absolute',
+              top: 8,
+              left: 8,
+              backgroundColor: colors.paper,
+              borderWidth: 2,
+              borderColor: colors.ink,
+              paddingHorizontal: 8,
+              paddingVertical: 4,
+            }}
+          >
+            <Text style={{ fontFamily: fonts.pixel, fontSize: 16, color: colors.ink }}>⤢ HARİTADA GÖR · {items.length} MEKAN</Text>
+          </View>
+        </Pressable>
+      </View>
+
+      <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
+        <View style={{ flex: 1, backgroundColor: colors.paper, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'center', padding: 12, borderBottomWidth: 3, borderColor: colors.ink }}>
+            <View style={{ flexShrink: 1 }}>
+              <H3>Harita</H3>
+              <Small numberOfLines={1}>
+                {items.length} mekan{origin ? ` · ${origin.label}` : ''}
+              </Small>
+            </View>
+            <Button small variant="secondary" title="Küçült" onPress={() => setOpen(false)} />
+          </Row>
+          <View style={{ flex: 1 }}>
+            {open ? <MapFrame interactive data={fullData} onMessage={onMsg} testID="buyuk-harita" /> : null}
+          </View>
+          {sel ? (
+            <View style={{ borderTopWidth: 3, borderColor: colors.ink, backgroundColor: colors.card, padding: 12 }}>
+              <Row style={{ gap: 12, alignItems: 'center' }}>
+                <ScoreTile value={sel.v.stats.avg_overall} />
+                <View style={{ flex: 1 }}>
+                  <H3 numberOfLines={1}>{sel.v.name}</H3>
+                  <Small numberOfLines={1}>
+                    {CATEGORY_LABEL[sel.v.category] ?? sel.v.category} · {priceText(sel.v.price_level)}
+                    {sel.d != null ? ` · ${formatDistance(sel.d)}` : ''}
+                  </Small>
+                  {sel.v.campaigns.length > 0 ? (
+                    <Small style={{ color: colors.orange, fontWeight: '700' }} numberOfLines={1}>
+                      ★ {sel.v.campaigns[0].discount_text} · {sel.v.campaigns[0].title}
+                    </Small>
+                  ) : null}
+                </View>
+              </Row>
+              <Button
+                title="MEKANA GİT"
+                style={{ marginTop: 10 }}
+                onPress={() => {
+                  setOpen(false);
+                  onOpenVenue(sel.v.id);
+                }}
+              />
+            </View>
+          ) : (
+            <View style={{ borderTopWidth: 3, borderColor: colors.ink, backgroundColor: colors.card, padding: 12 }}>
+              <Small>Bir pine dokun. Turuncu pinlerde kampanya var; sayılar öğrenci puanı.</Small>
+            </View>
+          )}
+        </View>
+      </Modal>
+    </>
+  );
+}

@@ -205,4 +205,7 @@ docs/                     Gereksinim analizi
   Şikayet tablosuna doğrudan erişim yok (sadece fonksiyonlar); şikayet edeni kimse göremez. 3 farklı öğrenciden
   şikayet alan yorum admin bakana kadar gizlenir; admin "sorun yok" derse yazar metni değiştirene kadar tekrar gizlenmez.
 - Karakter (avatar) verisi veritabanında doğrulanır: sadece bilinen alanlar ve geçerli değerler yazılabilir.
+- Harita (Keşfet): Leaflet + OpenStreetMap; API anahtarı yok. Leaflet sabit sürümle ve bütünlük kontrolüyle (SRI) yüklenir,
+  mekan adları haritaya metin olarak yazılır (HTML çalışmaz), konum cihazdan çıkmaz. Telefonda harita içinde başka sayfaya
+  gidilemez; OpenStreetMap kuralı gereği uygulama kendini tanıtır (User-Agent) ve atıf her zaman görünür.
 - Bilinen kısıt: personel e-postaları da `.edu.tr` olduğundan, öğrenci alt alan adı kullanmayan üniversitelerde personel ayırt edilemez. Bkz. gereksinim analizi, Riskler.
