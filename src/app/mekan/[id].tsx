@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import type { Campaign, Scores, VenueDetail } from '@/lib/types';
+import type { Campaign, ReviewItem, Scores, VenueDetail } from '@/lib/types';
 import { distanceMeters, formatDistance } from '@/lib/universities';
 import { useLocation } from '@/lib/location';
 import { column, useLayout } from '@/lib/useLayout';
@@ -17,6 +17,8 @@ import { ReviewForm } from '@/components/ReviewForm';
 import { priceText } from '@/components/VenueCard';
 import { Badge, Banner, Box, Button, H1, H2, H3, Loading, P, Row, ScoreBar, ScoreTile, Small } from '@/components/ui';
 import { ConfirmButton } from '@/components/PanelKit';
+import { ReportSheet } from '@/components/ReportSheet';
+import { REVIEW_REPORT_REASONS, VENUE_REPORT_REASONS } from '@/lib/reports';
 import { CATEGORY_LABEL, CRITERIA, colors, fonts } from '@/theme';
 
 export default function MekanPage() {
@@ -44,6 +46,11 @@ function MekanDetay() {
   const [modMsg, setModMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [hiding, setHiding] = useState<string | null>(null);
   const [codeFor, setCodeFor] = useState<Campaign | null>(null);
+  const [reportReview, setReportReview] = useState<ReviewItem | null>(null);
+  const [reportVenue, setReportVenue] = useState(false);
+  const [reportMsg, setReportMsg] = useState<{ where: 'venue' | 'review'; text: string } | null>(null);
+  // Şikayet sadece güncel doğrulaması olan öğrenciye açık (admin yorumu doğrudan gizler)
+  const canReport = access === 'student' && !isAdmin;
 
   const load = useCallback(async () => {
     try {
@@ -130,6 +137,20 @@ function MekanDetay() {
               ? ` · ${origin?.source === 'gps' ? 'sana' : origin?.label + ' konumuna'} ${formatDistance(dist)}${dist < 3000 ? ` (yürüyüş ~${Math.max(1, Math.round(dist / 80))} dk)` : ''}`
               : ''}
           </P>
+          {canReport ? (
+            <Pressable
+              onPress={() => {
+                setReportMsg(null);
+                setReportVenue(true);
+              }}
+              accessibilityRole="button"
+              style={{ alignSelf: 'flex-start', marginTop: 6 }}
+              hitSlop={8}
+            >
+              <Small style={{ color: colors.muted, textDecorationLine: 'underline' }}>Bilgi yanlış mı? Bildir</Small>
+            </Pressable>
+          ) : null}
+          {reportMsg?.where === 'venue' ? <Banner kind="ok" text={reportMsg.text} /> : null}
         </View>
         <Button
           small
@@ -179,6 +200,7 @@ function MekanDetay() {
       <View>
         <H2 style={{ marginBottom: 12 }}>Yorumlar ({reviews.length})</H2>
         {modMsg ? <Banner kind={modMsg.kind} text={modMsg.text} /> : null}
+        {reportMsg?.where === 'review' ? <Banner kind="ok" text={reportMsg.text} /> : null}
         {reviews.length === 0 ? <Small>Henüz yorum yok.</Small> : null}
         {reviews.map((r) => {
           const avg = (r.price + r.study + r.portion + r.vibe) / 4;
@@ -202,6 +224,23 @@ function MekanDetay() {
                     ))}
                   </Row>
                   {r.comment ? <P style={{ marginTop: 8, fontSize: 14 }}>{r.comment}</P> : null}
+                  {canReport && !isMine ? (
+                    r.reported_by_me ? (
+                      <Small style={{ marginTop: 8 }}>⚑ Şikayet ettin · inceleniyor</Small>
+                    ) : (
+                      <Pressable
+                        onPress={() => {
+                          setReportMsg(null);
+                          setReportReview(r);
+                        }}
+                        accessibilityRole="button"
+                        style={{ alignSelf: 'flex-start', marginTop: 8 }}
+                        hitSlop={8}
+                      >
+                        <Small style={{ color: colors.muted, textDecorationLine: 'underline' }}>⚑ Şikayet et</Small>
+                      </Pressable>
+                    )
+                  ) : null}
                   {isAdmin && !isMine ? (
                     // Admin denetimi: yorumu bulunduğu yerden gizler. Yetkiyi veritabanı ayrıca kontrol eder.
                     <View style={{ marginTop: 10, alignSelf: 'flex-start' }}>
@@ -272,6 +311,31 @@ function MekanDetay() {
         <View style={column(isWide, 1)}>{isWide ? right : left}</View>
       </View>
       <CampaignCodeModal campaign={codeFor} venueName={v.name} onClose={() => setCodeFor(null)} />
+      <ReportSheet
+        visible={!!reportReview}
+        title="Yorumu şikayet et"
+        intro={`${reportReview?.display_name ?? ''} adlı öğrencinin yorumu admin'e iletilir. Kimliğin yorum sahibine gösterilmez. Aynı yorumu 3 farklı öğrenci şikayet ederse yorum, admin bakana kadar gizlenir.`}
+        reasons={REVIEW_REPORT_REASONS}
+        onClose={() => setReportReview(null)}
+        onSubmit={async (reason, note) => {
+          await api.reportReview(reportReview!.id, reason, note);
+          setReportReview(null);
+          setReportMsg({ where: 'review', text: 'Şikayetin alındı, teşekkürler. Admin inceleyecek.' });
+          await load();
+        }}
+      />
+      <ReportSheet
+        visible={reportVenue}
+        title="Mekan bilgisini bildir"
+        intro={`${v.name} için gördüğün sorunu seç. Bildirimin admin'e gider; mekana kimliğin gösterilmez.`}
+        reasons={VENUE_REPORT_REASONS}
+        onClose={() => setReportVenue(false)}
+        onSubmit={async (reason, note) => {
+          await api.reportVenue(v.id, reason, note);
+          setReportVenue(false);
+          setReportMsg({ where: 'venue', text: 'Bildirimin alındı, teşekkürler. Admin kontrol edip düzeltecek.' });
+        }}
+      />
     </>
   );
 }

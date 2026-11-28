@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type {
+  AdminReport,
+  ReportKind,
   AdminCampus,
   Api,
   Application,
@@ -29,6 +31,7 @@ import { STATIC_CAMPUSES, checkStudentEmail, universityById } from '../universit
 import { normalizeAvatar } from '../avatar';
 import { DEMO_AUTHORS, SEED_REVIEWS, SEED_VENUES, seedCampaigns } from '../seed';
 import { AppError } from './errors';
+import { REPORT_DAILY_LIMIT, REPORT_NOTE_MAX, REVIEW_REPORT_REASONS, VENUE_REPORT_REASONS } from '../reports';
 
 // =====================================================================
 // DEMO MODU
@@ -73,6 +76,21 @@ type DemoReview = Scores & {
   created_at: string;
   updated_at: string;
   hidden_at?: string | null;
+  hidden_reason?: 'admin' | 'sikayet' | null;
+  /** Admin "sorun yok" dedi; yazar metni değiştirince boşalır. */
+  reports_cleared_at?: string | null;
+};
+
+type DemoReport = {
+  id: string;
+  reporter_id: string | null;
+  kind: ReportKind;
+  review_id: string | null;
+  venue_id: string | null;
+  reason: string;
+  note: string | null;
+  status: 'acik' | 'kabul' | 'red';
+  created_at: string;
 };
 
 type DemoVenue = OwnerVenue & { owner_id: string | null };
@@ -102,6 +120,8 @@ type Store = {
   applications: Application[];
   attempts: { owner_id: string; at: number; ok: boolean }[];
   campuses: AdminCampus[];
+  /** Sonradan eklendi: eski demo verisinde yok, ilk kullanımda oluşur. */
+  reports?: DemoReport[];
 };
 
 const uid = () =>
@@ -282,6 +302,48 @@ function toProfile(u: DemoUser): Profile {
 
 const visible = (r: DemoReview) => !r.hidden_at;
 
+// ---- Şikayet (Supabase'deki report_* fonksiyonlarının aynısı) ----
+
+function reportGuard(s: Store, u: DemoUser) {
+  if (!isVerified(u)) throw new AppError('VERIFY', 'Şikayet için öğrenci doğrulaman güncel olmalı.');
+  s.reports ??= [];
+  const since = Date.now() - DAY;
+  if (s.reports.filter((x) => x.reporter_id === u.id && new Date(x.created_at).getTime() > since).length >= REPORT_DAILY_LIMIT) {
+    throw new AppError('RATE', 'Bugün çok fazla bildirim gönderdin. Yarın tekrar deneyebilirsin.');
+  }
+  return u.id;
+}
+
+function cleanReportNote(reason: string, note: string) {
+  const text = note.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim() || null;
+  if (text && text.length > REPORT_NOTE_MAX) throw new AppError('REPORT', `Açıklama en fazla ${REPORT_NOTE_MAX} karakter olabilir.`);
+  if (reason === 'diger' && (text ?? '').length < 5) throw new AppError('REPORT', '"Diğer" seçtiysen kısaca ne olduğunu yaz.');
+  return text;
+}
+
+function resolveReports(s: Store, kind: ReportKind, targetId: string, action: 'gizle' | 'sorun_yok' | 'ilgilenildi') {
+  let status: 'kabul' | 'red';
+  if (kind === 'review' && (action === 'gizle' || action === 'sorun_yok')) {
+    const r = s.reviews.find((x) => x.id === targetId);
+    if (!r) throw new AppError('NOT_FOUND', 'Yorum bulunamadı.');
+    if (action === 'gizle') {
+      Object.assign(r, { hidden_at: r.hidden_at ?? iso(), hidden_reason: 'admin' });
+      status = 'kabul';
+    } else {
+      r.reports_cleared_at = iso();
+      if (r.hidden_reason === 'sikayet') Object.assign(r, { hidden_at: null, hidden_reason: null });
+      status = 'red';
+    }
+  } else if (kind === 'venue' && (action === 'ilgilenildi' || action === 'sorun_yok')) {
+    status = action === 'ilgilenildi' ? 'kabul' : 'red';
+  } else {
+    throw new AppError('REPORT', 'Geçersiz işlem.');
+  }
+  for (const x of s.reports ?? []) {
+    if (x.status === 'acik' && (kind === 'review' ? x.review_id === targetId : x.venue_id === targetId)) x.status = status;
+  }
+}
+
 function statsFor(reviews: DemoReview[], venueId: string): VenueStats {
   const rs = reviews.filter((r) => r.venue_id === venueId && visible(r));
   const avg = (k: keyof Scores) =>
@@ -313,10 +375,11 @@ function toReviewItem(s: Store, r: DemoReview): ReviewItem {
   const a = author(s, r.user_id);
   // Gerçek sistemdeki gibi: yorum yazarının kimliği ekrana gönderilmez,
   // sadece "bu benim yorumum mu" bilgisi gider.
-  const { user_id, hidden_at: _h, ...rest } = r;
+  const { user_id, hidden_at: _h, hidden_reason: _hr, reports_cleared_at: _rc, ...rest } = r;
   return {
     ...rest,
     is_mine: !!s.sessionUserId && user_id === s.sessionUserId,
+    reported_by_me: !!s.sessionUserId && (s.reports ?? []).some((x) => x.review_id === r.id && x.reporter_id === s.sessionUserId),
     display_name: a.display_name,
     avatar: a.avatar,
     university_short: universityById(a.university_id)?.short_name ?? null,
@@ -507,7 +570,12 @@ export const demoApi: Api = {
     if (u.role !== 'student') throw new AppError('FORBIDDEN', 'Mekan ve admin hesapları uygulamadan silinemez. Bizimle iletişime geç.');
     if (u.password !== password) throw new AppError('PASSWORD', 'Şifre hatalı.');
     s.users = s.users.filter((x) => x.id !== u.id);
+    const goneReviews = s.reviews.filter((r) => r.user_id === u.id).map((r) => r.id);
     s.reviews = s.reviews.filter((r) => r.user_id !== u.id);
+    // Supabase ile aynı: silinen yorumun şikayetleri gider; kişinin yaptığı şikayetler kimliksiz kalır
+    s.reports = (s.reports ?? [])
+      .filter((x) => !x.review_id || !goneReviews.includes(x.review_id))
+      .map((x) => (x.reporter_id === u.id ? { ...x, reporter_id: null } : x));
     s.favorites = s.favorites.filter((f) => f.user_id !== u.id);
     // Supabase ile aynı: kod kayıtları silinmez, kimliksiz kalır; kullanılmamış kodlar hemen geçersiz olur
     const nowIso = iso();
@@ -614,6 +682,7 @@ export const demoApi: Api = {
     const now = iso();
     const existing = s.reviews.find((r) => r.user_id === u.id && r.venue_id === venueId);
     if (existing) {
+      if (existing.comment !== text) existing.reports_cleared_at = null;
       Object.assign(existing, scores, { comment: text, updated_at: now });
     } else {
       s.reviews.push({ id: uid(), user_id: u.id, venue_id: venueId, ...scores, comment: text, created_at: now, updated_at: now });
@@ -623,7 +692,43 @@ export const demoApi: Api = {
 
   async deleteReview(venueId) {
     const { s, u } = await currentUser();
-    s.reviews = s.reviews.filter((r) => !(r.user_id === u.id && r.venue_id === venueId));
+    const gone = s.reviews.filter((r) => r.user_id === u.id && r.venue_id === venueId).map((r) => r.id);
+    s.reviews = s.reviews.filter((r) => !gone.includes(r.id));
+    s.reports = (s.reports ?? []).filter((x) => !x.review_id || !gone.includes(x.review_id));
+    await save(s);
+  },
+
+  async reportReview(reviewId, reason, note) {
+    await delay();
+    const { s, u } = await currentUser();
+    const reporter = reportGuard(s, u);
+    if (!REVIEW_REPORT_REASONS.some((r) => r.key === reason)) throw new AppError('REPORT', 'Bir şikayet nedeni seç.');
+    const text = cleanReportNote(reason, note);
+    const r = s.reviews.find((x) => x.id === reviewId && visible(x) && s.venues.some((v) => v.id === x.venue_id && v.is_active));
+    if (!r) throw new AppError('NOT_FOUND', 'Yorum bulunamadı.');
+    if (r.user_id === u.id) throw new AppError('REPORT', 'Kendi yorumunu şikayet edemezsin.');
+    if (s.reports!.some((x) => x.reporter_id === reporter && x.review_id === reviewId)) {
+      throw new AppError('DUPLICATE', 'Bu yorumu zaten şikayet ettin.');
+    }
+    s.reports!.push({ id: uid(), reporter_id: reporter, kind: 'review', review_id: reviewId, venue_id: null, reason, note: text, status: 'acik', created_at: iso() });
+    if (!r.reports_cleared_at) {
+      const open = new Set(s.reports!.filter((x) => x.review_id === reviewId && x.status === 'acik' && x.reporter_id).map((x) => x.reporter_id));
+      if (open.size >= 3) Object.assign(r, { hidden_at: iso(), hidden_reason: 'sikayet' });
+    }
+    await save(s);
+  },
+
+  async reportVenue(venueId, reason, note) {
+    await delay();
+    const { s, u } = await currentUser();
+    const reporter = reportGuard(s, u);
+    if (!VENUE_REPORT_REASONS.some((r) => r.key === reason)) throw new AppError('REPORT', 'Bir bildirim nedeni seç.');
+    const text = cleanReportNote(reason, note);
+    if (!s.venues.some((v) => v.id === venueId && v.is_active)) throw new AppError('NOT_FOUND', 'Mekan bulunamadı.');
+    if (s.reports!.some((x) => x.reporter_id === reporter && x.venue_id === venueId && x.status === 'acik')) {
+      throw new AppError('DUPLICATE', 'Bu mekan için bildirimin zaten inceleniyor.');
+    }
+    s.reports!.push({ id: uid(), reporter_id: reporter, kind: 'venue', review_id: null, venue_id: venueId, reason, note: text, status: 'acik', created_at: iso() });
     await save(s);
   },
 
@@ -970,9 +1075,50 @@ export const demoApi: Api = {
 
   async adminSetReviewHidden(id, hidden) {
     const { s } = await requireRole('admin');
-    const r = s.reviews.find((x) => x.id === id);
-    if (!r) throw new AppError('NOT_FOUND', 'Yorum bulunamadı.');
-    r.hidden_at = hidden ? (r.hidden_at ?? iso()) : null;
+    if (!s.reviews.some((x) => x.id === id)) throw new AppError('NOT_FOUND', 'Yorum bulunamadı.');
+    // Supabase ile aynı: gizleme açık şikayetleri kabul eder, geri açma "sorun yok" sayılır
+    resolveReports(s, 'review', id, hidden ? 'gizle' : 'sorun_yok');
+    if (!hidden) Object.assign(s.reviews.find((x) => x.id === id)!, { hidden_at: null, hidden_reason: null });
+    await save(s);
+  },
+
+  async adminReports(openOnly) {
+    const { s } = await requireRole('admin');
+    const groups = new Map<string, DemoReport[]>();
+    for (const x of s.reports ?? []) {
+      const key = `${x.kind}:${x.review_id ?? x.venue_id}`;
+      groups.set(key, [...(groups.get(key) ?? []), x]);
+    }
+    const out: AdminReport[] = [];
+    for (const list of groups.values()) {
+      const first = list[0];
+      const open = list.filter((x) => x.status === 'acik');
+      if (openOnly && open.length === 0) continue;
+      const shown = (openOnly ? open : list).slice().sort((a, b) => b.created_at.localeCompare(a.created_at));
+      const r = first.review_id ? s.reviews.find((x) => x.id === first.review_id) : undefined;
+      const venueId = r?.venue_id ?? first.venue_id;
+      out.push({
+        kind: first.kind,
+        target_id: (first.review_id ?? first.venue_id)!,
+        venue_id: venueId,
+        venue_name: s.venues.find((v) => v.id === venueId)?.name ?? null,
+        review_comment: r?.comment ?? null,
+        review_author: r ? author(s, r.user_id).display_name : null,
+        review_hidden_at: r?.hidden_at ?? null,
+        hidden_reason: r?.hidden_reason ?? null,
+        open_count: open.length,
+        total_count: list.length,
+        reasons: [...new Set(shown.map((x) => x.reason))],
+        notes: shown.map((x) => x.note).filter((n): n is string => !!n).slice(0, 5),
+        last_at: shown[0]?.created_at ?? first.created_at,
+      });
+    }
+    return out.sort((a, b) => b.open_count - a.open_count || b.last_at.localeCompare(a.last_at)).slice(0, 200);
+  },
+
+  async adminResolveReports(kind, targetId, action) {
+    const { s } = await requireRole('admin');
+    resolveReports(s, kind, targetId, action);
     await save(s);
   },
 

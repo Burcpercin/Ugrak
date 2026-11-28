@@ -106,6 +106,8 @@ export type ReviewItem = Scores & {
   display_name: string;
   avatar: AvatarConfig | null;
   university_short: string | null;
+  /** Giriş yapan öğrenci bu yorumu şikayet etti mi? (Şikayet edenlerin kimliği gönderilmez.) */
+  reported_by_me?: boolean;
 };
 
 export type Redemption = {
@@ -213,6 +215,27 @@ export type AdminReview = Scores & {
   hidden_at: string | null;
 };
 
+export type ReviewReportReason = 'hakaret' | 'spam' | 'alakasiz' | 'kisisel' | 'yaniltici' | 'diger';
+export type VenueReportReason = 'kapandi' | 'konum' | 'bilgi' | 'kampanya' | 'diger';
+export type ReportKind = 'review' | 'venue';
+
+/** Admin şikayet listesi: aynı yorum / mekan için gelen şikayetler tek satırda. */
+export type AdminReport = {
+  kind: ReportKind;
+  target_id: string;
+  venue_id: string | null;
+  venue_name: string | null;
+  review_comment: string | null;
+  review_author: string | null;
+  review_hidden_at: string | null;
+  hidden_reason: 'admin' | 'sikayet' | null;
+  open_count: number;
+  total_count: number;
+  reasons: string[];
+  notes: string[];
+  last_at: string;
+};
+
 export type AdminCampus = Campus & { is_active: boolean };
 
 export type InviteResult = { newAccount: boolean; mailSent: boolean; mailError: string | null };
@@ -275,6 +298,10 @@ export interface Api {
   getVenue(id: string): Promise<VenueDetail | null>;
   saveReview(venueId: string, scores: Scores, comment: string): Promise<void>;
   deleteReview(venueId: string): Promise<void>;
+  /** Doğrulanmış öğrenci: başkasının yorumunu şikayet eder. */
+  reportReview(reviewId: string, reason: ReviewReportReason, note: string): Promise<void>;
+  /** Doğrulanmış öğrenci: mekan bilgisi yanlış / kapandı bildirimi. */
+  reportVenue(venueId: string, reason: VenueReportReason, note: string): Promise<void>;
   myReviews(): Promise<(ReviewItem & { venue_name: string; is_hidden?: boolean })[]>;
 
   listFavorites(): Promise<string[]>;
@@ -304,6 +331,9 @@ export interface Api {
   adminDetachOwner(venueId: string): Promise<void>;
   adminReviews(onlyHidden: boolean): Promise<AdminReview[]>;
   adminSetReviewHidden(id: string, hidden: boolean): Promise<void>;
+  adminReports(openOnly: boolean): Promise<AdminReport[]>;
+  /** Yorum: 'gizle' | 'sorun_yok'. Mekan: 'ilgilenildi' | 'sorun_yok'. */
+  adminResolveReports(kind: ReportKind, targetId: string, action: 'gizle' | 'sorun_yok' | 'ilgilenildi'): Promise<void>;
   adminCampuses(): Promise<AdminCampus[]>;
   adminSaveCampus(c: Omit<AdminCampus, 'id'> & { id?: number }): Promise<void>;
 }

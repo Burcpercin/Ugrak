@@ -80,7 +80,7 @@ Admin bir başvuruyu onaylayınca sahibine giden "şifreni belirle" maili demo g
    Tablolar, RLS kuralları, edu kontrol tetikleyicisi, fonksiyonlar ve örnek veri kurulur.
    Ardından `supabase/` içindeki tarihli güncelleme dosyalarını **tarih sırasıyla** aynı şekilde çalıştır
    (`2026-11-03-arel-alan-adi.sql`, `2026-11-04-faz1-guvenlik-misafir-kampus.sql`,
-   `2026-11-05-faz2-paneller.sql`, `2026-11-26-faz3-sertlestirme.sql`, `2026-11-26-faz3b-karakter.sql`). Güncellemeler iki kez çalıştırılsa da sorun çıkarmaz; ama sırayı bozma
+   `2026-11-05-faz2-paneller.sql`, `2026-11-26-faz3-sertlestirme.sql`, `2026-11-26-faz3b-karakter.sql`, `2026-11-26-faz3c-sikayet.sql`). Güncellemeler iki kez çalıştırılsa da sorun çıkarmaz; ama sırayı bozma
    (eski bir dosyayı yenisinden sonra tek başına çalıştırırsan sonrakini yeniden çalıştır).
 3. **Authentication → Sign In / Providers → Email**: *Confirm email* açık olmalı.
 4. **Authentication → URL Configuration**: *Site URL* olarak uygulamanın adresini yaz (yerelde `http://localhost:8081`).
@@ -175,4 +175,8 @@ docs/                     Gereksinim analizi
   başlık ve indirim değiştirilemez.
 - Mekanlar silinmez, kapatılır. Mekan sahibini sadece sunucu fonksiyonu atar; admin bile `owner_id`'yi elle değiştiremez.
 - Hesap silme (KVKK): şifre sunucuda tekrar kontrol edilir; mekan ve admin hesapları uygulamadan silinemez.
+- Şikayet / bildirim: sadece güncel doğrulaması olan öğrenci; yorum başına bir şikayet, günde en fazla 10 bildirim.
+  Şikayet tablosuna doğrudan erişim yok (sadece fonksiyonlar); şikayet edeni kimse göremez. 3 farklı öğrenciden
+  şikayet alan yorum admin bakana kadar gizlenir; admin "sorun yok" derse yazar metni değiştirene kadar tekrar gizlenmez.
+- Karakter (avatar) verisi veritabanında doğrulanır: sadece bilinen alanlar ve geçerli değerler yazılabilir.
 - Bilinen kısıt: personel e-postaları da `.edu.tr` olduğundan, öğrenci alt alan adı kullanmayan üniversitelerde personel ayırt edilemez. Bkz. gereksinim analizi, Riskler.

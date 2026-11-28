@@ -105,6 +105,7 @@ export default function HesapSil() {
         <P style={{ fontSize: 14 }}>• Mekanlara verdiğin puanlar ve yorumlar</P>
         <P style={{ fontSize: 14 }}>• Favorilerin</P>
         <P style={{ fontSize: 14 }}>• Kampanya kodların senden ayrılır: mekan sadece “bir kod kullanıldı” bilgisini görmeye devam eder, kimin kullandığı hiçbir yerde kalmaz.</P>
+        <P style={{ fontSize: 14 }}>• Yaptığın şikayet ve bildirimler de senden ayrılır.</P>
         <P style={{ fontSize: 14, marginTop: 8, fontWeight: '700' }}>Bu işlem geri alınamaz.</P>
       </Box>
       <Box style={{ marginTop: 16 }}>

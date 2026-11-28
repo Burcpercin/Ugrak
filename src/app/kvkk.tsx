@@ -19,7 +19,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     body: [
       'Kimlik/iletişim: okul e-posta adresi, kullanıcının seçtiği takma ad.',
       'Eğitim: e-posta alan adından belirlenen üniversite ve öğrencilik doğrulama tarihi.',
-      'Kullanıcı içeriği: mekanlara verilen puanlar, yorumlar, favoriler, pixel avatar tercihleri.',
+      'Kullanıcı içeriği: mekanlara verilen puanlar, yorumlar, favoriler, pixel avatar tercihleri, yorum şikayetleri ve mekan bilgisi bildirimleri.',
       'İşlem güvenliği: şifrenin geri döndürülemez özeti (hash), oturum bilgileri, giriş zamanları.',
       'Kampanya kullanımı: alınan kampanya kodları, oluşturulma ve kullanım zamanı.',
       'Uğrak; kimlik numarası, öğrenci belgesi ya da özel nitelikli kişisel veri toplamaz.',
@@ -50,14 +50,14 @@ const SECTIONS: { title: string; body: string[] }[] = [
     title: '5. Aktarım',
     body: [
       'Veriler uygulamanın barındırma ve veritabanı altyapısını sağlayan hizmet sağlayıcıda (Supabase) saklanır. Sunucunun yurt dışında bulunması hâlinde aktarım KVKK m.9’daki şartlara uygun olarak yapılır.',
-      'Yorumlarda yalnızca takma ad, avatar ve üniversite kısaltması görünür; e-posta adresi başka kullanıcılarla ya da mekanlarla paylaşılmaz.',
+      'Yorumlarda yalnızca takma ad, avatar ve üniversite kısaltması görünür; e-posta adresi başka kullanıcılarla ya da mekanlarla paylaşılmaz. Şikayet ve bildirimleri yalnızca admin görür; şikayet edenin kimliği yorum sahibine ya da mekana gösterilmez.',
       'Mekanlar, kendi kampanyalarına ait kodların kullanılıp kullanılmadığını görür; öğrencinin kimliğini görmez.',
     ],
   },
   {
     title: '6. Saklama süresi',
     body: [
-      'Hesap verileri hesap açık kaldığı sürece saklanır. Hesap silindiğinde profil, yorum ve favoriler silinir; kampanya kodu kayıtları kimlik bilgisinden ayrılarak anonim hâle getirilir (mekan istatistiği için yalnızca kampanya ve zaman bilgisi kalır), kullanılmamış kodlar hemen geçersiz olur. Güvenlik kayıtları en fazla 2 yıl saklandıktan sonra silinir.',
+      'Hesap verileri hesap açık kaldığı sürece saklanır. Hesap silindiğinde profil, yorum ve favoriler silinir; kampanya kodu kayıtları kimlik bilgisinden ayrılarak anonim hâle getirilir (mekan istatistiği için yalnızca kampanya ve zaman bilgisi kalır), kullanılmamış kodlar hemen geçersiz olur. Yaptığın şikayet ve bildirimler de kimliğinden ayrılarak saklanır. Güvenlik kayıtları en fazla 2 yıl saklandıktan sonra silinir.',
       'Yeniden doğrulaması yapılmayan hesaplar görüntüleme moduna geçer; 2 yıl boyunca hiç giriş yapılmayan hesaplar silinir.',
     ],
   },

@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type {
   AdminCampus,
+  AdminReport,
   AdminReview,
   AdminVenue,
   Api,
@@ -97,7 +98,7 @@ function parseLinkParams(link: string): Record<string, string> {
 const VENUE_COLS = 'id,name,category,description,district,address,lat,lng,price_level,university_id';
 const CAMPAIGN_COLS = 'id,venue_id,title,description,discount_text,starts_at,ends_at,is_active';
 const REVIEW_COLS =
-  'id,venue_id,is_mine,price,study,portion,vibe,comment,created_at,updated_at,display_name,avatar,university_short';
+  'id,venue_id,is_mine,price,study,portion,vibe,comment,created_at,updated_at,display_name,avatar,university_short,reported_by_me';
 
 const num = (v: unknown) => (v == null ? null : Number(v));
 
@@ -599,6 +600,16 @@ export function createSupabaseApi(url: string, key: string): Api {
       if (error) mapDbError(error);
     },
 
+    async reportReview(reviewId, reason, note) {
+      const { error } = await sb.rpc('report_review', { p_review: reviewId, p_reason: reason, p_note: note.trim() || null });
+      if (error) mapDbError(error);
+    },
+
+    async reportVenue(venueId, reason, note) {
+      const { error } = await sb.rpc('report_venue', { p_venue: venueId, p_reason: reason, p_note: note.trim() || null });
+      if (error) mapDbError(error);
+    },
+
     async adminReviews(onlyHidden) {
       const { data, error } = await sb.rpc('admin_reviews', { p_only_hidden: onlyHidden, p_limit: 200 });
       if (error) mapDbError(error);
@@ -607,6 +618,17 @@ export function createSupabaseApi(url: string, key: string): Api {
 
     async adminSetReviewHidden(id, hidden) {
       const { error } = await sb.rpc('admin_set_review_hidden', { p_review: id, p_hidden: hidden });
+      if (error) mapDbError(error);
+    },
+
+    async adminReports(openOnly) {
+      const { data, error } = await sb.rpc('admin_reports', { p_open_only: openOnly });
+      if (error) mapDbError(error);
+      return (data ?? []) as AdminReport[];
+    },
+
+    async adminResolveReports(kind, targetId, action) {
+      const { error } = await sb.rpc('admin_resolve_reports', { p_kind: kind, p_target: targetId, p_action: action });
       if (error) mapDbError(error);
     },
 

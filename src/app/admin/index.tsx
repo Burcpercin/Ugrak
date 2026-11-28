@@ -2,8 +2,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { api, errorMessage, isDemo } from '@/lib/api';
 import { CATEGORY_KEYS, inIstanbul, parseLatLng, validateVenue } from '@/lib/rules';
-import type { AdminCampus, AdminReview, AdminVenue, Application, ApplicationStatus, InviteResult, VenueInput } from '@/lib/types';
+import type { AdminCampus, AdminReport, AdminReview, AdminVenue, Application, ApplicationStatus, InviteResult, VenueInput } from '@/lib/types';
 import { UNIVERSITIES, universityById } from '@/lib/universities';
+import { reportReasonLabel } from '@/lib/reports';
 import { DemoInbox } from '@/components/DemoInbox';
 import { PanelShell, SectionTitle } from '@/components/PanelShell';
 import { ConfirmButton, Pill, Sheet, fmtDate, fmtDateTime } from '@/components/PanelKit';
@@ -14,7 +15,7 @@ import { CATEGORY_LABEL, colors, fonts } from '@/theme';
 // =====================================================================
 // ADMİN PANELİ
 // Başvuruları onaylar (mekan + sahip hesabı açılır, sahibe şifre belirleme
-// maili gider), mekanları düzenler/kapatır, yorumları gizler, kampüsleri
+// maili gider), mekanları düzenler/kapatır, şikayetlere bakar, yorumları gizler, kampüsleri
 // yönetir. Tüm işlemler veritabanında ayrıca admin kontrolünden geçer;
 // hesap açma işi sunucu fonksiyonunda (Edge Function "admin-mekan").
 // =====================================================================
@@ -22,6 +23,7 @@ import { CATEGORY_LABEL, colors, fonts } from '@/theme';
 const NAV = [
   { key: 'basvuru', label: 'Başvurular' },
   { key: 'mekan', label: 'Mekanlar' },
+  { key: 'sikayet', label: 'Şikayetler' },
   { key: 'yorum', label: 'Yorumlar' },
   { key: 'kampus', label: 'Kampüsler' },
 ];
@@ -40,6 +42,7 @@ function AdminPaneli() {
     <PanelShell title={NAV.find((n) => n.key === tab)!.label} roleLabel="Admin paneli" nav={NAV} active={tab} onNav={setTab}>
       {tab === 'basvuru' && <Basvurular />}
       {tab === 'mekan' && <Mekanlar />}
+      {tab === 'sikayet' && <Sikayetler />}
       {tab === 'yorum' && <Yorumlar />}
       {tab === 'kampus' && <Kampusler />}
     </PanelShell>
@@ -581,6 +584,136 @@ function AssignOwnerSheet({ v, onClose, onSaved }: { v: AdminVenue | null; onClo
         </>
       )}
     </Sheet>
+  );
+}
+
+// ---------------------------------------------------------------------
+// Şikayetler (yorum şikayetleri + mekan bilgisi bildirimleri)
+// ---------------------------------------------------------------------
+
+function Sikayetler() {
+  const [openOnly, setOpenOnly] = useState(true);
+  const [data, setData] = useState<AdminReport[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const reload = useCallback(async () => {
+    try {
+      setData(await api.adminReports(openOnly));
+      setError(null);
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }, [openOnly]);
+  useEffect(() => {
+    setData(null);
+    reload();
+  }, [reload]);
+
+  async function act(r: AdminReport, action: 'gizle' | 'sorun_yok' | 'ilgilenildi') {
+    setBusy(`${r.target_id}:${action}`);
+    setMsg(null);
+    try {
+      await api.adminResolveReports(r.kind, r.target_id, action);
+      setMsg(
+        action === 'gizle'
+          ? 'Yorum gizlendi; puan ortalamasından da çıkarıldı.'
+          : action === 'ilgilenildi'
+            ? 'Bildirim kapatıldı.'
+            : r.kind === 'review'
+              ? 'Şikayetler kapatıldı. Yorum görünür kalır; yazarı metni değiştirmedikçe bir daha otomatik gizlenmez.'
+              : 'Bildirim kapatıldı.',
+      );
+      await reload();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <>
+      <Row style={{ flexWrap: 'wrap' }}>
+        <Pill label="Açık" active={openOnly} onPress={() => setOpenOnly(true)} />
+        <Pill label="Tümü" active={!openOnly} onPress={() => setOpenOnly(false)} />
+      </Row>
+      {msg ? <Banner kind="ok" text={msg} /> : null}
+      <LoadState error={error} loading={!data && !error} onRetry={reload} />
+      {data && data.length === 0 ? <Small>{openOnly ? 'Bekleyen şikayet yok.' : 'Hiç şikayet yok.'}</Small> : null}
+      {(data ?? []).map((r) => {
+        const isReview = r.kind === 'review';
+        const hidden = !!r.review_hidden_at;
+        return (
+          <Box
+            key={`${r.kind}:${r.target_id}`}
+            style={{ marginBottom: 10 }}
+            bg={r.open_count > 0 ? (hidden ? colors.redSoft : colors.card) : colors.paper}
+          >
+            <Row style={{ gap: 8, flexWrap: 'wrap' }}>
+              <Badge text={isReview ? 'YORUM' : 'MEKAN BİLGİSİ'} bg={isReview ? colors.blueSoft : colors.orangeSoft} />
+              <H3 style={{ fontSize: 18 }}>{r.venue_name ?? '—'}</H3>
+              {r.open_count > 0 ? <Badge text={`${r.open_count} AÇIK`} bg={colors.yellow} /> : <Badge text="KAPANDI" bg={colors.paper} />}
+              {hidden ? (
+                <Badge text={r.hidden_reason === 'sikayet' ? 'OTOMATİK GİZLENDİ' : 'GİZLİ'} bg={colors.red} fg="#fff" />
+              ) : null}
+            </Row>
+            {isReview ? (
+              <View style={{ marginTop: 6 }}>
+                <Small>Yazan: {r.review_author ?? '—'}</Small>
+                <P style={{ fontSize: 14, marginTop: 2 }}>{r.review_comment ? `“${r.review_comment}”` : '(yorum yok, sadece puan)'}</P>
+              </View>
+            ) : null}
+            <Row style={{ gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+              {r.reasons.map((k) => (
+                <Badge key={k} text={reportReasonLabel(k)} bg={colors.paper} />
+              ))}
+            </Row>
+            {r.notes.map((n, i) => (
+              <Small key={i} style={{ marginTop: 4 }}>
+                — {n}
+              </Small>
+            ))}
+            <Small style={{ marginTop: 6 }}>
+              Toplam {r.total_count} şikayet · son {fmtDateTime(r.last_at)}
+            </Small>
+            {r.open_count > 0 ? (
+              <Row style={{ gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
+                {isReview ? (
+                  <>
+                    {r.hidden_reason !== 'admin' ? (
+                      <ConfirmButton
+                        title="Yorumu gizle"
+                        confirmTitle="GİZLENSİN Mİ?"
+                        loading={busy === `${r.target_id}:gizle`}
+                        onConfirm={() => act(r, 'gizle')}
+                      />
+                    ) : null}
+                    <Button
+                      small
+                      variant="secondary"
+                      title={hidden && r.hidden_reason === 'sikayet' ? 'Sorun yok, geri aç' : 'Sorun yok'}
+                      loading={busy === `${r.target_id}:sorun_yok`}
+                      onPress={() => act(r, 'sorun_yok')}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <Button small title="Düzelttim" loading={busy === `${r.target_id}:ilgilenildi`} onPress={() => act(r, 'ilgilenildi')} />
+                    <Button small variant="secondary" title="Sorun yok" loading={busy === `${r.target_id}:sorun_yok`} onPress={() => act(r, 'sorun_yok')} />
+                  </>
+                )}
+              </Row>
+            ) : null}
+          </Box>
+        );
+      })}
+      <Small style={{ marginTop: 8 }}>
+        Şikayet edenlerin kimliği burada da gösterilmez. Aynı yoruma 3 farklı öğrenci şikayet ederse yorum siz bakana kadar
+        otomatik gizlenir. Mekan bilgisini düzeltmek için Mekanlar sekmesini kullan, sonra burada “Düzelttim” de.
+      </Small>
+    </>
   );
 }
 

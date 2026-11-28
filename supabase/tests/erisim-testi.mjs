@@ -22,6 +22,7 @@ const SQL_FILES = [
   '2026-11-05-faz2-paneller.sql',
   '2026-11-26-faz3-sertlestirme.sql',
   '2026-11-26-faz3b-karakter.sql',
+  '2026-11-26-faz3c-sikayet.sql',
 ];
 
 const db = new PGlite({ extensions: { pgcrypto } });
@@ -388,6 +389,116 @@ await as('ali');
 await deny('öğrenci', 'kimliksiz kod kayıtlarını göremez', `select * from redemptions where user_id is null`);
 await as('anon');
 await deny('misafir', 'kimliksiz kod kayıtlarını göremez', `select * from redemptions`);
+
+// =====================================================================
+// ŞİKAYET / BİLDİRİM (Faz 3c)
+// =====================================================================
+const S = {
+  can: '88888888-8888-4888-8888-888888888881',
+  ece: '88888888-8888-4888-8888-888888888882',
+  efe: '88888888-8888-4888-8888-888888888883',
+};
+await db.exec(`reset role;
+  insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
+    ('${S.can}', 'can@itu.edu.tr', '{"display_name":"Can","kvkk_accepted":"true"}', now()),
+    ('${S.ece}', 'ece@itu.edu.tr', '{"display_name":"Ece","kvkk_accepted":"true"}', now()),
+    ('${S.efe}', 'efe@itu.edu.tr', '{"display_name":"Efe","kvkk_accepted":"true"}', now());
+  insert into public.reviews (user_id, venue_id, price, study, portion, vibe, comment)
+    values ('${U.ali}', '${V2}', 1, 1, 1, 1, 'Kötü yorum')
+    on conflict (user_id, venue_id) do update set comment = 'Kötü yorum';
+  update public.profiles set verified_at = now() - interval '13 months' where id = '${U.eski}';`);
+const statsBefore = (await db.query(`select review_count from venue_stats where venue_id = '${V2}'`)).rows[0].review_count;
+const RV = (await db.query(`select id from reviews where user_id = '${U.ali}' and venue_id = '${V2}'`)).rows[0].id;
+const reportRV = (reason = 'hakaret', note = null) => `select report_review('${RV}', '${reason}', ${note === null ? 'null' : `'${note}'`})`;
+const visibleRV = `select id from review_feed where id = '${RV}'`;
+
+await as('anon');
+await deny('misafir', 'yorum şikayet edemez', reportRV());
+await deny('misafir', 'mekan bildiremez', `select report_venue('${V1}', 'kapandi', null)`);
+await deny('misafir', 'şikayet tablosunu okuyamaz', `select * from reports`);
+await as('eski');
+await deny('öğrenci', 'doğrulaması dolmuşsa şikayet edemez', reportRV());
+await as('mekan');
+await deny('mekan', 'mekan sahibi şikayet edemez (sadece öğrenci)', reportRV());
+await as('ali');
+await deny('öğrenci', 'kendi yorumunu şikayet edemez', reportRV());
+await as('ayse');
+await deny('öğrenci', 'tanımsız neden kabul edilmez', reportRV('hack'));
+await deny('öğrenci', '"diğer" seçince açıklama zorunlu', reportRV('diger'));
+await deny('öğrenci', '300 karakterden uzun açıklama kabul edilmez', reportRV('spam', 'x'.repeat(301)));
+await allow('öğrenci', 'başkasının yorumunu şikayet eder', reportRV('hakaret', 'küfür var'));
+await deny('öğrenci', 'aynı yorumu ikinci kez şikayet edemez', reportRV('spam'));
+await allow('öğrenci', 'şikayet ettiğini yorum akışında görür', `select reported_by_me from review_feed where id = '${RV}'`, (r) => r.rows[0]?.reported_by_me === true);
+await deny('öğrenci', 'şikayet tablosunu doğrudan okuyamaz', `select * from reports`);
+await deny('öğrenci', 'şikayet tablosuna doğrudan yazamaz', `insert into reports (reporter_id, kind, review_id, reason) values ('${U.ayse}', 'review', '${RV}', 'spam') returning id`);
+await deny('öğrenci', 'admin listesini göremez', `select * from admin_reports(true)`);
+await deny('öğrenci', 'şikayete karar veremez', `select admin_resolve_reports('review', '${RV}', 'gizle')`);
+await as('ali');
+await allow('öğrenci', 'yazar kimin şikayet ettiğini göremez (sadece kendi işareti)', `select reported_by_me from review_feed where id = '${RV}'`, (r) => r.rows[0]?.reported_by_me === false);
+await as('anon');
+await allow('misafir', 'yorum akışında şikayet işareti hep kapalı', `select reported_by_me from review_feed where id = '${RV}'`, (r) => r.rows[0]?.reported_by_me === false);
+await as(S.can);
+await allow('öğrenci', '2. şikayet', reportRV('spam'));
+await allow('öğrenci', '2 şikayette yorum hâlâ görünür', visibleRV, ONE);
+await as(S.ece);
+await allow('öğrenci', '3. şikayet', reportRV('diger', 'Mekanla ilgisi yok'));
+await as('anon');
+await deny('misafir', '3 farklı şikayette yorum otomatik gizlenir', visibleRV);
+await allow('misafir', 'gizlenen yorum ortalamaya katılmaz', `select review_count from venue_stats where venue_id = '${V2}'`, (r) => r.rows[0]?.review_count === statsBefore - 1);
+await as('ali');
+await allow('öğrenci', 'yazar kendi yorumunu "gizli" olarak görür', `select is_hidden from my_reviews where id = '${RV}'`, (r) => r.rows[0]?.is_hidden === true);
+await as('admin');
+await allow('admin', 'şikayetleri hedefe göre gruplu görür', `select * from admin_reports(true) where target_id = '${RV}'`, (r) => r.rows[0]?.open_count === 3 && r.rows[0]?.hidden_reason === 'sikayet' && r.rows[0]?.notes.length === 2);
+await deny('admin', 'tanımsız işlem kabul edilmez', `select admin_resolve_reports('review', '${RV}', 'sil')`);
+await allow('admin', '"sorun yok" der', `select admin_resolve_reports('review', '${RV}', 'sorun_yok')`);
+await allow('admin', 'açık şikayet kalmaz', `select * from admin_reports(true) where target_id = '${RV}'`, (r) => r.rows.length === 0);
+await as('anon');
+await allow('misafir', '"sorun yok" sonrası yorum geri görünür', visibleRV, ONE);
+await as(S.efe);
+await allow('öğrenci', 'admin onayından sonra yeni şikayet admine düşer', reportRV('spam'));
+await as('anon');
+await allow('misafir', 'onaylanan yorum tek şikayetle tekrar gizlenmez', visibleRV, ONE);
+await as('ali');
+await allow('öğrenci', 'yazar yorumunu değiştirir', `update reviews set comment = 'Değişmiş yorum' where id = '${RV}' returning id`, ONE);
+await deny('öğrenci', 'yazar gizleme / onay alanlarını değiştiremez', `update reviews set hidden_at = null, reports_cleared_at = now() where id = '${RV}' returning id`);
+await db.exec('reset role');
+await allow('şema', 'yorum değişince admin onayı düşer', `select reports_cleared_at from reviews where id = '${RV}'`, (r) => r.rows[0]?.reports_cleared_at === null);
+await as('admin');
+await allow('admin', 'yorumu şikayetten gizler', `select admin_resolve_reports('review', '${RV}', 'gizle')`);
+await as('anon');
+await deny('misafir', 'admin gizlediği yorumu göremez', visibleRV);
+await as('ayse');
+await deny('öğrenci', 'gizli yorumu şikayet edemez', reportRV('spam'));
+await as('admin');
+await allow('admin', 'Yorumlar sekmesinden geri açar', `select admin_set_review_hidden('${RV}', false)`);
+await allow('admin', 'geri açınca açık şikayet kalmaz', `select * from admin_reports(true) where target_id = '${RV}'`, (r) => r.rows.length === 0);
+await allow('admin', 'geçmiş şikayetler kapalılarda görünür', `select total_count from admin_reports(false) where target_id = '${RV}'`, (r) => r.rows[0]?.total_count === 4);
+
+// Mekan bildirimi
+await as('ayse');
+await deny('öğrenci', 'kapalı mekanı bildiremez', `select report_venue('00000000-0000-4000-8000-0000000009ff', 'kapandi', null)`);
+await deny('öğrenci', 'yorum nedeni mekan için geçmez', `select report_venue('${V1}', 'hakaret', null)`);
+await allow('öğrenci', 'mekan bilgisi yanlış diye bildirir', `select report_venue('${V1}', 'konum', 'Adres yanlış')`);
+await deny('öğrenci', 'aynı mekan için ikinci açık bildirim olmaz', `select report_venue('${V1}', 'bilgi', null)`);
+await as('mekan');
+await deny('mekan', 'kendi mekanının bildirimlerini göremez', `select * from admin_reports(true)`);
+await as('admin');
+await deny('admin', 'mekana yorum işlemi uygulanamaz', `select admin_resolve_reports('venue', '${V1}', 'gizle')`);
+await allow('admin', 'mekan bildirimini görür', `select * from admin_reports(true) where kind = 'venue' and target_id = '${V1}'`, (r) => r.rows[0]?.venue_name && r.rows[0]?.reasons.includes('konum'));
+await allow('admin', 'mekan bildirimi "ilgilenildi"', `select admin_resolve_reports('venue', '${V1}', 'ilgilenildi')`);
+await as('ayse');
+await allow('öğrenci', 'çözülen bildirimden sonra yeniden bildirebilir', `select report_venue('${V1}', 'bilgi', null)`);
+
+// Günlük sınır
+await db.exec(`reset role;
+  insert into reports (reporter_id, kind, venue_id, reason, status)
+  select '${S.can}', 'venue', '${V2}', 'bilgi', 'red' from generate_series(1, 9);`);
+await as(S.can);
+await deny('öğrenci', 'günde 10 bildirimden fazlası engellenir', `select report_venue('${V1}', 'bilgi', null)`);
+
+// Hesap silme: şikayet kalır, şikayet eden kimliksiz olur
+await db.exec(`reset role; delete from auth.users where id = '${S.ece}'`);
+await allow('hesap silme', 'silinen hesabın şikayeti kimliksiz kalır', `select reporter_id from reports where review_id = '${RV}' and reason = 'diger'`, (r) => r.rows.length === 1 && r.rows[0].reporter_id === null);
 
 // =====================================================================
 // ŞEMA: eski kampüs alanları kaldırıldı (Faz 3)
