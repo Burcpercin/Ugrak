@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
-import { useAuth } from '@/lib/auth';
+import { REVERIFY_WINDOW_DAYS, useAuth } from '@/lib/auth';
 import { colors, fonts } from '@/theme';
 import { Box, Button, H3, P, Row, Small } from './ui';
 
@@ -64,9 +64,26 @@ export function StudentOnly({ what, children }: { what: string; children: React.
 
 /** Misafir ya da doğrulaması dolmuş kullanıcı için sayfa üstünde ince bilgi şeridi. */
 export function AccessStrip() {
-  const { access } = useAuth();
+  const { access, daysLeft } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  if (access === 'student' && daysLeft <= REVERIFY_WINDOW_DAYS) {
+    return (
+      <Box bg={colors.orangeSoft} style={{ marginBottom: 16 }} padded={false}>
+        <Row style={{ padding: 12, gap: 12, justifyContent: 'space-between', flexWrap: 'wrap' }}>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink, letterSpacing: 1 }}>
+              DOĞRULAMAN {daysLeft} GÜN SONRA BİTİYOR
+            </Small>
+            <Small style={{ color: colors.ink, marginTop: 2 }}>
+              Puan vermeye ve kampanya kodu almaya devam etmek için okul adresine gelen kodla şimdi yenile.
+            </Small>
+          </View>
+          <Button small title="ŞİMDİ YENİLE" onPress={() => router.push('/dogrulama?mod=yenile')} />
+        </Row>
+      </Box>
+    );
+  }
   if (access === 'student' || access === 'pending') return null;
   if (access === 'owner') {
     return (

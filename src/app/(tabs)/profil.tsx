@@ -2,12 +2,13 @@ import React, { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { api, demoTools, errorMessage, isDemo } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { REVERIFY_WINDOW_DAYS, useAuth } from '@/lib/auth';
 import type { AvatarConfig, ReviewItem, VenueListItem } from '@/lib/types';
 import { universityById } from '@/lib/universities';
 import { column, useLayout } from '@/lib/useLayout';
 import { useVenues } from '@/lib/useVenues';
 import { Avatar } from '@/components/Avatar';
+import { DemoInbox } from '@/components/DemoInbox';
 import { StudentPage } from '@/components/StudentPage';
 import { Badge, Banner, Box, Button, Divider, H2, H3, P, Row, ScoreTile, Small } from '@/components/ui';
 import { colors } from '@/theme';
@@ -71,10 +72,17 @@ export default function Profil() {
         </View>
         <Divider />
         {access === 'student' ? (
-          <Small style={{ color: colors.ink }}>
-            Öğrenci doğrulaman {until} tarihine kadar geçerli ({daysLeft} gün). Süre dolunca okul adresine gelen kodla
-            yenilersin.
-          </Small>
+          <View style={{ gap: 8 }}>
+            <Small style={{ color: colors.ink }}>
+              Öğrenci doğrulaman {until} tarihine kadar geçerli ({daysLeft} gün).{' '}
+              {daysLeft <= REVERIFY_WINDOW_DAYS
+                ? 'Bitmesine az kaldı; okul adresine gelen kodla şimdi yenileyebilirsin.'
+                : `Bitmesine ${REVERIFY_WINDOW_DAYS} gün kala okul adresine hatırlatma maili gelir.`}
+            </Small>
+            {daysLeft <= REVERIFY_WINDOW_DAYS ? (
+              <Button small title="DOĞRULAMAYI YENİLE" onPress={() => router.push('/dogrulama?mod=yenile')} />
+            ) : null}
+          </View>
         ) : (
           <View style={{ gap: 8 }}>
             <Small style={{ color: colors.ink }}>
@@ -122,11 +130,26 @@ export default function Profil() {
       {isDemo ? (
         <Banner kind="demo" title="SUNUM ARAÇLARI (sadece demo)">
           <Small style={{ color: colors.ink, marginBottom: 8 }}>
-            Yıllık doğrulamayı göstermek için doğrulama tarihini 1 yıl öncesine çeker; uygulama seni yeniden doğrulama
-            ekranına yönlendirir.
+            “10 gün kalsın”: her sabah çalışan hatırlatma zamanlayıcısını taklit eder; uyarı bandı çıkar ve hatırlatma
+            maili aşağıdaki demo gelen kutusuna düşer. “1 yıl geriye al”: doğrulamayı bitirir, uygulama seni yeniden
+            doğrulama ekranına yönlendirir.
           </Small>
           {msg ? <Small style={{ color: colors.red, marginBottom: 6 }}>{msg}</Small> : null}
           <View style={{ gap: 10 }}>
+            <Button
+              small
+              variant="secondary"
+              title="Bitmesine 10 gün kalsın (hatırlatma)"
+              onPress={async () => {
+                try {
+                  setMsg(null);
+                  await demoTools.nearExpiry();
+                  await refreshProfile();
+                } catch (e) {
+                  setMsg(errorMessage(e));
+                }
+              }}
+            />
             <Button
               small
               variant="accent"
@@ -151,6 +174,11 @@ export default function Profil() {
               }}
             />
           </View>
+          {access === 'student' && daysLeft <= REVERIFY_WINDOW_DAYS ? (
+            <View style={{ marginTop: 12 }}>
+              <DemoInbox email={profile.email} kind="reminder" />
+            </View>
+          ) : null}
         </Banner>
       ) : null}
     </View>

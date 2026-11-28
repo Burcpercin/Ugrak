@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { api, errorMessage } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { REVERIFY_WINDOW_DAYS, useAuth } from '@/lib/auth';
 import { Logo } from '@/components/Brand';
 import { DemoInbox } from '@/components/DemoInbox';
-import { Banner, Box, Button, Field, H2, P, Row, Small } from '@/components/ui';
+import { Banner, Box, Button, Field, H2, Loading, P, Row, Small } from '@/components/ui';
 import { AuthLayout } from '@/components/AuthLayout';
 import { colors } from '@/theme';
 
@@ -94,15 +94,18 @@ function KayitDogrulama({ email }: { email: string }) {
 
 function YillikDogrulama() {
   const router = useRouter();
-  const { session, profile, verified, refreshProfile } = useAuth();
+  const { ready, session, profile, verified, daysLeft, refreshProfile } = useAuth();
+  // Son 14 günde süresi bitmeden yenilenebilir; daha erken gerek yok.
+  const early = verified && daysLeft <= REVERIFY_WINDOW_DAYS;
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
-    if (!session) router.replace('/giris');
-  }, [session]);
+    // Oturum yüklenmeden karar verme: maildeki linkle doğrudan açılınca giriş ekranına atmasın
+    if (ready && !session) router.replace('/giris');
+  }, [ready, session]);
 
   const email = profile?.email ?? session?.email ?? '';
 
@@ -134,7 +137,15 @@ function YillikDogrulama() {
     }
   }
 
-  if (verified) {
+  if (!ready || (session && !profile)) {
+    return (
+      <AuthLayout>
+        <Loading />
+      </AuthLayout>
+    );
+  }
+
+  if (verified && !early) {
     return (
       <AuthLayout>
         <Box>
@@ -160,6 +171,11 @@ function YillikDogrulama() {
         {profile?.verified_at ? (
           <Small style={{ marginTop: 6, color: colors.ink }}>
             Son doğrulama: {new Date(profile.verified_at).toLocaleDateString('tr-TR')}
+          </Small>
+        ) : null}
+        {early ? (
+          <Small style={{ marginTop: 6, color: colors.ink, fontWeight: '700' }}>
+            Doğrulaman {daysLeft} gün sonra bitiyor. Şimdi yenilersen yeni 1 yıllık süre bugünden başlar.
           </Small>
         ) : null}
       </Box>
@@ -203,7 +219,12 @@ function YillikDogrulama() {
       ) : null}
 
       <View style={{ marginTop: 16, alignItems: 'center' }}>
-        <Button small variant="secondary" title="Çıkış yap" onPress={() => api.signOut()} />
+        {early ? (
+          // Süresi henüz bitmedi: uygulamayı kullanmaya devam edebilir
+          <Button small variant="secondary" title="Şimdi değil, uygulamaya dön" onPress={() => router.replace('/')} />
+        ) : (
+          <Button small variant="secondary" title="Çıkış yap" onPress={() => api.signOut()} />
+        )}
       </View>
     </AuthLayout>
   );

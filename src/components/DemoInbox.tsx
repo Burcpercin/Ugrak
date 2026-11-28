@@ -17,7 +17,7 @@ export function DemoInbox({
   onUseCode,
 }: {
   email: string;
-  kind: 'signup' | 'otp' | 'reset';
+  kind: 'signup' | 'otp' | 'reset' | 'reminder';
   onOpened?: () => void;
   onUseCode?: (code: string) => void;
 }) {
@@ -52,7 +52,16 @@ export function DemoInbox({
           <View key={m.id} style={{ borderWidth: 2, borderColor: colors.ink, backgroundColor: '#fff', padding: 10 }}>
             <Small>Kimden: no-reply@ugrak.app → {m.to}</Small>
             <H3 style={{ fontSize: 18, marginVertical: 4 }}>{m.subject}</H3>
-            {m.kind === 'reset' ? (
+            {m.kind === 'reminder' ? (
+              <>
+                <P style={{ fontSize: 14, marginBottom: 8 }}>
+                  Uğrak’taki öğrenci doğrulaman{' '}
+                  {m.expires_at ? new Date(m.expires_at).toLocaleDateString('tr-TR') : 'yakında'} tarihinde bitiyor. Bitince
+                  puan veremez ve kampanya kodu alamazsın. Yenilemek bir dakika sürer.
+                </P>
+                <Button small variant="accent" title="Doğrulamayı yenile" onPress={() => router.push('/dogrulama?mod=yenile')} />
+              </>
+            ) : m.kind === 'reset' ? (
               <>
                 <P style={{ fontSize: 14, marginBottom: 8 }}>
                   Uğrak hesabın için şifre belirleme isteği geldi. Şifreni belirlemek için aşağıdaki linke dokun. Bu isteği

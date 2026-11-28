@@ -6,6 +6,8 @@ import { isNative } from './useLayout';
 import type { AvatarConfig, Profile, SessionInfo } from './types';
 
 const YEAR_MS = 365 * 24 * 3600 * 1000;
+/** Doğrulamanın bitmesine bu kadar gün kala uyarı çıkar, erken yenileme açılır ve hatırlatma maili gider. */
+export const REVERIFY_WINDOW_DAYS = 14;
 
 /** Bir işlem belirtilen sürede bitmezse hata ver (açılışın sonsuza kadar beklememesi için). */
 function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {

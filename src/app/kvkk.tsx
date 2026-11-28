@@ -32,7 +32,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     title: '3. İşleme amaçları',
     body: [
       'Hesabın oluşturulması ve kişinin aktif öğrenci olduğunun okul e-postası ile doğrulanması,',
-      'yılda bir yeniden doğrulama yapılması,',
+      'yılda bir yeniden doğrulama yapılması ve süre bitmeden 14 gün önce okul adresine bir kez hatırlatma gönderilmesi,',
       'öğrenci puan ve yorumlarının yayınlanması,',
       'öğrencilere özel kampanyaların tek kullanımlık kodlarla sunulması ve kötüye kullanımın önlenmesi,',
       'bilgi güvenliğinin sağlanması.',

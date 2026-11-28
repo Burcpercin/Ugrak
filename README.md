@@ -80,7 +80,7 @@ Admin bir başvuruyu onaylayınca sahibine giden "şifreni belirle" maili demo g
    Tablolar, RLS kuralları, edu kontrol tetikleyicisi, fonksiyonlar ve örnek veri kurulur.
    Ardından `supabase/` içindeki tarihli güncelleme dosyalarını **tarih sırasıyla** aynı şekilde çalıştır
    (`2026-11-03-arel-alan-adi.sql`, `2026-11-04-faz1-guvenlik-misafir-kampus.sql`,
-   `2026-11-05-faz2-paneller.sql`, `2026-11-26-faz3-sertlestirme.sql`, `2026-11-26-faz3b-karakter.sql`, `2026-11-26-faz3c-sikayet.sql`). Güncellemeler iki kez çalıştırılsa da sorun çıkarmaz; ama sırayı bozma
+   `2026-11-05-faz2-paneller.sql`, `2026-11-26-faz3-sertlestirme.sql`, `2026-11-26-faz3b-karakter.sql`, `2026-11-26-faz3c-sikayet.sql`, `2026-11-28-faz3d-hatirlatma.sql`). Güncellemeler iki kez çalıştırılsa da sorun çıkarmaz; ama sırayı bozma
    (eski bir dosyayı yenisinden sonra tek başına çalıştırırsan sonrakini yeniden çalıştır).
 3. **Authentication → Sign In / Providers → Email**: *Confirm email* açık olmalı.
 4. **Authentication → URL Configuration**: *Site URL* olarak uygulamanın adresini yaz (yerelde `http://localhost:8081`).
@@ -108,6 +108,32 @@ Supabase'in sunucusunda çalışan iki küçük fonksiyon yapar. Tam yetkili ana
 4. Ek ayar gerekmez: `SUPABASE_URL` ve anahtarları Supabase fonksiyona kendisi verir.
 
 Kurulmazsa uygulama "Sunucu fonksiyonu kurulmamış" der; diğer her şey çalışır.
+
+### Doğrulama hatırlatma maili (her sabah 10:00)
+
+Öğrenci doğrulaması 1 yıl geçerli. Bitmesine 14 gün kala öğrencinin okul adresine bir kez hatırlatma gider
+(mekan ve admin hesaplarına gitmez). Uygulama da son 14 günde Keşfet / Kampanyalar / Profil'de uyarı gösterir ve
+erken yenilemeye izin verir; mail kurulmasa bile bu uyarı çalışır. Mail, Supabase'in SMTP ayarındaki Gmail
+hesabından gider (Edge Function'lar 587'yi kullanamadığı için 465 portuyla).
+
+1. SQL Editor'de `supabase/2026-11-28-faz3d-hatirlatma.sql` dosyasını çalıştır (yukarıdaki sırayla).
+2. Edge Functions → **Deploy a new function** → Via Editor → adı **`dogrulama-hatirlatma`** →
+   `supabase/functions/dogrulama-hatirlatma/index.ts` → Deploy. Fonksiyonun **Details** sekmesinde
+   **Verify JWT** ayarını **kapat** (fonksiyonu zamanlayıcı çağırır, kendi gizli anahtarıyla korunur).
+3. SQL Editor'de `supabase/2026-11-28-faz3d-zamanlayici.sql` dosyasını çalıştır. En alttaki sonuç satırında
+   `hatirlatma_secret` değeri görünür (kimseyle paylaşma, GitHub'a koyma).
+4. Edge Functions → **Secrets** kısmına ekle:
+   - `SMTP_USER` → Gmail adresi (Supabase SMTP ayarındaki kullanıcı adı)
+   - `SMTP_PASS` → Gmail uygulama şifresi (Supabase SMTP ayarındaki şifre)
+   - `HATIRLATMA_SECRET` → 3. adımdaki değer
+   - `APP_URL` (isteğe bağlı) → uygulamanın web adresi, ör. `https://ugrak.example.com`; varsa mailde buton çıkar
+5. Deneme: kendi test hesabının doğrulamasını SQL'den 10 gün kalaya çek ve zamanlayıcıyı beklemeden çağır:
+   `update profiles set verified_at = now() - interval '1 year' + interval '10 days', verify_reminder_sent_at = null where email = '...';`
+   sonra `select cron.schedule(...)` bloğundaki `select net.http_post(...)` kısmını tek başına çalıştır.
+   Sonucu `select status_code, content from net._http_response order by created desc limit 1;` gösterir
+   (`{"claimed":1,"sent":1,"failed":0}`). İş bitince test hesabını `update profiles set verified_at = now() ...` ile düzelt.
+
+Mail şablonu fonksiyonun içinde; önizlemesi `supabase/email-templates/7-dogrulama-hatirlatma.html`.
 
 ### Mekan sahibi akışı
 

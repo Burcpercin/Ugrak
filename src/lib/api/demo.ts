@@ -66,6 +66,8 @@ type DemoUser = {
   verified_at: string | null;
   email_confirmed: boolean;
   kvkk_accepted_at: string | null;
+  /** Doğrulama hatırlatma maili gönderildiği an (Supabase: profiles.verify_reminder_sent_at) */
+  verify_reminder_sent_at?: string | null;
 };
 
 type DemoReview = Scores & {
@@ -99,9 +101,11 @@ type DemoCampaign = Campaign & { created_at: string };
 export type DemoMail = {
   id: string;
   to: string;
-  kind: 'signup' | 'otp' | 'reset';
+  kind: 'signup' | 'otp' | 'reset' | 'reminder';
   subject: string;
   code?: string;
+  /** Hatırlatma mailinde doğrulamanın bittiği an */
+  expires_at?: string;
   created_at: string;
   opened?: boolean;
 };
@@ -404,6 +408,21 @@ const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 function sendMail(s: Store, mail: Omit<DemoMail, 'id' | 'created_at'>) {
   s.outbox.unshift({ ...mail, id: uid(), created_at: iso() });
   s.outbox = s.outbox.slice(0, 30);
+}
+
+// Supabase'deki claim_verification_reminders + dogrulama-hatirlatma fonksiyonunun aynısı:
+// süresi 14 gün içinde bitecek öğrencilere (mekan ve admin hariç) dönem başına bir hatırlatma.
+function runReminderJob(s: Store) {
+  const now = Date.now();
+  for (const u of s.users) {
+    if (u.role !== 'student' || !u.verified_at) continue;
+    const ends = new Date(u.verified_at).getTime() + YEAR;
+    const due = ends > now && ends <= now + 14 * DAY;
+    const already = u.verify_reminder_sent_at && u.verify_reminder_sent_at >= u.verified_at;
+    if (!due || already) continue;
+    u.verify_reminder_sent_at = iso();
+    sendMail(s, { to: u.email, kind: 'reminder', subject: 'Uğrak öğrenci doğrulaman yakında bitiyor', expires_at: iso(ends) });
+  }
 }
 
 function randomCode(len: number, alphabet = '0123456789') {
@@ -1192,6 +1211,20 @@ export const demoTools = {
     await save(s);
     emitMail();
     emit(s, 'PASSWORD_RECOVERY');
+  },
+
+  /**
+   * Sunumda hatırlatmayı göstermek için: doğrulamanın bitmesine 10 gün kalmış gibi yapar ve
+   * her sabah çalışan zamanlayıcıyı (dogrulama-hatirlatma) bir kez çalıştırır.
+   */
+  async nearExpiry() {
+    const { s, u } = await currentUser();
+    if (u.role !== 'student') throw new AppError('FORBIDDEN', 'Hatırlatma sadece öğrenci hesaplarına gider.');
+    u.verified_at = iso(Date.now() - YEAR + 10 * DAY);
+    u.verify_reminder_sent_at = null;
+    runReminderJob(s);
+    await save(s);
+    emitMail();
   },
 
   /** Sunumda yıllık yeniden doğrulamayı göstermek için doğrulamayı 1 yıl geriye atar. */

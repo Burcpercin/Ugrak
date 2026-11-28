@@ -23,6 +23,7 @@ const SQL_FILES = [
   '2026-11-26-faz3-sertlestirme.sql',
   '2026-11-26-faz3b-karakter.sql',
   '2026-11-26-faz3c-sikayet.sql',
+  '2026-11-28-faz3d-hatirlatma.sql',
 ];
 
 const db = new PGlite({ extensions: { pgcrypto } });
@@ -499,6 +500,64 @@ await deny('öğrenci', 'günde 10 bildirimden fazlası engellenir', `select rep
 // Hesap silme: şikayet kalır, şikayet eden kimliksiz olur
 await db.exec(`reset role; delete from auth.users where id = '${S.ece}'`);
 await allow('hesap silme', 'silinen hesabın şikayeti kimliksiz kalır', `select reporter_id from reports where review_id = '${RV}' and reason = 'diger'`, (r) => r.rows.length === 1 && r.rows[0].reporter_id === null);
+
+// =====================================================================
+// DOĞRULAMA HATIRLATMASI (Faz 3d)
+// =====================================================================
+const H = {
+  vakti: '99999999-9999-4999-8999-999999999991',   // 10 gün kaldı → mail
+  erken: '99999999-9999-4999-8999-999999999992',   // 65 gün kaldı → henüz değil
+  bitmis: '99999999-9999-4999-8999-999999999993',  // süresi bitmiş → hayır
+  gonderildi: '99999999-9999-4999-8999-999999999994', // bu dönem zaten gitti → hayır
+  gecenDonem: '99999999-9999-4999-8999-999999999995', // geçen dönem gitti, yeniden doğruladı → mail
+  mekan: '99999999-9999-4999-8999-999999999996',   // mekan hesabı → hayır
+  admin: '99999999-9999-4999-8999-999999999997',   // admin → hayır
+};
+await db.exec(`reset role;
+  insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+  select v.id::uuid, v.email, '{"display_name":"Hatırlatma","kvkk_accepted":"true"}', now()
+  from (values
+    ('${H.vakti}', 'vakti@itu.edu.tr'), ('${H.erken}', 'erken@itu.edu.tr'), ('${H.bitmis}', 'bitmis@itu.edu.tr'),
+    ('${H.gonderildi}', 'gonderildi@itu.edu.tr'), ('${H.gecenDonem}', 'gecen@itu.edu.tr'),
+    ('${H.mekan}', 'mekan2@itu.edu.tr'), ('${H.admin}', 'admin2@itu.edu.tr')
+  ) v(id, email);
+  update profiles set verified_at = now() - interval '1 year' + interval '10 days' where id in ('${H.vakti}', '${H.gonderildi}', '${H.gecenDonem}', '${H.mekan}', '${H.admin}');
+  update profiles set verified_at = now() - interval '300 days' where id = '${H.erken}';
+  update profiles set verified_at = now() - interval '400 days' where id = '${H.bitmis}';
+  update profiles set verify_reminder_sent_at = now() - interval '1 day' where id = '${H.gonderildi}';
+  update profiles set verify_reminder_sent_at = now() - interval '1 year' - interval '5 days' where id = '${H.gecenDonem}';
+  update profiles set role = 'venue_owner' where id = '${H.mekan}';
+  update profiles set role = 'admin' where id = '${H.admin}';
+  update profiles set verify_reminder_sent_at = now() where verify_reminder_sent_at is null and id not in (${Object.values(H).map((x) => `'${x}'`).join(',')});`);
+const claimed = (r) => r.rows.map((x) => x.id).sort().join(',');
+
+await as('anon');
+await deny('misafir', 'hatırlatma listesini alamaz (başkalarının e-postası)', `select * from claim_verification_reminders(50)`);
+await deny('misafir', 'hatırlatma işaretini değiştiremez', `select release_verification_reminder('${H.vakti}')`);
+await as('ali');
+await deny('öğrenci', 'hatırlatma listesini alamaz', `select * from claim_verification_reminders(50)`);
+await deny('öğrenci', 'hatırlatma işaretini değiştiremez', `select release_verification_reminder('${U.ali}')`);
+await deny('öğrenci', 'kendi hatırlatma tarihini elle yazamaz', `update profiles set verify_reminder_sent_at = null where id = '${U.ali}' returning id`);
+await as('mekan');
+await deny('mekan', 'hatırlatma listesini alamaz', `select * from claim_verification_reminders(50)`);
+await as('admin');
+await deny('admin', 'hatırlatma listesini uygulamadan alamaz (sadece sunucu)', `select * from claim_verification_reminders(50)`);
+await as('service');
+await allow('sunucu', 'sınır 1 iken tek kişi alır', `select * from claim_verification_reminders(0)`, (r) => r.rows.length === 1);
+await db.exec(`reset role; update profiles set verify_reminder_sent_at = null where id in ('${H.vakti}'); update profiles set verify_reminder_sent_at = now() - interval '1 year' - interval '5 days' where id = '${H.gecenDonem}';`);
+await as('service');
+await allow('sunucu', 'sadece süresi 14 gün içinde bitecek öğrencileri alır', `select * from claim_verification_reminders(50)`,
+  (r) => claimed(r) === [H.vakti, H.gecenDonem].sort().join(',') && r.rows.every((x) => x.email && x.expires_at));
+await allow('sunucu', 'aynı öğrenciyi ikinci kez almaz', `select * from claim_verification_reminders(50)`, (r) => r.rows.length === 0);
+await allow('sunucu', 'mail gidemezse işareti geri alır', `select release_verification_reminder('${H.vakti}')`);
+await allow('sunucu', 'geri alınan ertesi çalıştırmada yine alınır', `select * from claim_verification_reminders(50)`, (r) => claimed(r) === H.vakti);
+await db.exec(`reset role; update profiles set verified_at = now() where id = '${H.vakti}'`);
+await allow('şema', 'yeniden doğrulayan öğrenci 1 yıl boyunca hatırlatma almaz', `select * from claim_verification_reminders(50)`, (r) => r.rows.length === 0);
+// Bir yıl sonrasını taklit et: son mail, son doğrulamadan önce gitmiş olur
+await db.exec(`reset role; update profiles set verified_at = now() - interval '1 year' + interval '3 days', verify_reminder_sent_at = now() - interval '1 year' - interval '10 days' where id = '${H.vakti}'`);
+await as('service');
+await allow('sunucu', 'yeni dönemin sonunda tekrar hatırlatılır', `select * from claim_verification_reminders(50)`, (r) => claimed(r) === H.vakti);
+await db.exec('reset role');
 
 // =====================================================================
 // ŞEMA: eski kampüs alanları kaldırıldı (Faz 3)
