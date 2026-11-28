@@ -74,6 +74,15 @@ export default function Kesfet() {
     setQ('');
   };
 
+  // Küçük harita: geniş ekranda sonuçların başında, dar ekranda filtrelerin üstünde
+  const map =
+    venues && list.length > 0 ? (
+      // Haritanın kendi alt boşluğu var; dar ekranda sütun aralığıyla üst üste binmesin
+      <View style={{ width: '100%', marginBottom: isWide ? 0 : -16 }}>
+        <VenueMap items={list} origin={origin} height={isWide ? 240 : 180} onOpenVenue={(id) => router.push(`/mekan/${id}`)} />
+      </View>
+    ) : null;
+
   // ----- Filtre paneli (geniş ekranda solda, dar ekranda üstte) -----
   const filters = (
     <View style={{ gap: 18 }}>
@@ -161,6 +170,9 @@ export default function Kesfet() {
       ) : null}
 
       <View style={{ flexDirection: isWide ? 'row' : 'column', gap: isWide ? 28 : 18, alignItems: 'flex-start' }}>
+        {/* Dar ekranda harita filtrelerin üstünde */}
+        {!isWide ? map : null}
+
         {/* Sol: filtreler */}
         <View style={{ width: isWide ? 280 : '100%' }}>
           <Box bg={colors.paper}>{filters}</Box>
@@ -171,9 +183,7 @@ export default function Kesfet() {
           {error ? <Banner kind="error" text={error} /> : null}
           {!venues ? <Loading /> : null}
 
-          {venues && list.length > 0 ? (
-            <VenueMap items={list} origin={origin} height={isWide ? 240 : 180} onOpenVenue={(id) => router.push(`/mekan/${id}`)} />
-          ) : null}
+          {isWide ? map : null}
 
           {featured ? (
             <Box bg={colors.orange} style={{ marginBottom: 20 }} onPress={() => router.push(`/mekan/${featured.v.id}`)}>

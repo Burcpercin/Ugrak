@@ -114,15 +114,18 @@ export function AccessStrip() {
               : 'Her şeyi görebilirsin. Kampanya kodu almak ve puan vermek için öğrenci hesabı aç.'}
           </Small>
         </View>
-        <Button
-          small
-          variant={expired ? 'primary' : 'accent'}
-          title={expired ? 'YENİLE' : 'KAYIT OL'}
-          onPress={() => router.push(expired ? '/dogrulama?mod=yenile' : '/kayit')}
-        />
-        {!expired ? (
-          <Button small variant="secondary" title="Giriş" onPress={() => router.push(loginHref(pathname))} />
-        ) : null}
+        {/* Butonlar tek grup: dar ekranda birlikte alta iner, yan yana ve aynı hizada kalır */}
+        <Row style={{ gap: 10, alignItems: 'center' }}>
+          <Button
+            small
+            variant={expired ? 'primary' : 'accent'}
+            title={expired ? 'YENİLE' : 'KAYIT OL'}
+            onPress={() => router.push(expired ? '/dogrulama?mod=yenile' : '/kayit')}
+          />
+          {!expired ? (
+            <Button small variant="secondary" title="GİRİŞ" onPress={() => router.push(loginHref(pathname))} />
+          ) : null}
+        </Row>
       </Row>
     </Box>
   );
