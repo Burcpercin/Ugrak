@@ -30,7 +30,7 @@ export type MapPoint = {
   campaign: boolean;
 };
 
-export type MapOrigin = { lat: number; lng: number; label: string; source: 'gps' | 'campus' | 'default' };
+export type MapOrigin = { lat: number; lng: number; label: string; source: 'gps' | 'campus' | 'default'; accuracy?: number | null };
 
 export type MapInbound = {
   type: 'data';
@@ -151,6 +151,10 @@ export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native') {
       });
       if (d.origin && typeof d.origin.lat === 'number') {
         var me = d.origin.source === 'gps';
+        // GPS hata payı: konumun bu daire içinde bir yerde
+        if (me && typeof d.origin.accuracy === 'number' && d.origin.accuracy > 25) {
+          L.circle([d.origin.lat, d.origin.lng], { radius: Math.min(d.origin.accuracy, 5000), color: '#2F6FDE', weight: 1, fillOpacity: 0.08, interactive: false }).addTo(layer);
+        }
         L.marker([d.origin.lat, d.origin.lng], {
           icon: me ? pinIcon('me', '', 22, 22) : pinIcon('campus', '&#9873;', 26, 26),
           title: String(d.origin.label || ''), interactive: false, zIndexOffset: -100

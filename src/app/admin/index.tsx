@@ -100,7 +100,7 @@ type VenueDraft = {
 
 function draftToInput(d: VenueDraft): { input: VenueInput | null; coordError: string | null } {
   const p = parseLatLng(d.coords);
-  if (!p) return { input: null, coordError: 'Konumu "41.0627, 28.5937" biçiminde yapıştır.' };
+  if (!p) return { input: null, coordError: 'Konumu "41.0547, 28.5003" biçiminde yapıştır.' };
   if (!inIstanbul(p.lat, p.lng)) return { input: null, coordError: 'Bu konum İstanbul sınırları dışında.' };
   return {
     coordError: null,
@@ -139,7 +139,7 @@ function VenueFields({ d, set, touched }: { d: VenueDraft; set: (p: Partial<Venu
       <Field label="Açıklama (isteğe bağlı)" value={d.description} onChangeText={(v) => set({ description: v })} maxLength={300} multiline />
       <Field
         label="Konum"
-        placeholder="41.0627, 28.5937"
+        placeholder="41.0547, 28.5003"
         value={d.coords}
         onChangeText={(v) => set({ coords: v })}
         autoCapitalize="none"
@@ -868,7 +868,7 @@ function Kampusler() {
             </Row>
             <Field label="Kampüs adı" value={edit.name ?? ''} onChangeText={(v) => setEdit({ ...edit, name: v })} maxLength={60} />
             <Field label="Semt (isteğe bağlı)" value={edit.district ?? ''} onChangeText={(v) => setEdit({ ...edit, district: v })} maxLength={40} />
-            <Field label="Konum" placeholder="41.0627, 28.5937" value={edit.coords} onChangeText={(v) => setEdit({ ...edit, coords: v })} autoCapitalize="none" />
+            <Field label="Konum" placeholder="41.0547, 28.5003" value={edit.coords} onChangeText={(v) => setEdit({ ...edit, coords: v })} autoCapitalize="none" />
             <Label>Durum</Label>
             <Row style={{ flexWrap: 'wrap' }}>
               <Pill label="Açık" active={edit.is_active !== false} onPress={() => setEdit({ ...edit, is_active: true })} />

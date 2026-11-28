@@ -4,8 +4,8 @@ import type { AvatarConfig, Campaign, Venue } from './types';
 // Mekan adları temsilidir.
 
 export const SEED_VENUES: Venue[] = [
-  { id: '00000000-0000-4000-8000-000000000101', name: 'Tepe Çay Ocağı', category: 'kafe', description: 'Bol prizli, sessiz köşeli çay ocağı. Sınav haftası favorisi.', district: 'Büyükçekmece', address: 'Tepekent Mah.', lat: 41.0641, lng: 28.5952, price_level: 1, university_id: 1 },
-  { id: '00000000-0000-4000-8000-000000000102', name: 'Kampüs Dürüm', category: 'fastfood', description: 'Ders arası hızlı dürüm, öğrenci menüsü var.', district: 'Büyükçekmece', address: 'Tepekent Mah.', lat: 41.0612, lng: 28.5911, price_level: 1, university_id: 1 },
+  { id: '00000000-0000-4000-8000-000000000101', name: 'Tepe Çay Ocağı', category: 'kafe', description: 'Bol prizli, sessiz köşeli çay ocağı. Sınav haftası favorisi.', district: 'Büyükçekmece', address: 'Tepekent Mah.', lat: 41.0561, lng: 28.5016, price_level: 1, university_id: 1 },
+  { id: '00000000-0000-4000-8000-000000000102', name: 'Kampüs Dürüm', category: 'fastfood', description: 'Ders arası hızlı dürüm, öğrenci menüsü var.', district: 'Büyükçekmece', address: 'Tepekent Mah.', lat: 41.0533, lng: 28.4975, price_level: 1, university_id: 1 },
   { id: '00000000-0000-4000-8000-000000000103', name: 'Göl Kenarı Kahve', category: 'kafe', description: 'Göl manzaralı, hafta sonu kalabalık.', district: 'Büyükçekmece', address: 'Sahil Yolu', lat: 41.0218, lng: 28.5807, price_level: 2, university_id: 1 },
   { id: '00000000-0000-4000-8000-000000000104', name: 'Ev Yemekleri Lokantası', category: 'restoran', description: 'Günlük değişen tencere yemekleri, porsiyonlar büyük.', district: 'Büyükçekmece', address: 'Mimarsinan Mah.', lat: 41.0533, lng: 28.6012, price_level: 1, university_id: 1 },
   { id: '00000000-0000-4000-8000-000000000201', name: 'Ayazağa Kitap Kafe', category: 'kutuphane-kafe', description: 'Kitap okuma köşeleri, hızlı wifi, uzun masa.', district: 'Sarıyer', address: 'Ayazağa Mah.', lat: 41.1072, lng: 29.0221, price_level: 2, university_id: 2 },

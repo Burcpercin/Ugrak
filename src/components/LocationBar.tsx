@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { campusLabel, useLocation } from '@/lib/location';
+import { ROUGH_ACCURACY_M, campusLabel, useLocation } from '@/lib/location';
+import { formatDistance } from '@/lib/universities';
 import { universityById } from '@/lib/universities';
 import { colors, fonts } from '@/theme';
 import { Banner, Box, Button, H2, H3, P, Row, Small } from './ui';
@@ -35,29 +36,42 @@ export function LocationBar() {
       <Small style={{ marginTop: 10 }}>🔒 {PRIVACY}</Small>
     </Box>
   ) : (
-    <Row
-      style={{
-        marginBottom: 16,
-        gap: 10,
-        justifyContent: 'space-between',
-        borderWidth: 3,
-        borderColor: colors.ink,
-        backgroundColor: colors.paper,
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-      }}
-    >
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.muted, letterSpacing: 1 }}>MESAFELER</Small>
-        <Text numberOfLines={1} style={{ fontFamily: fonts.pixel, fontSize: 18, color: colors.ink }}>
-          📍 {origin.label}
-          {origin.source === 'default' ? ' (okulun)' : ''}
-        </Text>
-      </View>
-      <Pressable onPress={() => setPicker(true)} accessibilityRole="button" hitSlop={8}>
-        <Small style={{ color: colors.blue, fontWeight: '700' }}>Değiştir</Small>
-      </Pressable>
-    </Row>
+    <View style={{ marginBottom: 16 }}>
+      <Row
+        style={{
+          gap: 10,
+          justifyContent: 'space-between',
+          borderWidth: 3,
+          borderColor: colors.ink,
+          backgroundColor: colors.paper,
+          paddingHorizontal: 12,
+          paddingVertical: 8,
+        }}
+      >
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.muted, letterSpacing: 1 }}>MESAFELER</Small>
+          <Text numberOfLines={1} style={{ fontFamily: fonts.pixel, fontSize: 18, color: colors.ink }}>
+            📍 {origin.label}
+            {origin.source === 'default' ? ' (okulun)' : ''}
+            {origin.source === 'gps' && origin.accuracy ? ` (±${formatDistance(origin.accuracy)})` : ''}
+          </Text>
+        </View>
+        {origin.source === 'gps' ? (
+          <Pressable onPress={() => void locateMe()} accessibilityRole="button" hitSlop={8} disabled={status === 'locating'}>
+            <Small style={{ color: colors.blue, fontWeight: '700' }}>{status === 'locating' ? 'Ölçülüyor…' : 'Yenile'}</Small>
+          </Pressable>
+        ) : null}
+        <Pressable onPress={() => setPicker(true)} accessibilityRole="button" hitSlop={8}>
+          <Small style={{ color: colors.blue, fontWeight: '700' }}>Değiştir</Small>
+        </Pressable>
+      </Row>
+      {origin.source === 'gps' && origin.accuracy && origin.accuracy > ROUGH_ACCURACY_M ? (
+        <Banner
+          kind="warn"
+          text={`Konumun yaklaşık (±${formatDistance(origin.accuracy)}). Bilgisayarda konum Wi-Fi/IP'den tahmin edilir; telefonda GPS ile çok daha doğru olur. İstersen "Değiştir"den kampüsünü seç.`}
+        />
+      ) : null}
+    </View>
   );
 
   return (

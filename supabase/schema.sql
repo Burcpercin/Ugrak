@@ -568,8 +568,8 @@ on conflict (id) do nothing;
 select setval('public.universities_id_seq', (select max(id) from public.universities));
 
 insert into public.venues (id, name, category, description, district, address, lat, lng, price_level, university_id) values
-  ('00000000-0000-4000-8000-000000000101', 'Tepe Çay Ocağı',       'kafe',           'Bol prizli, sessiz köşeli çay ocağı. Sınav haftası favorisi.',      'Büyükçekmece', 'Tepekent Mah.',            41.0641, 28.5952, 1, 1),
-  ('00000000-0000-4000-8000-000000000102', 'Kampüs Dürüm',         'fastfood',       'Ders arası hızlı dürüm, öğrenci menüsü var.',                      'Büyükçekmece', 'Tepekent Mah.',            41.0612, 28.5911, 1, 1),
+  ('00000000-0000-4000-8000-000000000101', 'Tepe Çay Ocağı',       'kafe',           'Bol prizli, sessiz köşeli çay ocağı. Sınav haftası favorisi.',      'Büyükçekmece', 'Tepekent Mah.',            41.0561, 28.5016, 1, 1),
+  ('00000000-0000-4000-8000-000000000102', 'Kampüs Dürüm',         'fastfood',       'Ders arası hızlı dürüm, öğrenci menüsü var.',                      'Büyükçekmece', 'Tepekent Mah.',            41.0533, 28.4975, 1, 1),
   ('00000000-0000-4000-8000-000000000103', 'Göl Kenarı Kahve',     'kafe',           'Göl manzaralı, hafta sonu kalabalık.',                              'Büyükçekmece', 'Sahil Yolu',               41.0218, 28.5807, 2, 1),
   ('00000000-0000-4000-8000-000000000104', 'Ev Yemekleri Lokantası','restoran',      'Günlük değişen tencere yemekleri, porsiyonlar büyük.',             'Büyükçekmece', 'Mimarsinan Mah.',          41.0533, 28.6012, 1, 1),
   ('00000000-0000-4000-8000-000000000201', 'Ayazağa Kitap Kafe',   'kutuphane-kafe', 'Kitap okuma köşeleri, hızlı wifi, uzun masa.',                     'Sarıyer',      'Ayazağa Mah.',             41.1072, 29.0221, 2, 2),

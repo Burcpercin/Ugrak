@@ -18,6 +18,8 @@ import { STATIC_CAMPUSES, universityById } from './universities';
 export type Origin = {
   lat: number;
   lng: number;
+  /** GPS ölçümünün tahmini hata payı (metre); kampüste yok */
+  accuracy?: number | null;
   /** Ekranda: "Konumun", "Arel · Cevizlibağ Yerleşkesi" */
   label: string;
   source: 'gps' | 'campus' | 'default';
@@ -69,23 +71,32 @@ function timeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 }
 
-/** İzin verilmişse konumu al; önce hızlı (son bilinen), olmazsa yeni ölçüm. */
-async function readPosition(): Promise<{ lat: number; lng: number } | null> {
+type Fix = { lat: number; lng: number; accuracy: number | null };
+
+/** Bu hata payından büyükse ekranda "konum yaklaşık" uyarısı çıkar. */
+export const ROUGH_ACCURACY_M = 500;
+
+/**
+ * İzin verilmişse konumu al. Önce son 1 dakikadaki iyi (≤100 m) bir ölçüm varsa onu,
+ * yoksa yüksek hassasiyetle yeni ölçüm alır (telefonda GPS, web'de "enableHighAccuracy").
+ * Eskiden 2 km'ye kadar hatalı eski konum kabul ediliyordu; mesafeler bu yüzden kayıyordu.
+ */
+async function readPosition(): Promise<Fix> {
   try {
-    const last = await Location.getLastKnownPositionAsync({ maxAge: 5 * 60 * 1000, requiredAccuracy: 2000 });
-    if (last) return { lat: last.coords.latitude, lng: last.coords.longitude };
+    const last = await Location.getLastKnownPositionAsync({ maxAge: 60 * 1000, requiredAccuracy: 100 });
+    if (last) return { lat: last.coords.latitude, lng: last.coords.longitude, accuracy: last.coords.accuracy ?? null };
   } catch {
     // web'de ya da servis kapalıysa yeni ölçüme geç
   }
-  const cur = await timeout(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), 12000);
-  return { lat: cur.coords.latitude, lng: cur.coords.longitude };
+  const cur = await timeout(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }), 15000);
+  return { lat: cur.coords.latitude, lng: cur.coords.longitude, accuracy: cur.coords.accuracy ?? null };
 }
 
 export function LocationProvider({ children }: { children: React.ReactNode }) {
   const { profile } = useAuth();
   const [campuses, setCampuses] = useState<Campus[]>(STATIC_CAMPUSES);
   const [choice, setChoice] = useState<Choice>(null);
-  const [gps, setGps] = useState<{ lat: number; lng: number } | null>(null);
+  const [gps, setGps] = useState<Fix | null>(null);
   const [status, setStatus] = useState<Status>('idle');
 
   useEffect(() => {

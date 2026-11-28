@@ -338,17 +338,17 @@ grant select on public.campuses to anon;
 insert into public.campuses (university_id, name, lat, lng)
 select u.id, x.name, x.lat, x.lng
 from (values
-  (1, 'Tepekent Yerleşkesi', 41.0627, 28.5937),
+  (1, 'Tepekent Yerleşkesi', 41.0547, 28.5003),
   (2, 'Ayazağa Yerleşkesi', 41.1055, 29.0254),
   (3, 'Güney Kampüs', 41.0839, 29.0510),
   (4, 'Davutpaşa Kampüsü', 41.0256, 28.8897),
-  (5, 'Göztepe Kampüsü', 40.9874, 29.0570),
+  (5, 'Göztepe Kampüsü', 40.9868, 29.0540),
   (6, 'Beyazıt Kampüsü', 41.0129, 28.9637),
   (7, 'Beşiktaş Kampüsü', 41.0420, 29.0091),
   (8, 'santralistanbul', 41.0670, 28.9466),
   (9, 'Cibali Kampüsü', 41.0247, 28.9590),
-  (10, 'Ortaköy Kampüsü', 41.0466, 29.0226),
-  (11, 'Çekmeköy Kampüsü', 41.0306, 29.2589),
+  (10, 'Ortaköy Kampüsü', 41.0458, 29.0205),
+  (11, 'Çekmeköy Kampüsü', 41.0327, 29.2583),
   (12, 'Rumelifeneri Kampüsü', 41.2050, 29.0720)
 ) as x(uid, name, lat, lng)
 join public.universities u on u.id = x.uid
