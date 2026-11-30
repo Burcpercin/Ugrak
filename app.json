@@ -56,6 +56,14 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Uğrak, mekan sahibinin mekan fotoğrafı yükleyebilmesi için galerine erişir. Sadece seçtiğin fotoğraf yüklenir.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "Uğrak, mekan panelinde öğrencinin kampanya QR kodunu okutmak için kamerayı kullanır. Görüntü kaydedilmez.",
