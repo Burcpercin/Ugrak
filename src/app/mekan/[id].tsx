@@ -19,7 +19,7 @@ import { Badge, Banner, Box, Button, H1, H2, H3, Loading, P, Row, ScoreBar, Scor
 import { ConfirmButton } from '@/components/PanelKit';
 import { ReportSheet } from '@/components/ReportSheet';
 import { HoursTable, OpenBadge } from '@/components/Hours';
-import { PhotoGallery } from '@/components/Photos';
+import { CATEGORY_ICON, PhotoGallery } from '@/components/Photos';
 import { orderTags, topTags } from '@/lib/tags';
 import { Icon, IconText } from '@/components/Icon';
 import { TagList } from '@/components/Tags';
@@ -134,36 +134,9 @@ function MekanDetay() {
           Keşfet
         </IconText>
       </Pressable>
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
-        <View style={{ flexShrink: 1, minWidth: 0 }}>
-          <H1 style={{ fontSize: isWide ? 46 : 34 }}>{v.name}</H1>
-          <P style={{ color: colors.muted, marginTop: 2 }}>
-            {CATEGORY_LABEL[v.category] ?? v.category} · {priceText(v.price_level)} · {v.district}
-            {v.address ? `, ${v.address}` : ''}
-            {dist != null
-              ? ` · ${origin?.source === 'gps' ? 'sana' : origin?.label + ' konumuna'} ${formatDistance(dist)}${dist < 3000 ? ` (yürüyüş ~${Math.max(1, Math.round(dist / 80))} dk)` : ''}`
-              : ''}
-          </P>
-          {v.hours ? (
-            <View style={{ alignSelf: 'flex-start', marginTop: 6 }}>
-              <OpenBadge hours={v.hours} />
-            </View>
-          ) : null}
-          {canReport ? (
-            <Pressable
-              onPress={() => {
-                setReportMsg(null);
-                setReportVenue(true);
-              }}
-              accessibilityRole="button"
-              style={{ alignSelf: 'flex-start', marginTop: 6 }}
-              hitSlop={8}
-            >
-              <Small style={{ color: colors.muted, textDecorationLine: 'underline' }}>Bilgi yanlış mı? Bildir</Small>
-            </Pressable>
-          ) : null}
-          {reportMsg?.where === 'venue' ? <Banner kind="ok" text={reportMsg.text} /> : null}
-        </View>
+      {/* Ad + favori aynı satırda */}
+      <Row style={{ justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+        <H1 style={{ fontSize: isWide ? 46 : 34, flexShrink: 1 }}>{v.name}</H1>
         <Button
           small
           variant={fav ? 'danger' : 'secondary'}
@@ -172,6 +145,47 @@ function MekanDetay() {
           onPress={toggleFav}
         />
       </Row>
+
+      {/* Bilgi satırı: her bilgi kendi ikonuyla, sığmazsa alt satıra geçer */}
+      <Row style={{ flexWrap: 'wrap', columnGap: 18, rowGap: 6, marginTop: 8 }}>
+        <IconText icon={CATEGORY_ICON[v.category] ?? 'store'} style={{ maxWidth: '100%' }} textStyle={{ fontSize: 14, lineHeight: 19 }}>
+          {`${CATEGORY_LABEL[v.category] ?? v.category} · ${priceText(v.price_level)}`}
+        </IconText>
+        <IconText icon="map-pin" style={{ maxWidth: '100%' }} textStyle={{ fontSize: 14, lineHeight: 19 }}>
+          {`${v.district}${v.address ? `, ${v.address}` : ''}`}
+        </IconText>
+        {dist != null ? (
+          <IconText icon="footprints" style={{ maxWidth: '100%' }} textStyle={{ fontSize: 14, lineHeight: 19 }}>
+            {`${formatDistance(dist)}${dist < 3000 ? ` · ~${Math.max(1, Math.round(dist / 80))} dk yürüyüş` : ''} · ${
+              origin?.source === 'gps' ? 'sana göre' : `${origin?.label} konumuna göre`
+            }`}
+          </IconText>
+        ) : null}
+      </Row>
+
+      {/* Durum + bildirim */}
+      <Row style={{ flexWrap: 'wrap', gap: 14, marginTop: 10 }}>
+        <OpenBadge hours={v.hours} />
+        {canReport ? (
+          <Pressable
+            onPress={() => {
+              setReportMsg(null);
+              setReportVenue(true);
+            }}
+            accessibilityRole="button"
+            hitSlop={8}
+          >
+            <IconText icon="flag" textStyle={{ textDecorationLine: 'underline' }}>
+              Bilgi yanlış mı? Bildir
+            </IconText>
+          </Pressable>
+        ) : null}
+      </Row>
+      {reportMsg?.where === 'venue' ? (
+        <View style={{ marginTop: 10 }}>
+          <Banner kind="ok" text={reportMsg.text} />
+        </View>
+      ) : null}
     </View>
   );
 

@@ -17,6 +17,7 @@ import Clock from 'lucide-react-native/icons/clock';
 import Coffee from 'lucide-react-native/icons/coffee';
 import Compass from 'lucide-react-native/icons/compass';
 import Dices from 'lucide-react-native/icons/dices';
+import Footprints from 'lucide-react-native/icons/footprints';
 import Flag from 'lucide-react-native/icons/flag';
 import Headphones from 'lucide-react-native/icons/headphones';
 import Heart from 'lucide-react-native/icons/heart';
@@ -61,6 +62,7 @@ const ICONS = {
   compass: Compass,
   dices: Dices,
   flag: Flag,
+  footprints: Footprints,
   headphones: Headphones,
   heart: Heart,
   'locate-fixed': LocateFixed,

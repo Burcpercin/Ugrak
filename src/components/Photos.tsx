@@ -7,7 +7,8 @@ import { CATEGORY_LABEL, colors, fonts } from '@/theme';
 import { Banner, Button, Row, Small } from './ui';
 import { Icon, type IconName } from './Icon';
 
-const CATEGORY_ICON: Record<string, IconName> = {
+/** Kategoriye göre ikon (kapak yer tutucusu ve mekan sayfası başlığı). */
+export const CATEGORY_ICON: Record<string, IconName> = {
   kafe: 'coffee',
   restoran: 'soup',
   fastfood: 'sandwich',
