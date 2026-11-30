@@ -10,6 +10,8 @@ import { PanelShell, SectionTitle } from '@/components/PanelShell';
 import { ConfirmButton, Pill, Sheet, fmtDate, fmtDateTime } from '@/components/PanelKit';
 import { RequireRole } from '@/components/RequireRole';
 import { Badge, Banner, Box, Button, Field, H3, Loading, P, Row, Small } from '@/components/ui';
+import { HoursEditor } from '@/components/Hours';
+import { PhotoManager } from '@/components/Photos';
 import { CATEGORY_LABEL, colors, fonts } from '@/theme';
 
 // =====================================================================
@@ -522,6 +524,21 @@ function EditVenueSheet({ v, onClose, onSaved }: { v: AdminVenue | null; onClose
       {error ? <Banner kind="error" text={error} /> : null}
       <Button title="KAYDET" variant="success" onPress={save} loading={busy} disabled={!!problem} />
       <Button small variant="secondary" title="Vazgeç" onPress={onClose} style={{ marginTop: 10 }} />
+      {/* Saatler ayrı kaydedilir (mekan sahibi de panelden değiştirebilir) */}
+      <View style={{ borderTopWidth: 2, borderColor: colors.ink, marginTop: 16, paddingTop: 12 }}>
+        <H3 style={{ fontSize: 18, marginBottom: 6 }}>Fotoğraflar</H3>
+        <PhotoManager venueId={v.id} />
+      </View>
+      <View style={{ borderTopWidth: 2, borderColor: colors.ink, marginTop: 16, paddingTop: 12 }}>
+        <H3 style={{ fontSize: 18, marginBottom: 6 }}>Çalışma saatleri</H3>
+        <HoursEditor
+          initial={v.hours}
+          onSave={async (h) => {
+            await api.setVenueHours(v.id, h);
+            await onSaved(`${v.name}: saatler güncellendi.`);
+          }}
+        />
+      </View>
     </Sheet>
   );
 }

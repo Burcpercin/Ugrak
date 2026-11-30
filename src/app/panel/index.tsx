@@ -1,16 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { api, errorMessage } from '@/lib/api';
 import { isNative } from '@/lib/useLayout';
 import { DURATIONS, MAX_CAMPAIGN_DAYS, MAX_LIVE_CAMPAIGNS, REDEEM_TEXT, normalizeCode, validateCampaign } from '@/lib/rules';
-import type { Campaign, OwnerDashboard, OwnerVenue, RedeemResult } from '@/lib/types';
+import type { Campaign, OwnerDashboard, OwnerVenue, RedeemResult, ReviewItem } from '@/lib/types';
+import { tagLabel, tagLabels, topTags } from '@/lib/tags';
 import { Kpi, PanelShell, SectionTitle, Table } from '@/components/PanelShell';
 import { ConfirmButton, Pill, fmtDate, fmtDateTime } from '@/components/PanelKit';
 import { QrScanner } from '@/components/QrScanner';
 import { RequireRole } from '@/components/RequireRole';
 import { Avatar } from '@/components/Avatar';
 import { priceText } from '@/components/VenueCard';
-import { Badge, Banner, Box, Button, Field, H3, Loading, P, Row, ScoreBar, Small } from '@/components/ui';
+import { Badge, Banner, Box, Button, Field, H2, H3, Loading, P, Row, ScoreBar, Small } from '@/components/ui';
+import { HoursEditor } from '@/components/Hours';
+import { PhotoManager } from '@/components/Photos';
 import { CATEGORY_LABEL, CRITERIA, colors, fonts } from '@/theme';
 
 // =====================================================================
@@ -120,8 +123,8 @@ function MekanPaneli() {
         {tab === 'kod' && <KodDogrula onDone={reload} />}
         {tab === 'ozet' && <Ozet d={data} />}
         {tab === 'kampanya' && <Kampanyalar d={data} reload={reload} />}
-        {tab === 'yorum' && <Yorumlar d={data} />}
-        {tab === 'bilgi' && <Bilgiler v={data.venue} />}
+        {tab === 'yorum' && <Yorumlar d={data} reload={reload} />}
+        {tab === 'bilgi' && <Bilgiler v={data.venue} onSaved={reload} />}
       </>
     );
   }
@@ -290,6 +293,41 @@ function Ozet({ d }: { d: OwnerDashboard }) {
   const max = Math.max(1, ...days.map((x) => x.n));
   const week = days.reduce((a, x) => a + x.n, 0);
 
+  // Kod alanların ne kadarı kullandı (son 30 gün; süresi dolmamış bekleyenler hariç)
+  const settled = d.redemptions.filter((r) => r.used_at || new Date(r.expires_at).getTime() < now);
+  const rate = settled.length ? Math.round((used.length / settled.length) * 100) : null;
+
+  // Kampanya bazında
+  const perCampaign = d.campaigns.slice(0, 8).map((c) => {
+    const rs = d.redemptions.filter((r) => r.campaign_id === c.id);
+    const u = rs.filter((r) => r.used_at).length;
+    const st = new Date(c.starts_at).getTime();
+    const en = new Date(c.ends_at).getTime();
+    const status = !c.is_active ? 'Durduruldu' : en <= now ? 'Bitti' : st > now ? 'Planlandı' : 'Yürürlükte';
+    return { c, taken: rs.length, used: u, status };
+  });
+
+  // En yoğun saatler (İstanbul saati, kullanılan kodlar)
+  const BANDS: [string, number, number][] = [
+    ['08-11', 8, 11],
+    ['11-14', 11, 14],
+    ['14-17', 14, 17],
+    ['17-20', 17, 20],
+    ['20-23', 20, 23],
+    ['23-08', 23, 32],
+  ];
+  const hours = BANDS.map(([label, a, b]) => ({
+    label,
+    n: used.filter((r) => {
+      let h = (new Date(r.used_at!).getUTCHours() + 3) % 24;
+      if (h < 8) h += 24;
+      return h >= a && h < b;
+    }).length,
+  }));
+  const hmax = Math.max(1, ...hours.map((x) => x.n));
+  const busiest = hours.reduce((a, x) => (x.n > a.n ? x : a), hours[0]);
+  const tags = topTags(d.stats.tag_counts, 6);
+
   return (
     <>
       <Row style={{ flexWrap: 'wrap', gap: 12 }}>
@@ -303,6 +341,12 @@ function Ozet({ d }: { d: OwnerDashboard }) {
           bg={colors.greenSoft}
         />
         <Kpi label="Favoriye ekleyen" value={String(d.favorites)} />
+        <Kpi
+          label="Kod kullanım oranı"
+          value={rate != null ? `%${rate}` : '—'}
+          note={rate != null ? `${used.length}/${settled.length} kod kullanıldı (30 gün)` : 'henüz veri yok'}
+          bg={colors.blueSoft}
+        />
       </Row>
 
       <SectionTitle>Son 7 gün · kullanılan kampanya kodu</SectionTitle>
@@ -317,6 +361,69 @@ function Ozet({ d }: { d: OwnerDashboard }) {
           ))}
         </Row>
       </Box>
+
+      <SectionTitle>Kampanya performansı · son 30 gün</SectionTitle>
+      {perCampaign.length === 0 ? (
+        <Small>Henüz kampanya yok.</Small>
+      ) : (
+        <Table
+          columns={[
+            { key: 'title', label: 'Kampanya', width: 230 },
+            { key: 'status', label: 'Durum', width: 120 },
+            { key: 'taken', label: 'Alınan kod', width: 110 },
+            { key: 'used', label: 'Kullanılan', width: 110 },
+            { key: 'rate', label: 'Oran', width: 90 },
+          ]}
+          rows={perCampaign.map((x) => ({
+            title: `${x.c.title} · ${x.c.discount_text}`,
+            status: <Badge text={x.status.toLocaleUpperCase('tr')} bg={x.status === 'Yürürlükte' ? colors.greenSoft : colors.grey} />,
+            taken: String(x.taken),
+            used: String(x.used),
+            rate: x.taken ? `%${Math.round((x.used / x.taken) * 100)}` : '—',
+          }))}
+        />
+      )}
+
+      <SectionTitle>En yoğun saatler · kullanılan kodlar</SectionTitle>
+      <Box>
+        {used.length === 0 ? (
+          <Small>Son 30 günde kullanılan kod yok.</Small>
+        ) : (
+          <>
+            <Row style={{ alignItems: 'flex-end', height: 130, gap: 10 }}>
+              {hours.map((h) => (
+                <View key={h.label} style={{ flex: 1, alignItems: 'center' }}>
+                  <Text style={{ fontWeight: '800', fontSize: 13, marginBottom: 4, color: colors.ink }}>{h.n}</Text>
+                  <View
+                    style={{
+                      width: '70%',
+                      height: Math.max(4, (h.n / hmax) * 90),
+                      backgroundColor: h === busiest && h.n ? colors.orange : h.n ? colors.blue : colors.grey,
+                      borderWidth: 3,
+                      borderColor: colors.ink,
+                    }}
+                  />
+                  <Small style={{ marginTop: 6 }}>{h.label}</Small>
+                </View>
+              ))}
+            </Row>
+            <Small style={{ marginTop: 8 }}>
+              En yoğun aralık: {busiest.label}. Kampanyalarını bu saatlere göre planlayabilirsin.
+            </Small>
+          </>
+        )}
+      </Box>
+
+      {tags.length > 0 ? (
+        <>
+          <SectionTitle>Öğrenciler mekanını nasıl tarif ediyor?</SectionTitle>
+          <Row style={{ flexWrap: 'wrap', gap: 8 }}>
+            {tags.map(([k, n]) => (
+              <Badge key={k} text={`${tagLabel(k)} · ${n}`} bg={colors.blueSoft} />
+            ))}
+          </Row>
+        </>
+      ) : null}
 
       <SectionTitle>Son kod hareketleri</SectionTitle>
       {d.redemptions.length === 0 ? (
@@ -533,7 +640,7 @@ function Kampanyalar({ d, reload }: { d: OwnerDashboard; reload: () => Promise<v
 // Yorumlar ve bilgiler
 // ---------------------------------------------------------------------
 
-function Yorumlar({ d }: { d: OwnerDashboard }) {
+function Yorumlar({ d, reload }: { d: OwnerDashboard; reload: () => Promise<void> }) {
   return (
     <>
       <Box>
@@ -564,16 +671,21 @@ function Yorumlar({ d }: { d: OwnerDashboard }) {
                 {fmtDate(r.updated_at)} · Fiyat {r.price} · Ders {r.study} · Porsiyon {r.portion} · Ortam {r.vibe}
               </Small>
               {r.comment ? <P style={{ fontSize: 14, marginTop: 6 }}>{r.comment}</P> : null}
+              {r.tags && r.tags.length > 0 ? <Small style={{ marginTop: 4 }}>{tagLabels(r.tags)}</Small> : null}
+              <ReplyEditor r={r} onSaved={reload} />
             </View>
           </Row>
         </Box>
       ))}
-      <Small>Uygunsuz bir yorum görürsen Uğrak ekibine bildir; ekip yorumu inceleyip gizleyebilir.</Small>
+      <Small>
+        Her yoruma bir cevap yazabilirsin; cevabın yorumun altında herkese görünür. Uygunsuz bir yorum görürsen Uğrak ekibine
+        bildir; ekip yorumu inceleyip gizleyebilir.
+      </Small>
     </>
   );
 }
 
-function Bilgiler({ v }: { v: OwnerVenue }) {
+function Bilgiler({ v, onSaved }: { v: OwnerVenue; onSaved: () => Promise<void> }) {
   const rows: [string, string][] = [
     ['Ad', v.name],
     ['Kategori', CATEGORY_LABEL[v.category] ?? v.category],
@@ -596,7 +708,81 @@ function Bilgiler({ v }: { v: OwnerVenue }) {
       </Box>
       <Small style={{ marginTop: 10 }}>
         Bilgilerde değişiklik için Uğrak ekibiyle iletişime geç; öğrencilerin doğru mekanı bulması için değişiklikleri ekip yapar.
+        Çalışma saatlerini ise aşağıdan kendin güncelleyebilirsin.
       </Small>
+      <H2 style={{ fontSize: 24, marginTop: 20, marginBottom: 8 }}>Fotoğraflar</H2>
+      <Box>
+        <PhotoManager venueId={v.id} />
+      </Box>
+      <H2 style={{ fontSize: 24, marginTop: 20, marginBottom: 8 }}>Çalışma saatleri</H2>
+      <Box>
+        <HoursEditor
+          initial={v.hours}
+          onSave={async (h) => {
+            await api.setVenueHours(v.id, h);
+            await onSaved();
+          }}
+        />
+      </Box>
     </>
+  );
+}
+
+/** Yoruma mekan cevabı: yaz / düzenle / sil (yorum başına tek cevap). */
+function ReplyEditor({ r, onSaved }: { r: ReviewItem; onSaved: () => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState(r.owner_reply ?? '');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => setText(r.owner_reply ?? ''), [r.owner_reply]);
+
+  async function save(t: string | null) {
+    setBusy(true);
+    setErr(null);
+    try {
+      await api.replyToReview(r.id, t);
+      setOpen(false);
+      await onSaved();
+    } catch (e) {
+      setErr(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <View style={{ marginTop: 8 }}>
+        {r.owner_reply ? (
+          <View style={{ borderLeftWidth: 4, borderColor: colors.orange, backgroundColor: colors.orangeSoft, padding: 8, marginBottom: 6 }}>
+            <Small style={{ color: colors.ink, fontWeight: '700' }}>🏪 Cevabın</Small>
+            <P style={{ fontSize: 14, marginTop: 2 }}>{r.owner_reply}</P>
+          </View>
+        ) : null}
+        <Pressable onPress={() => setOpen(true)} accessibilityRole="button" style={{ alignSelf: 'flex-start' }} hitSlop={8}>
+          <Small style={{ color: colors.blue, fontWeight: '700' }}>{r.owner_reply ? 'Cevabı düzenle' : '↩ Cevap yaz'}</Small>
+        </Pressable>
+      </View>
+    );
+  }
+  return (
+    <View style={{ marginTop: 8 }}>
+      <Field
+        label="Mekanın cevabı"
+        value={text}
+        onChangeText={(t) => setText(t.slice(0, 300))}
+        placeholder="Teşekkürler! Priz sorununu çözdük…"
+        multiline
+        maxLength={300}
+        style={{ minHeight: 70, textAlignVertical: 'top' }}
+        hint={`${text.length}/300 · öğrencilere görünür`}
+        error={err}
+      />
+      <Row style={{ gap: 10, flexWrap: 'wrap' }}>
+        <Button small title="CEVABI KAYDET" loading={busy} disabled={text.trim().length < 2} onPress={() => save(text)} />
+        {r.owner_reply ? <Button small variant="danger" title="Cevabı sil" onPress={() => save(null)} /> : null}
+        <Button small variant="secondary" title="Vazgeç" onPress={() => setOpen(false)} />
+      </Row>
+    </View>
   );
 }

@@ -10,6 +10,8 @@ import { LocationBar } from '@/components/LocationBar';
 import { AccessStrip } from '@/components/StudentOnly';
 import { StudentPage } from '@/components/StudentPage';
 import { VenueCard } from '@/components/VenueCard';
+import { openState } from '@/lib/hours';
+import { TAGS } from '@/lib/tags';
 import { VenueMap } from '@/components/map/VenueMap';
 import { Banner, Box, Button, Chip, H1, H2, H3, Loading, P, Row, Small } from '@/components/ui';
 import { CATEGORY_LABEL, colors, fonts } from '@/theme';
@@ -39,6 +41,9 @@ export default function Kesfet() {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<string | null>(null);
   const [radius, setRadius] = useState<number | null>(null);
+  const [openNow, setOpenNow] = useState(false);
+  const [feat, setFeat] = useState<string[]>([]);
+  const [showFilters, setShowFilters] = useState(false);
   const [sortChoice, setSort] = useState<Sort | null>(null);
   const [welcome, setWelcome] = useState(hosgeldin === '1');
   // Konum varsa varsayılan sıralama yakınlık, yoksa puan.
@@ -49,6 +54,13 @@ export default function Kesfet() {
     const needle = q.trim().toLocaleLowerCase('tr');
     const items = venues
       .filter((v) => !cat || v.category === cat)
+      // Seçilen her özelliği en az bir öğrencinin işaretlediği mekanlar
+      .filter((v) => feat.every((t) => (v.stats.tag_counts?.[t] ?? 0) > 0))
+      // Saat bilgisi olmayan mekan "şimdi açık" sayılmaz
+      .filter((v) => !openNow || (() => {
+        const st = openState(v.hours);
+        return st.known && st.open;
+      })())
       .filter(
         (v) =>
           !needle ||
@@ -63,15 +75,18 @@ export default function Kesfet() {
       return (b.v.stats.avg_overall ?? -1) - (a.v.stats.avg_overall ?? -1);
     });
     return items;
-  }, [venues, cat, q, sort, origin, radius]);
+  }, [venues, cat, q, sort, origin, radius, openNow, feat]);
 
   const featured = list.find((x) => x.v.campaigns.length > 0);
   const categories = Object.keys(CATEGORY_LABEL).filter((c) => (venues ?? []).some((v) => v.category === c));
-  const filtersActive = radius != null || !!cat || !!q;
+  const activeCount = (radius != null ? 1 : 0) + (cat ? 1 : 0) + (openNow ? 1 : 0) + feat.length;
+  const filtersActive = activeCount > 0 || !!q;
   const clearFilters = () => {
     setRadius(null);
     setCat(null);
     setQ('');
+    setOpenNow(false);
+    setFeat([]);
   };
 
   // Küçük harita: geniş ekranda sonuçların başında, dar ekranda filtrelerin üstünde
@@ -105,35 +120,75 @@ export default function Kesfet() {
         />
       </View>
 
-      {origin ? (
+      {/* Dar ekranda filtreler katlanır; arama her zaman görünür */}
+      {!isWide ? (
+        <Pressable
+          onPress={() => setShowFilters(!showFilters)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showFilters }}
+          style={{ alignSelf: 'flex-start' }}
+          hitSlop={8}
+        >
+          <Small style={{ fontFamily: fonts.pixel, fontSize: 17, color: colors.ink }}>
+            {showFilters ? '▴ FİLTRELERİ GİZLE' : `▾ FİLTRELER${activeCount ? ` (${activeCount})` : ''}`}
+          </Small>
+        </Pressable>
+      ) : null}
+
+      {isWide || showFilters ? (
+        <View style={{ gap: 18 }}>
+        {origin ? (
+          <View>
+            <Label>Mesafe</Label>
+            <Row style={{ flexWrap: 'wrap' }}>
+              {RADII.map(([r, l]) => (
+                <Chip key={l} label={l} active={radius === r} onPress={() => setRadius(r)} />
+              ))}
+            </Row>
+          </View>
+        ) : null}
+
         <View>
-          <Label>Mesafe</Label>
+          <Label>Durum</Label>
           <Row style={{ flexWrap: 'wrap' }}>
-            {RADII.map(([r, l]) => (
-              <Chip key={l} label={l} active={radius === r} onPress={() => setRadius(r)} />
+            <Chip label="🕒 Şimdi açık" active={openNow} onPress={() => setOpenNow(!openNow)} />
+          </Row>
+        </View>
+
+        <View>
+          <Label>Öğrencilere göre</Label>
+          <Row style={{ flexWrap: 'wrap' }}>
+            {TAGS.filter((t) => (venues ?? []).some((v) => (v.stats.tag_counts?.[t.key] ?? 0) > 0)).map((t) => (
+              <Chip
+                key={t.key}
+                label={t.label}
+                active={feat.includes(t.key)}
+                onPress={() => setFeat((f) => (f.includes(t.key) ? f.filter((x) => x !== t.key) : [...f, t.key]))}
+              />
             ))}
           </Row>
         </View>
+
+        <View>
+          <Label>Kategori</Label>
+          <Row style={{ flexWrap: 'wrap' }}>
+            <Chip label="Tümü" active={!cat} onPress={() => setCat(null)} />
+            {categories.map((c) => (
+              <Chip key={c} label={CATEGORY_LABEL[c]} active={cat === c} onPress={() => setCat(cat === c ? null : c)} />
+            ))}
+          </Row>
+        </View>
+
+        <View>
+          <Label>Sırala</Label>
+          <Row style={{ flexWrap: 'wrap' }}>
+            {SORTS.filter(([k]) => k !== 'yakin' || origin).map(([k, l]) => (
+              <Chip key={k} label={l} active={sort === k} onPress={() => setSort(k)} />
+            ))}
+          </Row>
+        </View>
+        </View>
       ) : null}
-
-      <View>
-        <Label>Kategori</Label>
-        <Row style={{ flexWrap: 'wrap' }}>
-          <Chip label="Tümü" active={!cat} onPress={() => setCat(null)} />
-          {categories.map((c) => (
-            <Chip key={c} label={CATEGORY_LABEL[c]} active={cat === c} onPress={() => setCat(cat === c ? null : c)} />
-          ))}
-        </Row>
-      </View>
-
-      <View>
-        <Label>Sırala</Label>
-        <Row style={{ flexWrap: 'wrap' }}>
-          {SORTS.filter(([k]) => k !== 'yakin' || origin).map(([k, l]) => (
-            <Chip key={k} label={l} active={sort === k} onPress={() => setSort(k)} />
-          ))}
-        </Row>
-      </View>
 
       {filtersActive ? (
         <Pressable onPress={clearFilters}>

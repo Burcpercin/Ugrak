@@ -1,3 +1,6 @@
+import type { WeekHours } from './hours';
+import type { PickedPhoto } from './photos';
+
 export type University = {
   id: number;
   name: string;
@@ -70,7 +73,13 @@ export type Venue = {
   lng: number;
   price_level: 1 | 2 | 3;
   university_id: number | null;
+  /** Çalışma saatleri (src/lib/hours.ts); null = bilgi yok */
+  hours?: WeekHours | null;
+  /** Fotoğraflar, kapak ilk sırada */
+  photos?: VenuePhoto[];
 };
+
+export type VenuePhoto = { id: string; url: string; position: number };
 
 export type VenueStats = {
   venue_id: string;
@@ -80,6 +89,8 @@ export type VenueStats = {
   avg_portion: number | null;
   avg_vibe: number | null;
   avg_overall: number | null;
+  /** Etiket sayıları: { priz: 3, sessiz: 1 } (src/lib/tags.ts) */
+  tag_counts?: Record<string, number>;
 };
 
 export type Campaign = {
@@ -108,6 +119,15 @@ export type ReviewItem = Scores & {
   university_short: string | null;
   /** Giriş yapan öğrenci bu yorumu şikayet etti mi? (Şikayet edenlerin kimliği gönderilmez.) */
   reported_by_me?: boolean;
+  /** Öğrencinin seçtiği etiketler (src/lib/tags.ts) */
+  tags?: string[];
+  /** Kaç öğrenci faydalı buldu (kimler olduğu gönderilmez) */
+  helpful_count?: number;
+  /** Giriş yapan öğrenci faydalı buldu mu? */
+  voted_by_me?: boolean;
+  /** Mekan sahibinin cevabı (yorum başına tek) */
+  owner_reply?: string | null;
+  owner_reply_at?: string | null;
 };
 
 export type Redemption = {
@@ -296,7 +316,11 @@ export interface Api {
   listCampuses(): Promise<Campus[]>;
   listVenues(): Promise<VenueListItem[]>;
   getVenue(id: string): Promise<VenueDetail | null>;
-  saveReview(venueId: string, scores: Scores, comment: string): Promise<void>;
+  saveReview(venueId: string, scores: Scores, comment: string, tags?: string[]): Promise<void>;
+  /** Doğrulanmış öğrenci: başkasının yorumunu faydalı bulur / geri alır. Yeni toplamı döner. */
+  voteReview(reviewId: string, on: boolean): Promise<number>;
+  /** Mekan sahibi: kendi mekanındaki yoruma cevap (null = sil). Admin sadece silebilir. */
+  replyToReview(reviewId: string, text: string | null): Promise<void>;
   deleteReview(venueId: string): Promise<void>;
   /** Doğrulanmış öğrenci: başkasının yorumunu şikayet eder. */
   reportReview(reviewId: string, reason: ReviewReportReason, note: string): Promise<void>;
@@ -326,6 +350,13 @@ export interface Api {
   adminApprove(applicationId: string, venue: VenueInput, owner: { email: string; name: string }): Promise<InviteResult>;
   adminVenues(): Promise<AdminVenue[]>;
   adminUpdateVenue(id: string, patch: Partial<VenueInput> & { is_active?: boolean }): Promise<void>;
+  /** Mekan sahibi (sadece kendi mekanı) ya da admin: çalışma saatleri. null = bilgi yok. */
+  setVenueHours(venueId: string, hours: WeekHours | null): Promise<void>;
+  /** Mekan sahibi (kendi mekanı) / admin: fotoğraflar */
+  venuePhotos(venueId: string): Promise<VenuePhoto[]>;
+  addVenuePhoto(venueId: string, photo: PickedPhoto): Promise<void>;
+  deleteVenuePhoto(photoId: string): Promise<void>;
+  setVenueCover(photoId: string): Promise<void>;
   adminAssignOwner(venueId: string, owner: { email: string; name: string }): Promise<InviteResult>;
   adminResendInvite(venueId: string): Promise<void>;
   adminDetachOwner(venueId: string): Promise<void>;

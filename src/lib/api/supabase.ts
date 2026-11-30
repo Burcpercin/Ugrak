@@ -7,6 +7,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type {
   AdminCampus,
   AdminReport,
+  VenuePhoto,
   AdminReview,
   AdminVenue,
   Api,
@@ -26,6 +27,9 @@ import type {
 import { normalizeCode, validateCampaign, validateVenue } from '../rules';
 import { STATIC_CAMPUSES, checkStudentEmail } from '../universities';
 import { normalizeAvatar } from '../avatar';
+import { hoursProblem, normalizeHours } from '../hours';
+import { cleanTags } from '../tags';
+import { preparePhoto, randomId } from '../photos';
 import { AppError } from './errors';
 
 // =====================================================================
@@ -66,6 +70,8 @@ function mapDbError(e: { message?: string } | null): never {
   if (/venues_fields/.test(msg)) {
     throw new AppError('DB', 'Mekan bilgileri geçersiz: ad 2-80, semt 2-40 karakter ve konum İstanbul içinde olmalı.');
   }
+  if (/venues_hours_valid/.test(msg)) throw new AppError('DB', 'Saatler geçersiz. Her gün için SS:DD biçiminde açılış ve kapanış gir.');
+  if (/reviews_tags_valid/.test(msg)) throw new AppError('DB', 'En fazla 5 etiket seçebilirsin.');
   if (/campaigns_fields/.test(msg)) throw new AppError('DB', 'Kampanya başlığı ya da indirim metni geçersiz.');
   if (/failed to fetch|network/i.test(msg)) throw new AppError('NETWORK', 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.');
   throw new AppError('DB', msg || 'Veritabanı hatası.');
@@ -95,10 +101,14 @@ function parseLinkParams(link: string): Record<string, string> {
 
 // Okunacak sütunlar açıkça yazılır: veritabanı owner_id gibi gizli sütunları
 // zaten vermez, select('*') bu yüzden hata döner.
-const VENUE_COLS = 'id,name,category,description,district,address,lat,lng,price_level,university_id';
+const VENUE_COLS = 'id,name,category,description,district,address,lat,lng,price_level,university_id,hours';
+const PHOTO_BUCKET = 'venue-photos';
+
+// Saat verisi her okumada temizlenir (bozuk gün = kapalı)
+const withHours = <T extends { hours?: unknown }>(v: T) => ({ ...v, hours: normalizeHours(v.hours) });
 const CAMPAIGN_COLS = 'id,venue_id,title,description,discount_text,starts_at,ends_at,is_active';
 const REVIEW_COLS =
-  'id,venue_id,is_mine,price,study,portion,vibe,comment,created_at,updated_at,display_name,avatar,university_short,reported_by_me';
+  'id,venue_id,is_mine,price,study,portion,vibe,comment,created_at,updated_at,display_name,avatar,university_short,reported_by_me,tags,helpful_count,voted_by_me,owner_reply,owner_reply_at';
 
 const num = (v: unknown) => (v == null ? null : Number(v));
 
@@ -111,6 +121,7 @@ function normStats(row: any, venueId: string): VenueStats {
     avg_portion: num(row?.avg_portion),
     avg_vibe: num(row?.avg_vibe),
     avg_overall: num(row?.avg_overall),
+    tag_counts: row?.tag_counts && typeof row.tag_counts === 'object' ? row.tag_counts : {},
   };
 }
 
@@ -197,6 +208,13 @@ export function createSupabaseApi(url: string, key: string): Api {
     }
     return data as T;
   }
+
+  // Fotoğraf yolu → herkese açık bağlantı
+  const toPhoto = (x: any): VenuePhoto => ({
+    id: x.id,
+    position: x.position,
+    url: sb.storage.from(PHOTO_BUCKET).getPublicUrl(x.path).data.publicUrl,
+  });
 
   const toSession = (s: any): SessionInfo => (s?.user ? { userId: s.user.id, email: s.user.email ?? '' } : null);
 
@@ -351,17 +369,21 @@ export function createSupabaseApi(url: string, key: string): Api {
 
     async listVenues() {
       const nowIso = new Date().toISOString();
-      const [v, st, c] = await Promise.all([
+      const [v, st, c, ph] = await Promise.all([
         sb.from('venues').select(VENUE_COLS).eq('is_active', true),
         sb.from('venue_stats').select('*'),
         sb.from('campaigns').select(CAMPAIGN_COLS).eq('is_active', true).lte('starts_at', nowIso).gt('ends_at', nowIso),
+        sb.from('venue_photos').select('id,venue_id,path,position').order('position'),
       ]);
       if (v.error) mapDbError(v.error);
       if (st.error) mapDbError(st.error);
       if (c.error) mapDbError(c.error);
+      // Fotoğraf tablosu henüz kurulmadıysa liste yine çalışsın
+      const photos = ph.error ? [] : (ph.data ?? []);
       return (v.data ?? []).map(
         (venue: any): VenueListItem => ({
-          ...venue,
+          ...withHours(venue),
+          photos: photos.filter((x: any) => x.venue_id === venue.id).map(toPhoto),
           stats: normStats(st.data?.find((x: any) => x.venue_id === venue.id), venue.id),
           campaigns: (c.data ?? []).filter((x: any) => x.venue_id === venue.id),
         }),
@@ -370,37 +392,51 @@ export function createSupabaseApi(url: string, key: string): Api {
 
     async getVenue(id) {
       const nowIso = new Date().toISOString();
-      const [v, st, c, r] = await Promise.all([
+      const [v, st, c, r, ph] = await Promise.all([
         sb.from('venues').select(VENUE_COLS).eq('id', id).maybeSingle(),
         sb.from('venue_stats').select('*').eq('venue_id', id).maybeSingle(),
         sb.from('campaigns').select(CAMPAIGN_COLS).eq('venue_id', id).eq('is_active', true).lte('starts_at', nowIso).gt('ends_at', nowIso),
-        sb.from('review_feed').select(REVIEW_COLS).eq('venue_id', id).order('updated_at', { ascending: false }),
+        // En faydalı yorumlar üstte, eşitse en yeni
+        sb.from('review_feed').select(REVIEW_COLS).eq('venue_id', id).order('helpful_count', { ascending: false }).order('updated_at', { ascending: false }),
+        sb.from('venue_photos').select('id,venue_id,path,position').eq('venue_id', id).order('position'),
       ]);
       if (v.error) mapDbError(v.error);
       if (!v.data) return null;
       return {
-        venue: v.data as any,
+        venue: { ...withHours(v.data as any), photos: ph.error ? [] : (ph.data ?? []).map(toPhoto) } as any,
         stats: normStats(st.data, id),
         campaigns: (c.data ?? []) as any,
         reviews: (r.data ?? []) as ReviewItem[],
       };
     },
 
-    async saveReview(venueId, scores: Scores, comment) {
+    async saveReview(venueId, scores: Scores, comment, tags = []) {
       const user = await requireUser();
       const text = comment.trim().slice(0, 500) || null;
+      const clean = cleanTags(tags);
       // Önce kendi yorumunu güncellemeyi dene; yoksa yeni ekle. (upsert kullanılmıyor:
       // veritabanı user_id ve venue_id'nin sonradan değiştirilmesine izin vermiyor.)
       const upd = await sb
         .from('reviews')
-        .update({ ...scores, comment: text })
+        .update({ ...scores, comment: text, tags: clean })
         .eq('user_id', user.id)
         .eq('venue_id', venueId)
         .select('id');
       if (upd.error) mapDbError(upd.error);
       if ((upd.data ?? []).length > 0) return;
-      const { error } = await sb.from('reviews').insert({ user_id: user.id, venue_id: venueId, ...scores, comment: text });
+      const { error } = await sb.from('reviews').insert({ user_id: user.id, venue_id: venueId, ...scores, comment: text, tags: clean });
       if (error) mapDbError(error);
+    },
+
+    async replyToReview(reviewId, text) {
+      const { error } = await sb.rpc('reply_to_review', { p_review: reviewId, p_text: text?.trim() || null });
+      if (error) mapDbError(error);
+    },
+
+    async voteReview(reviewId, on) {
+      const { data, error } = await sb.rpc('vote_review', { p_review: reviewId, p_on: on });
+      if (error) mapDbError(error);
+      return Number(data ?? 0);
     },
 
     async deleteReview(venueId) {
@@ -472,7 +508,7 @@ export function createSupabaseApi(url: string, key: string): Api {
     async myVenues() {
       const { data, error } = await sb.rpc('my_venues');
       if (error) mapDbError(error);
-      return ((data ?? []) as any[]).map((v) => ({ ...v, university_id: null })) as OwnerVenue[];
+      return ((data ?? []) as any[]).map((v) => ({ ...withHours(v), university_id: null })) as OwnerVenue[];
     },
 
     async ownerDashboard(venueId) {
@@ -496,7 +532,7 @@ export function createSupabaseApi(url: string, key: string): Api {
       const venue = ((mine.data ?? []) as any[]).find((v) => v.id === venueId);
       if (!venue) throw new AppError('FORBIDDEN', 'Bu mekan senin hesabına bağlı değil.');
       return {
-        venue: { ...venue, university_id: null },
+        venue: { ...withHours(venue), university_id: null },
         stats: normStats(st.data, venueId),
         favorites: Number(fav.data ?? 0),
         campaigns: (c.data ?? []) as any,
@@ -573,7 +609,48 @@ export function createSupabaseApi(url: string, key: string): Api {
     async adminVenues() {
       const { data, error } = await sb.rpc('admin_venues');
       if (error) mapDbError(error);
-      return ((data ?? []) as any[]).map((v) => ({ ...v, university_id: null })) as AdminVenue[];
+      return ((data ?? []) as any[]).map((v) => ({ ...withHours(v), university_id: null })) as AdminVenue[];
+    },
+
+    async venuePhotos(venueId) {
+      const { data, error } = await sb.from('venue_photos').select('id,venue_id,path,position').eq('venue_id', venueId).order('position');
+      if (error) mapDbError(error);
+      return (data ?? []).map(toPhoto);
+    },
+
+    async addVenuePhoto(venueId, picked) {
+      const prepared = await preparePhoto(picked);
+      const path = `${venueId}/${randomId()}.jpg`;
+      const up = await sb.storage.from(PHOTO_BUCKET).upload(path, prepared.bytes, { contentType: prepared.mime, upsert: false });
+      if (up.error) {
+        if (/row-level security|unauthorized|403/i.test(up.error.message)) throw new AppError('FORBIDDEN', 'Bu mekana fotoğraf ekleme yetkin yok.');
+        if (/bucket not found/i.test(up.error.message)) throw new AppError('PHOTO', 'Fotoğraf klasörü kurulmamış (faz4d SQL dosyasını çalıştır).');
+        throw new AppError('PHOTO', 'Fotoğraf yüklenemedi: ' + up.error.message);
+      }
+      const { error } = await sb.rpc('add_venue_photo', { p_venue: venueId, p_path: path });
+      if (error) {
+        // Listeye eklenemediyse (ör. 6 sınırı) yüklenen dosya kalmasın
+        await sb.storage.from(PHOTO_BUCKET).remove([path]);
+        mapDbError(error);
+      }
+    },
+
+    async deleteVenuePhoto(photoId) {
+      const { data, error } = await sb.rpc('delete_venue_photo', { p_photo: photoId });
+      if (error) mapDbError(error);
+      if (typeof data === 'string') await sb.storage.from(PHOTO_BUCKET).remove([data]);
+    },
+
+    async setVenueCover(photoId) {
+      const { error } = await sb.rpc('set_venue_cover', { p_photo: photoId });
+      if (error) mapDbError(error);
+    },
+
+    async setVenueHours(venueId, hours) {
+      const problem = hoursProblem(hours);
+      if (problem) throw new AppError('HOURS', problem);
+      const { error } = await sb.rpc('set_venue_hours', { p_venue: venueId, p_hours: hours });
+      if (error) mapDbError(error);
     },
 
     async adminUpdateVenue(id, patch) {

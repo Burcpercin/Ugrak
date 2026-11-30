@@ -133,7 +133,7 @@ export function PanelShell({
 
 export function Kpi({ label, value, note, bg = colors.card }: { label: string; value: string; note?: string; bg?: string }) {
   return (
-    <Box bg={bg} style={{ flexGrow: 1, flexBasis: 150, minWidth: 140, marginBottom: 12 }}>
+    <Box bg={bg} style={{ flexGrow: 1, flexBasis: 150, minWidth: 140, maxWidth: 320, marginBottom: 12 }}>
       <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink }}>{label}</Small>
       <Text style={{ fontWeight: '900', fontSize: 32, color: colors.ink, marginTop: 4 }}>{value}</Text>
       {note ? <Small>{note}</Small> : null}

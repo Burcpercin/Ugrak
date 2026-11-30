@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type {
+  VenuePhoto,
   AdminReport,
   ReportKind,
   AdminCampus,
@@ -29,6 +30,9 @@ import {
 } from '../rules';
 import { STATIC_CAMPUSES, checkStudentEmail, universityById } from '../universities';
 import { normalizeAvatar } from '../avatar';
+import { hoursProblem, normalizeHours } from '../hours';
+import { cleanTags } from '../tags';
+import { MAX_PHOTOS, preparePhoto } from '../photos';
 import { DEMO_AUTHORS, SEED_REVIEWS, SEED_VENUES, seedCampaigns } from '../seed';
 import { AppError } from './errors';
 import { REPORT_DAILY_LIMIT, REPORT_NOTE_MAX, REVIEW_REPORT_REASONS, VENUE_REPORT_REASONS } from '../reports';
@@ -79,6 +83,9 @@ type DemoReview = Scores & {
   updated_at: string;
   hidden_at?: string | null;
   hidden_reason?: 'admin' | 'sikayet' | null;
+  tags?: string[];
+  owner_reply?: string | null;
+  owner_reply_at?: string | null;
   /** Admin "sorun yok" dedi; yazar metni değiştirince boşalır. */
   reports_cleared_at?: string | null;
 };
@@ -126,6 +133,9 @@ type Store = {
   campuses: AdminCampus[];
   /** Sonradan eklendi: eski demo verisinde yok, ilk kullanımda oluşur. */
   reports?: DemoReport[];
+  votes?: { review_id: string; user_id: string }[];
+  /** Fotoğraflar demoda bu cihazda (küçültülmüş, data: bağlantısı olarak) tutulur */
+  photos?: { id: string; venue_id: string; url: string; position: number }[];
 };
 
 const uid = () =>
@@ -205,13 +215,15 @@ function freshStore(): Store {
         study: r.study,
         portion: r.portion,
         vibe: r.vibe,
+        tags: r.tags ?? [],
         comment: r.comment,
         created_at: t,
         updated_at: t,
       };
     }),
-    favorites: [],
-    redemptions: [],
+    // Sunumda mekan paneli boş görünmesin: demo mekanına temsili favori ve kod hareketleri
+    favorites: ['demo-u1', 'demo-u2', 'demo-u3', 'demo-u5'].map((user_id) => ({ user_id, venue_id: '00000000-0000-4000-8000-000000000101' })),
+    redemptions: seedRedemptions(now),
     outbox: [],
     ...seedStoreParts(),
   };
@@ -363,6 +375,10 @@ function statsFor(reviews: DemoReview[], venueId: string): VenueStats {
     avg_portion: avg('portion'),
     avg_vibe: avg('vibe'),
     avg_overall: overall,
+    tag_counts: rs.reduce<Record<string, number>>((acc, r) => {
+      for (const t of cleanTags(r.tags)) acc[t] = (acc[t] ?? 0) + 1;
+      return acc;
+    }, {}),
   };
 }
 
@@ -384,6 +400,8 @@ function toReviewItem(s: Store, r: DemoReview): ReviewItem {
     ...rest,
     is_mine: !!s.sessionUserId && user_id === s.sessionUserId,
     reported_by_me: !!s.sessionUserId && (s.reports ?? []).some((x) => x.review_id === r.id && x.reporter_id === s.sessionUserId),
+    helpful_count: (s.votes ?? []).filter((x) => x.review_id === r.id).length,
+    voted_by_me: !!s.sessionUserId && (s.votes ?? []).some((x) => x.review_id === r.id && x.user_id === s.sessionUserId),
     display_name: a.display_name,
     avatar: a.avatar,
     university_short: universityById(a.university_id)?.short_name ?? null,
@@ -423,6 +441,49 @@ function runReminderJob(s: Store) {
     u.verify_reminder_sent_at = iso();
     sendMail(s, { to: u.email, kind: 'reminder', subject: 'Uğrak öğrenci doğrulaman yakında bitiyor', expires_at: iso(ends) });
   }
+}
+
+// ---- Fotoğraflar (Supabase'deki photo_guard / venue_photos ile aynı) ----
+function photosOf(s: Store, venueId: string): VenuePhoto[] {
+  return (s.photos ?? [])
+    .filter((x) => x.venue_id === venueId)
+    .sort((a, b) => a.position - b.position)
+    .map(({ id, url, position }) => ({ id, url, position }));
+}
+
+function photoGuard(s: Store, u: DemoUser, venueId: string) {
+  const v = s.venues.find((x) => x.id === venueId);
+  if (!v) throw new AppError('NOT_FOUND', 'Mekan bulunamadı.');
+  if (v.owner_id !== u.id && u.role !== 'admin') throw new AppError('FORBIDDEN', 'Sadece bu mekanın sahibi fotoğraf ekleyip silebilir.');
+}
+
+// Demo mekanı (Tepe Çay Ocağı) için son 3 haftaya yayılmış temsili kod hareketleri.
+// Öğle ve akşam yoğun; çoğu kullanılmış, bir kısmı süresi dolmuş. Sabit tohumla üretilir
+// (her demo sıfırlamada aynı grafik çıkar).
+function seedRedemptions(now: number): Store['redemptions'] {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  const hours = [9, 12, 12, 13, 13, 14, 15, 16, 17, 18, 20, 21, 21, 22];
+  const users = ['demo-u1', 'demo-u2', 'demo-u3', 'demo-u4', 'demo-u5'];
+  const out: Store['redemptions'] = [];
+  for (let i = 0; i < 34; i++) {
+    const day = Math.floor(rnd() * 21);
+    const base = new Date(now - day * DAY);
+    // İstanbul saati = UTC+3
+    base.setUTCHours(hours[Math.floor(rnd() * hours.length)] - 3, Math.floor(rnd() * 60), 0, 0);
+    const created = Math.min(base.getTime(), now - 60 * 60 * 1000);
+    const used = rnd() < 0.76;
+    out.push({
+      id: `demo-r${i}`,
+      campaign_id: '00000000-0000-4000-8000-000000001001',
+      code: randomCode(6, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'),
+      user_id: users[i % users.length],
+      created_at: iso(created),
+      expires_at: iso(created + 10 * 60 * 1000),
+      used_at: used ? iso(created + Math.floor(1 + rnd() * 8) * 60 * 1000) : null,
+    });
+  }
+  return out;
 }
 
 function randomCode(len: number, alphabet = '0123456789') {
@@ -595,6 +656,7 @@ export const demoApi: Api = {
     s.reports = (s.reports ?? [])
       .filter((x) => !x.review_id || !goneReviews.includes(x.review_id))
       .map((x) => (x.reporter_id === u.id ? { ...x, reporter_id: null } : x));
+    s.votes = (s.votes ?? []).filter((x) => x.user_id !== u.id && !goneReviews.includes(x.review_id));
     s.favorites = s.favorites.filter((f) => f.user_id !== u.id);
     // Supabase ile aynı: kod kayıtları silinmez, kimliksiz kalır; kullanılmamış kodlar hemen geçersiz olur
     const nowIso = iso();
@@ -667,6 +729,7 @@ export const demoApi: Api = {
       .filter((v) => v.is_active)
       .map((v) => ({
         ...publicVenue(v),
+        photos: photosOf(s, v.id),
         stats: statsFor(s.reviews, v.id),
         campaigns: camps.filter((c) => c.venue_id === v.id).map(publicCampaign),
       }));
@@ -677,19 +740,20 @@ export const demoApi: Api = {
     const venue = s.venues.find((v) => v.id === id && v.is_active);
     if (!venue) return null;
     return {
-      venue: publicVenue(venue),
+      venue: { ...publicVenue(venue), photos: photosOf(s, id) },
       stats: statsFor(s.reviews, id),
       campaigns: liveCampaigns(s)
         .filter((c) => c.venue_id === id)
         .map(publicCampaign),
+      // Supabase ile aynı: en faydalı yorumlar üstte, eşitse en yeni
       reviews: s.reviews
         .filter((r) => r.venue_id === id && visible(r))
-        .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-        .map((r) => toReviewItem(s, r)),
+        .map((r) => toReviewItem(s, r))
+        .sort((a, b) => (b.helpful_count ?? 0) - (a.helpful_count ?? 0) || b.updated_at.localeCompare(a.updated_at)),
     };
   },
 
-  async saveReview(venueId, scores, comment) {
+  async saveReview(venueId, scores, comment, tags = []) {
     await delay();
     const { s, u } = await currentUser();
     if (!isVerified(u)) throw new AppError('VERIFY', 'Yorum yapmak için öğrenci doğrulaman güncel olmalı.');
@@ -702,11 +766,45 @@ export const demoApi: Api = {
     const existing = s.reviews.find((r) => r.user_id === u.id && r.venue_id === venueId);
     if (existing) {
       if (existing.comment !== text) existing.reports_cleared_at = null;
-      Object.assign(existing, scores, { comment: text, updated_at: now });
+      Object.assign(existing, scores, { comment: text, tags: cleanTags(tags), updated_at: now });
     } else {
-      s.reviews.push({ id: uid(), user_id: u.id, venue_id: venueId, ...scores, comment: text, created_at: now, updated_at: now });
+      s.reviews.push({ id: uid(), user_id: u.id, venue_id: venueId, ...scores, comment: text, tags: cleanTags(tags), created_at: now, updated_at: now });
     }
     await save(s);
+  },
+
+  async replyToReview(reviewId, text) {
+    await delay();
+    const { s, u } = await currentUser();
+    // Supabase'deki reply_to_review ile aynı kurallar
+    const r = s.reviews.find((x) => x.id === reviewId && visible(x));
+    if (!r) throw new AppError('NOT_FOUND', 'Yorum bulunamadı.');
+    const t = (text ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim() || null;
+    if (u.role === 'admin') {
+      if (t) throw new AppError('FORBIDDEN', 'Admin cevap yazamaz, sadece silebilir.');
+    } else if (s.venues.find((v) => v.id === r.venue_id)?.owner_id !== u.id) {
+      throw new AppError('FORBIDDEN', 'Sadece bu mekanın sahibi cevap yazabilir.');
+    }
+    if (t && (t.length < 2 || t.length > 300)) throw new AppError('REPLY', 'Cevap 2-300 karakter olmalı.');
+    r.owner_reply = t;
+    r.owner_reply_at = t ? iso() : null;
+    await save(s);
+  },
+
+  async voteReview(reviewId, on) {
+    await delay();
+    const { s, u } = await currentUser();
+    // Supabase'deki vote_review ile aynı kurallar
+    if (!isVerified(u)) throw new AppError('VERIFY', 'Oy vermek için öğrenci doğrulaman güncel olmalı.');
+    const r = s.reviews.find((x) => x.id === reviewId && visible(x) && s.venues.some((v) => v.id === x.venue_id && v.is_active));
+    if (!r) throw new AppError('NOT_FOUND', 'Yorum bulunamadı.');
+    if (r.user_id === u.id) throw new AppError('VOTE', 'Kendi yorumuna oy veremezsin.');
+    s.votes ??= [];
+    const has = s.votes.some((x) => x.review_id === reviewId && x.user_id === u.id);
+    if (on && !has) s.votes.push({ review_id: reviewId, user_id: u.id });
+    if (!on) s.votes = s.votes.filter((x) => !(x.review_id === reviewId && x.user_id === u.id));
+    await save(s);
+    return s.votes.filter((x) => x.review_id === reviewId).length;
   },
 
   async deleteReview(venueId) {
@@ -714,6 +812,7 @@ export const demoApi: Api = {
     const gone = s.reviews.filter((r) => r.user_id === u.id && r.venue_id === venueId).map((r) => r.id);
     s.reviews = s.reviews.filter((r) => !gone.includes(r.id));
     s.reports = (s.reports ?? []).filter((x) => !x.review_id || !gone.includes(x.review_id));
+    s.votes = (s.votes ?? []).filter((x) => !gone.includes(x.review_id));
     await save(s);
   },
 
@@ -1038,6 +1137,56 @@ export const demoApi: Api = {
     const problem = validateVenue({ ...next, address: next.address, description: next.description });
     if (problem) throw new AppError('VENUE', problem);
     Object.assign(v, patch);
+    await save(s);
+  },
+
+  async venuePhotos(venueId) {
+    const { s } = await currentUser();
+    return photosOf(s, venueId);
+  },
+
+  async addVenuePhoto(venueId, picked) {
+    const { s, u } = await currentUser();
+    photoGuard(s, u, venueId);
+    s.photos ??= [];
+    if (s.photos.filter((x) => x.venue_id === venueId).length >= MAX_PHOTOS) {
+      throw new AppError('PHOTO', 'Bir mekana en fazla 6 fotoğraf eklenebilir.');
+    }
+    // Demo verisi tarayıcıda tutulduğu için daha küçük kaydedilir
+    const p = await preparePhoto(picked, 900, 0.6);
+    const pos = Math.max(-1, ...s.photos.filter((x) => x.venue_id === venueId).map((x) => x.position)) + 1;
+    s.photos.push({ id: uid(), venue_id: venueId, url: `data:image/jpeg;base64,${p.base64}`, position: pos });
+    await save(s);
+  },
+
+  async deleteVenuePhoto(photoId) {
+    const { s, u } = await currentUser();
+    const ph = (s.photos ?? []).find((x) => x.id === photoId);
+    if (!ph) throw new AppError('NOT_FOUND', 'Fotoğraf bulunamadı.');
+    photoGuard(s, u, ph.venue_id);
+    s.photos = (s.photos ?? []).filter((x) => x.id !== photoId);
+    await save(s);
+  },
+
+  async setVenueCover(photoId) {
+    const { s, u } = await currentUser();
+    const ph = (s.photos ?? []).find((x) => x.id === photoId);
+    if (!ph) throw new AppError('NOT_FOUND', 'Fotoğraf bulunamadı.');
+    photoGuard(s, u, ph.venue_id);
+    ph.position = Math.min(...(s.photos ?? []).filter((x) => x.venue_id === ph.venue_id).map((x) => x.position)) - 1;
+    await save(s);
+  },
+
+  async setVenueHours(venueId, hours) {
+    await delay();
+    const { s, u } = await currentUser();
+    const v = s.venues.find((x) => x.id === venueId);
+    if (!v) throw new AppError('NOT_FOUND', 'Mekan bulunamadı.');
+    // Supabase ile aynı: sadece kendi mekanı ya da admin
+    if (v.owner_id !== u.id && u.role !== 'admin') throw new AppError('FORBIDDEN', 'Sadece bu mekanın sahibi saatleri değiştirebilir.');
+    const problem = hoursProblem(hours);
+    if (problem) throw new AppError('HOURS', problem);
+    v.hours = hours ? normalizeHours(hours) : null;
     await save(s);
   },
 

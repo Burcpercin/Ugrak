@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { VenueListItem } from '@/lib/types';
+import { openLabel, openState } from '@/lib/hours';
 import { formatDistance } from '@/lib/universities';
 import { CATEGORY_LABEL, colors, fonts } from '@/theme';
 import { priceText } from '../VenueCard';
@@ -124,6 +125,7 @@ export function VenueMap({
                     {CATEGORY_LABEL[sel.v.category] ?? sel.v.category} · {priceText(sel.v.price_level)}
                     {sel.d != null ? ` · ${formatDistance(sel.d)}` : ''}
                   </Small>
+                  {openLabel(openState(sel.v.hours)) ? <Small numberOfLines={1}>🕒 {openLabel(openState(sel.v.hours))}</Small> : null}
                   {sel.v.campaigns.length > 0 ? (
                     <Small style={{ color: colors.orange, fontWeight: '700' }} numberOfLines={1}>
                       ★ {sel.v.campaigns[0].discount_text} · {sel.v.campaigns[0].title}

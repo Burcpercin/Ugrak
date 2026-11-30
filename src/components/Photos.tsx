@@ -1,0 +1,154 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { api, errorMessage } from '@/lib/api';
+import { MAX_PHOTOS, pickPhoto } from '@/lib/photos';
+import type { VenuePhoto } from '@/lib/types';
+import { CATEGORY_LABEL, colors, fonts } from '@/theme';
+import { Banner, Button, Row, Small } from './ui';
+
+const CATEGORY_EMOJI: Record<string, string> = {
+  kafe: '☕',
+  restoran: '🍲',
+  fastfood: '🌯',
+  tatli: '🍰',
+  'kutuphane-kafe': '📚',
+};
+
+/** Fotoğraf yoksa kategoriye göre sade bir kapak. */
+export function PhotoPlaceholder({ category, height }: { category: string; height: number }) {
+  return (
+    <View style={{ height, backgroundColor: colors.grey, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontSize: Math.round(height / 3) }}>{CATEGORY_EMOJI[category] ?? '📍'}</Text>
+      <Small>{CATEGORY_LABEL[category] ?? ''} · fotoğraf yok</Small>
+    </View>
+  );
+}
+
+/** Mekan sayfası: büyük fotoğraf + küçük resimler. */
+export function PhotoGallery({ photos, category, name }: { photos: VenuePhoto[] | undefined; category: string; name: string }) {
+  const [i, setI] = useState(0);
+  const list = photos ?? [];
+  useEffect(() => setI(0), [list.length]);
+  if (list.length === 0) return <PhotoPlaceholder category={category} height={220} />;
+  const cur = list[Math.min(i, list.length - 1)];
+  return (
+    <View>
+      <Image
+        source={{ uri: cur.url }}
+        accessibilityLabel={`${name} fotoğrafı ${i + 1}/${list.length}`}
+        resizeMode="cover"
+        style={{ width: '100%', height: 260, backgroundColor: colors.grey }}
+      />
+      {list.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }} contentContainerStyle={{ gap: 8 }}>
+          {list.map((p, k) => (
+            <Pressable
+              key={p.id}
+              onPress={() => setI(k)}
+              accessibilityRole="button"
+              accessibilityLabel={`Fotoğraf ${k + 1}`}
+              style={{ borderWidth: 3, borderColor: k === i ? colors.orange : colors.ink }}
+            >
+              <Image source={{ uri: p.url }} style={{ width: 64, height: 48 }} resizeMode="cover" />
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Mekan sahibi paneli ve admin için fotoğraf yönetimi: ekle, sil, kapak yap.
+ * Yetki sunucuda da kontrol edilir (sadece kendi mekanı / admin).
+ */
+export function PhotoManager({ venueId, onChanged }: { venueId: string; onChanged?: () => void }) {
+  const [photos, setPhotos] = useState<VenuePhoto[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+
+  const reload = useCallback(async () => {
+    try {
+      setPhotos(await api.venuePhotos(venueId));
+    } catch (e) {
+      setMsg({ kind: 'error', text: errorMessage(e) });
+    }
+  }, [venueId]);
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  async function run(key: string, fn: () => Promise<void>, ok: string) {
+    setBusy(key);
+    setMsg(null);
+    try {
+      await fn();
+      await reload();
+      onChanged?.();
+      setMsg({ kind: 'ok', text: ok });
+    } catch (e) {
+      setMsg({ kind: 'error', text: errorMessage(e) });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const full = (photos?.length ?? 0) >= MAX_PHOTOS;
+  return (
+    <View>
+      <Small style={{ marginBottom: 10 }}>
+        En fazla {MAX_PHOTOS} fotoğraf. İlk fotoğraf kapak olur. Yüklemeden önce fotoğraf küçültülür ve içindeki konum bilgisi
+        silinir. Müşterilerin yüzü net görünen fotoğraf yükleme (KVKK).
+      </Small>
+      <Row style={{ flexWrap: 'wrap', gap: 10 }}>
+        {(photos ?? []).map((p, k) => (
+          <View key={p.id} style={{ width: 150, borderWidth: 3, borderColor: k === 0 ? colors.orange : colors.ink, backgroundColor: colors.card }}>
+            <Image source={{ uri: p.url }} style={{ width: '100%', height: 100 }} resizeMode="cover" accessibilityLabel={`Fotoğraf ${k + 1}`} />
+            <View style={{ padding: 6, gap: 4 }}>
+              {k === 0 ? (
+                <Text style={{ fontFamily: fonts.pixel, fontSize: 15, color: colors.orange }}>★ KAPAK</Text>
+              ) : (
+                <Pressable
+                  onPress={() => run(`kapak-${p.id}`, () => api.setVenueCover(p.id), 'Kapak fotoğrafı değişti.')}
+                  disabled={!!busy}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Fotoğraf ${k + 1}'i kapak yap`}
+                >
+                  <Small style={{ color: colors.blue, fontWeight: '700' }}>Kapak yap</Small>
+                </Pressable>
+              )}
+              <Pressable
+                onPress={() => run(`sil-${p.id}`, () => api.deleteVenuePhoto(p.id), 'Fotoğraf silindi.')}
+                disabled={!!busy}
+                accessibilityRole="button"
+                accessibilityLabel={`Fotoğraf ${k + 1}'i sil`}
+              >
+                <Small style={{ color: colors.red, fontWeight: '700' }}>{busy === `sil-${p.id}` ? 'Siliniyor…' : 'Sil'}</Small>
+              </Pressable>
+            </View>
+          </View>
+        ))}
+      </Row>
+      {photos && photos.length === 0 ? <Small style={{ marginBottom: 8 }}>Henüz fotoğraf yok.</Small> : null}
+      {msg ? <Banner kind={msg.kind} text={msg.text} /> : null}
+      <Button
+        small
+        title={full ? 'EN FAZLA 6 FOTOĞRAF' : '+ FOTOĞRAF EKLE'}
+        disabled={full || !!busy}
+        loading={busy === 'ekle'}
+        style={{ alignSelf: 'flex-start', marginTop: 10 }}
+        onPress={async () => {
+          setMsg(null);
+          let picked;
+          try {
+            picked = await pickPhoto();
+          } catch (e) {
+            return setMsg({ kind: 'error', text: errorMessage(e) });
+          }
+          if (!picked) return;
+          await run('ekle', () => api.addVenuePhoto(venueId, picked), 'Fotoğraf eklendi; öğrenciler mekan sayfasında görüyor.');
+        }}
+      />
+    </View>
+  );
+}

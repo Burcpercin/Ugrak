@@ -19,7 +19,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     body: [
       'Kimlik/iletişim: okul e-posta adresi, kullanıcının seçtiği takma ad.',
       'Eğitim: e-posta alan adından belirlenen üniversite ve öğrencilik doğrulama tarihi.',
-      'Kullanıcı içeriği: mekanlara verilen puanlar, yorumlar, favoriler, pixel avatar tercihleri, yorum şikayetleri ve mekan bilgisi bildirimleri.',
+      'Kullanıcı içeriği: mekanlara verilen puanlar, yorumlar ve etiketler, "faydalı" oyları, favoriler, pixel avatar tercihleri, yorum şikayetleri ve mekan bilgisi bildirimleri. Mekan sahipleri ayrıca mekan fotoğrafı yükler; fotoğraflar yüklenmeden önce küçültülür ve içindeki konum bilgisi silinir.',
       'İşlem güvenliği: şifrenin geri döndürülemez özeti (hash), oturum bilgileri, giriş zamanları.',
       'Kampanya kullanımı: alınan kampanya kodları, oluşturulma ve kullanım zamanı.',
       'Uğrak; kimlik numarası, öğrenci belgesi ya da özel nitelikli kişisel veri toplamaz.',

@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import type { Scores } from '@/lib/types';
+import { MAX_TAGS, TAGS, cleanTags } from '@/lib/tags';
 import { CRITERIA, colors, fonts, scoreColor } from '@/theme';
-import { Banner, Box, Button, H3, Row, Small } from './ui';
+import { Banner, Box, Button, Chip, H3, Row, Small } from './ui';
 
 const EMPTY: Scores = { price: 0, study: 0, portion: 0, vibe: 0 };
 
 export function ReviewForm({
   initial,
   initialComment,
+  initialTags,
   isEdit,
   busy,
   error,
@@ -17,20 +19,26 @@ export function ReviewForm({
 }: {
   initial?: Scores | null;
   initialComment?: string | null;
+  initialTags?: string[] | null;
   isEdit: boolean;
   busy: boolean;
   error: string | null;
-  onSave: (s: Scores, comment: string) => void;
+  onSave: (s: Scores, comment: string, tags: string[]) => void;
   onDelete?: () => void;
 }) {
   const [scores, setScores] = useState<Scores>(initial ?? EMPTY);
   const [comment, setComment] = useState(initialComment ?? '');
+  const [tags, setTags] = useState<string[]>(cleanTags(initialTags));
   const [touched, setTouched] = useState(false);
 
   useEffect(() => {
     setScores(initial ?? EMPTY);
     setComment(initialComment ?? '');
-  }, [initial?.price, initial?.study, initial?.portion, initial?.vibe, initialComment]);
+    setTags(cleanTags(initialTags));
+  }, [initial?.price, initial?.study, initial?.portion, initial?.vibe, initialComment, (initialTags ?? []).join(',')]);
+
+  const toggleTag = (k: string) =>
+    setTags((t) => (t.includes(k) ? t.filter((x) => x !== k) : t.length >= MAX_TAGS ? t : [...t, k]));
 
   const complete = Object.values(scores).every((v) => v >= 1);
 
@@ -72,6 +80,18 @@ export function ReviewForm({
         </View>
       ))}
 
+      <Row style={{ justifyContent: 'space-between', marginTop: 4, marginBottom: 6 }}>
+        <Text style={{ fontFamily: fonts.pixel, fontSize: 17, color: colors.ink }}>Etiketler (isteğe bağlı)</Text>
+        <Small>
+          {tags.length}/{MAX_TAGS}
+        </Small>
+      </Row>
+      <Row style={{ flexWrap: 'wrap', marginBottom: 8 }}>
+        {TAGS.map((t) => (
+          <Chip key={t.key} label={t.label} active={tags.includes(t.key)} onPress={() => toggleTag(t.key)} />
+        ))}
+      </Row>
+
       <Text style={{ fontFamily: fonts.pixel, fontSize: 17, color: colors.ink, marginTop: 4, marginBottom: 6 }}>
         Yorum (isteğe bağlı)
       </Text>
@@ -104,7 +124,7 @@ export function ReviewForm({
           loading={busy}
           onPress={() => {
             setTouched(true);
-            if (complete) onSave(scores, comment);
+            if (complete) onSave(scores, comment, tags);
           }}
         />
         {isEdit && onDelete ? <Button title="Sil" variant="danger" small onPress={onDelete} /> : null}

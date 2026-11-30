@@ -18,6 +18,9 @@ import { priceText } from '@/components/VenueCard';
 import { Badge, Banner, Box, Button, H1, H2, H3, Loading, P, Row, ScoreBar, ScoreTile, Small } from '@/components/ui';
 import { ConfirmButton } from '@/components/PanelKit';
 import { ReportSheet } from '@/components/ReportSheet';
+import { HoursTable, OpenBadge } from '@/components/Hours';
+import { PhotoGallery } from '@/components/Photos';
+import { tagLabel, tagLabels, topTags } from '@/lib/tags';
 import { REVIEW_REPORT_REASONS, VENUE_REPORT_REASONS } from '@/lib/reports';
 import { CATEGORY_LABEL, CRITERIA, colors, fonts } from '@/theme';
 
@@ -80,12 +83,12 @@ function MekanDetay() {
   const mine = reviews.find((r) => r.is_mine) ?? null;
   const dist = origin ? distanceMeters(origin.lat, origin.lng, v.lat, v.lng) : null;
 
-  async function save(scores: Scores, comment: string) {
+  async function save(scores: Scores, comment: string, tags: string[]) {
     setFormError(null);
     setSaved(null);
     setBusy(true);
     try {
-      await api.saveReview(v.id, scores, comment);
+      await api.saveReview(v.id, scores, comment, tags);
       await load();
       setSaved(mine ? 'Puanın güncellendi.' : 'Teşekkürler! Puanın kaydedildi.');
     } catch (e) {
@@ -137,6 +140,11 @@ function MekanDetay() {
               ? ` · ${origin?.source === 'gps' ? 'sana' : origin?.label + ' konumuna'} ${formatDistance(dist)}${dist < 3000 ? ` (yürüyüş ~${Math.max(1, Math.round(dist / 80))} dk)` : ''}`
               : ''}
           </P>
+          {v.hours ? (
+            <View style={{ alignSelf: 'flex-start', marginTop: 6 }}>
+              <OpenBadge hours={v.hours} />
+            </View>
+          ) : null}
           {canReport ? (
             <Pressable
               onPress={() => {
@@ -166,20 +174,9 @@ function MekanDetay() {
   const left = (
     <View style={{ gap: 20 }}>
       <View style={{ flexDirection: isWide ? 'row' : 'column', gap: 20, alignItems: 'stretch' }}>
-        <View
-          style={{
-            ...column(isWide, 1),
-            minHeight: isWide ? 180 : 120,
-            borderWidth: 3,
-            borderColor: colors.ink,
-            backgroundColor: colors.grey,
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 16,
-          }}
-        >
-          <Small>[ mekan fotoğrafı — V2 ]</Small>
-          {v.description ? <P style={{ marginTop: 10, fontSize: 14, textAlign: 'center' }}>{v.description}</P> : null}
+        <View style={{ ...column(isWide, 1), borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.card }}>
+          <PhotoGallery photos={v.photos} category={v.category} name={v.name} />
+          {v.description ? <P style={{ padding: 12, fontSize: 14 }}>{v.description}</P> : null}
         </View>
         <View style={column(isWide, 1.2)}>
           <Box style={isWide ? { height: '100%' } : undefined}>
@@ -193,6 +190,20 @@ function MekanDetay() {
             {CRITERIA.map((c) => (
               <ScoreBar key={c.key} label={c.label} value={(stats as any)[`avg_${c.key}`]} />
             ))}
+            {topTags(stats.tag_counts).length > 0 ? (
+              <View style={{ borderTopWidth: 2, borderColor: colors.ink, marginTop: 12, paddingTop: 10 }}>
+                <H3 style={{ fontSize: 18, marginBottom: 6 }}>Öğrenciler ne diyor?</H3>
+                <Row style={{ flexWrap: 'wrap', gap: 6 }}>
+                  {topTags(stats.tag_counts).map(([k, n]) => (
+                    <Badge key={k} text={`${tagLabel(k)} · ${n}`} bg={colors.blueSoft} />
+                  ))}
+                </Row>
+              </View>
+            ) : null}
+            <View style={{ borderTopWidth: 2, borderColor: colors.ink, marginTop: 12, paddingTop: 10 }}>
+              <H3 style={{ fontSize: 18, marginBottom: 4 }}>Çalışma saatleri</H3>
+              <HoursTable hours={v.hours} />
+            </View>
           </Box>
         </View>
       </View>
@@ -224,6 +235,16 @@ function MekanDetay() {
                     ))}
                   </Row>
                   {r.comment ? <P style={{ marginTop: 8, fontSize: 14 }}>{r.comment}</P> : null}
+                  {r.tags && r.tags.length > 0 ? (
+                    <Small style={{ marginTop: 6 }}>{tagLabels(r.tags)}</Small>
+                  ) : null}
+                  {r.owner_reply ? (
+                    <View style={{ marginTop: 8, borderLeftWidth: 4, borderColor: colors.orange, backgroundColor: colors.orangeSoft, padding: 8 }}>
+                      <Small style={{ color: colors.ink, fontWeight: '700' }}>🏪 Mekanın cevabı</Small>
+                      <P style={{ fontSize: 14, marginTop: 2 }}>{r.owner_reply}</P>
+                    </View>
+                  ) : null}
+                  <HelpfulButton r={r} canVote={canReport && !isMine} onChanged={load} />
                   {canReport && !isMine ? (
                     r.reported_by_me ? (
                       <Small style={{ marginTop: 8 }}>⚑ Şikayet ettin · inceleniyor</Small>
@@ -243,7 +264,7 @@ function MekanDetay() {
                   ) : null}
                   {isAdmin && !isMine ? (
                     // Admin denetimi: yorumu bulunduğu yerden gizler. Yetkiyi veritabanı ayrıca kontrol eder.
-                    <View style={{ marginTop: 10, alignSelf: 'flex-start' }}>
+                    <Row style={{ marginTop: 10, gap: 10, flexWrap: 'wrap' }}>
                       <ConfirmButton
                         title="Gizle"
                         confirmTitle="GİZLENSİN Mİ?"
@@ -266,7 +287,28 @@ function MekanDetay() {
                           }
                         }}
                       />
-                    </View>
+                      {r.owner_reply ? (
+                        <ConfirmButton
+                          title="Mekan cevabını sil"
+                          confirmTitle="CEVAP SİLİNSİN Mİ?"
+                          variant="secondary"
+                          loading={hiding === `cevap-${r.id}`}
+                          onConfirm={async () => {
+                            setHiding(`cevap-${r.id}`);
+                            setModMsg(null);
+                            try {
+                              await api.replyToReview(r.id, null);
+                              await load();
+                              setModMsg({ kind: 'ok', text: 'Mekanın cevabı silindi.' });
+                            } catch (e) {
+                              setModMsg({ kind: 'error', text: errorMessage(e) });
+                            } finally {
+                              setHiding(null);
+                            }
+                          }}
+                        />
+                      ) : null}
+                    </Row>
                   ) : null}
                 </View>
               </Row>
@@ -294,6 +336,7 @@ function MekanDetay() {
         isEdit={!!mine}
         initial={mine ? { price: mine.price, study: mine.study, portion: mine.portion, vibe: mine.vibe } : null}
         initialComment={mine?.comment ?? ''}
+        initialTags={mine?.tags ?? []}
         busy={busy}
         error={formError}
         onSave={save}
@@ -337,5 +380,52 @@ function MekanDetay() {
         }}
       />
     </>
+  );
+}
+
+/** "Faydalı" oyu: öğrenci başkasının yorumuna verir/geri alır; diğerleri sadece toplamı görür. */
+function HelpfulButton({ r, canVote, onChanged }: { r: ReviewItem; canVote: boolean; onChanged: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const n = r.helpful_count ?? 0;
+  if (!canVote) {
+    return n > 0 ? <Small style={{ marginTop: 6 }}>👍 {n} öğrenci faydalı buldu</Small> : null;
+  }
+  return (
+    <View style={{ marginTop: 8 }}>
+      <Pressable
+        onPress={async () => {
+          setBusy(true);
+          setErr(null);
+          try {
+            await api.voteReview(r.id, !r.voted_by_me);
+            await onChanged();
+          } catch (e) {
+            setErr(errorMessage(e));
+          } finally {
+            setBusy(false);
+          }
+        }}
+        disabled={busy}
+        accessibilityRole="button"
+        accessibilityState={{ selected: !!r.voted_by_me, busy }}
+        accessibilityLabel={r.voted_by_me ? 'Faydalı oyunu geri al' : 'Bu yorumu faydalı buldum'}
+        style={{
+          alignSelf: 'flex-start',
+          borderWidth: 2,
+          borderColor: colors.ink,
+          backgroundColor: r.voted_by_me ? colors.greenSoft : colors.paper,
+          paddingHorizontal: 10,
+          paddingVertical: 4,
+          opacity: busy ? 0.6 : 1,
+        }}
+      >
+        <Small style={{ color: colors.ink, fontWeight: '700' }}>
+          👍 {r.voted_by_me ? 'Faydalı buldun' : 'Faydalı'}
+          {n > 0 ? ` · ${n}` : ''}
+        </Small>
+      </Pressable>
+      {err ? <Small style={{ color: colors.red, marginTop: 4 }}>{err}</Small> : null}
+    </View>
   );
 }
