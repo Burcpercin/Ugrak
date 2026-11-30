@@ -24,6 +24,12 @@ const SQL_FILES = [
   '2026-11-26-faz3b-karakter.sql',
   '2026-11-26-faz3c-sikayet.sql',
   '2026-11-28-faz3d-hatirlatma.sql',
+  '2026-11-29-faz3e-konum-duzeltme.sql',
+  '2026-11-30-faz4a-saatler.sql',
+  '2026-11-30-faz4b-etiketler.sql',
+  '2026-11-30-faz4c-faydali.sql',
+  '2026-11-30-faz4d-fotograflar.sql',
+  '2026-11-30-faz4e-sahip-cevabi.sql',
 ];
 
 const db = new PGlite({ extensions: { pgcrypto } });
@@ -48,6 +54,23 @@ await db.exec(`
     $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
   create function auth.jwt() returns jsonb language sql stable as
     $$ select coalesce(nullif(current_setting('test.jwt', true), ''), '{}')::jsonb $$;
+  -- Supabase Storage'ın test için küçük bir taklidi (gerçekte Storage API bu tabloya yazar
+  -- ve kullanıcının kimliğiyle RLS kurallarını uygular).
+  create schema storage;
+  create table storage.buckets (
+    id text primary key, name text, public boolean default false,
+    file_size_limit bigint, allowed_mime_types text[]
+  );
+  create table storage.objects (
+    id uuid primary key default gen_random_uuid(),
+    bucket_id text references storage.buckets (id),
+    name text,
+    owner uuid default auth.uid(),
+    unique (bucket_id, name)
+  );
+  alter table storage.objects enable row level security;
+  grant usage on schema storage to anon, authenticated, service_role;
+  grant select, insert, update, delete on storage.objects to anon, authenticated;
   grant usage on schema auth, public to anon, authenticated, service_role;
   -- Supabase, public şemasında oluşturulan her yeni nesneye anon/authenticated
   -- için varsayılan olarak tam yetki verir; şema dosyaları bunun üstüne kurulur.
@@ -558,6 +581,177 @@ await db.exec(`reset role; update profiles set verified_at = now() - interval '1
 await as('service');
 await allow('sunucu', 'yeni dönemin sonunda tekrar hatırlatılır', `select * from claim_verification_reminders(50)`, (r) => claimed(r) === H.vakti);
 await db.exec('reset role');
+
+// =====================================================================
+// ÇALIŞMA SAATLERİ (Faz 4a)
+// =====================================================================
+const okHours = `'{"pzt":["09:00","23:00"],"sal":["18:00","02:00"],"car":null,"per":["00:00","24:00"]}'`;
+const setH = (venue, h) => `select set_venue_hours('${venue}', ${h}::jsonb)`;
+await as('anon');
+await allow('misafir', 'mekan saatlerini görür', `select hours from venues where id = '${V1}'`, (r) => r.rows[0]?.hours?.pzt?.[0] === '07:30');
+await deny('misafir', 'saat değiştiremez', setH(V1, okHours));
+await as('ali');
+await deny('öğrenci', 'saat değiştiremez (fonksiyon)', setH(V1, okHours));
+await deny('öğrenci', 'saat değiştiremez (doğrudan)', `update venues set hours = ${okHours}::jsonb where id = '${V1}' returning id`);
+await as('mekan');
+await allow('mekan', 'kendi mekanının saatlerini değiştirir', setH(V1, okHours));
+await allow('mekan', 'panel listesinde saatleri görür', `select hours from my_venues()`, (r) => r.rows[0]?.hours?.sal?.[1] === '02:00');
+await deny('mekan', 'başka mekanın saatlerini değiştiremez', setH(V2, okHours));
+await deny('mekan', 'saat dışında mekan bilgisi değiştiremez', `update venues set name = 'Yeni ad' where id = '${V1}' returning id`);
+for (const [why, h] of [
+  ['tek haneli saat', `'{"pzt":["9:00","23:00"]}'`],
+  ['bilinmeyen gün', `'{"monday":["09:00","23:00"]}'`],
+  ['açılış = kapanış', `'{"pzt":["10:00","10:00"]}'`],
+  ['açılış 24:00', `'{"pzt":["24:00","02:00"]}'`],
+  ['geçersiz dakika', `'{"pzt":["09:60","23:00"]}'`],
+  ['üç değer', `'{"pzt":["09:00","12:00","23:00"]}'`],
+  ['metin değer', `'{"pzt":"09:00-23:00"}'`],
+  ['sayı değer', `'{"pzt":[900,2300]}'`],
+  ['dizi kök', `'[["09:00","23:00"]]'`],
+]) await deny('mekan', `geçersiz saat kabul edilmez (${why})`, setH(V1, h));
+await allow('mekan', 'saat bilgisini kaldırabilir', `select set_venue_hours('${V1}', null)`);
+await as('admin');
+await allow('admin', 'her mekanın saatini değiştirir', setH(V2, okHours));
+await allow('admin', 'admin listesinde saatleri görür', `select hours from admin_venues() where id = '${V2}'`, (r) => r.rows[0]?.hours?.per?.[1] === '24:00');
+
+// =====================================================================
+// ÖĞRENCİ ETİKETLERİ (Faz 4b)
+// =====================================================================
+await db.exec(`reset role; update reviews set hidden_at = null, hidden_reason = null where user_id = '${U.ali}' and venue_id = '${V2}'`);
+await as('ali');
+await allow('öğrenci', 'kendi yorumuna etiket ekler', `update reviews set tags = array['priz','sessiz','priz'] where user_id = '${U.ali}' and venue_id = '${V2}' returning tags`,
+  (r) => JSON.stringify(r.rows[0]?.tags) === '["priz","sessiz"]');
+await deny('öğrenci', 'listede olmayan etiket yazamaz', `update reviews set tags = array['berbat'] where user_id = '${U.ali}' and venue_id = '${V2}' returning id`);
+await deny('öğrenci', '5ten fazla etiket yazamaz', `update reviews set tags = array['priz','wifi','sessiz','grup','gece','hizli'] where user_id = '${U.ali}' and venue_id = '${V2}' returning id`);
+await deny('öğrenci', 'başkasının yorumuna etiket yazamaz', `update reviews set tags = array['priz'] where user_id <> '${U.ali}' returning id`);
+await allow('öğrenci', 'yorum akışında etiketleri görür', `select tags from review_feed where venue_id = '${V2}' and is_mine`, (r) => r.rows[0]?.tags?.includes('sessiz'));
+await as('anon');
+await allow('misafir', 'mekan etiket sayılarını görür (kimliksiz toplam)', `select tag_counts from venue_stats where venue_id = '${V2}'`, (r) => r.rows[0]?.tag_counts?.priz >= 1);
+await db.exec(`reset role; update reviews set hidden_at = now(), hidden_reason = 'admin' where user_id = '${U.ali}' and venue_id = '${V2}'`);
+await allow('misafir', 'gizlenen yorumun etiketleri sayılmaz', `select tag_counts from venue_stats where venue_id = '${V2}'`, (r) => !r.rows[0]?.tag_counts?.sessiz);
+await db.exec(`reset role; update reviews set hidden_at = null, hidden_reason = null where user_id = '${U.ali}' and venue_id = '${V2}'`);
+
+// =====================================================================
+// FAYDALI OYU (Faz 4c)
+// =====================================================================
+const RV2 = (await db.query(`select id from reviews where user_id = '${U.ali}' and venue_id = '${V2}'`)).rows[0].id;
+const vote = (on) => `select vote_review('${RV2}', ${on}) as n`;
+const helpful = `select helpful_count, voted_by_me from review_feed where id = '${RV2}'`;
+await as('anon');
+await deny('misafir', 'oy veremez', vote(true));
+await deny('misafir', 'oy tablosunu okuyamaz', `select * from review_votes`);
+await as('eski');
+await deny('öğrenci', 'doğrulaması dolmuşsa oy veremez', vote(true));
+await as('mekan');
+await deny('mekan', 'mekan sahibi oy veremez', vote(true));
+await as('ali');
+await deny('öğrenci', 'kendi yorumuna oy veremez', vote(true));
+await as('ayse');
+await allow('öğrenci', 'başkasının yorumunu faydalı bulur', vote(true), (r) => r.rows[0]?.n === 1);
+await allow('öğrenci', 'ikinci kez basınca sayı artmaz', vote(true), (r) => r.rows[0]?.n === 1);
+await allow('öğrenci', 'kendi oyunu görür', helpful, (r) => r.rows[0]?.helpful_count === 1 && r.rows[0]?.voted_by_me === true);
+await deny('öğrenci', 'oy tablosunu doğrudan okuyamaz', `select * from review_votes`);
+await deny('öğrenci', 'oy tablosuna doğrudan yazamaz', `insert into review_votes (review_id, user_id) values ('${RV2}', '${U.ayse}') returning review_id`);
+await as(S.can);
+await allow('öğrenci', 'ikinci öğrenci oy verir', vote(true), (r) => r.rows[0]?.n === 2);
+await as('ali');
+await allow('öğrenci', 'yazar toplamı görür, kimin verdiğini göremez', helpful, (r) => r.rows[0]?.helpful_count === 2 && r.rows[0]?.voted_by_me === false);
+await as('ayse');
+await allow('öğrenci', 'oyunu geri alır', vote(false), (r) => r.rows[0]?.n === 1);
+await db.exec(`reset role; update reviews set hidden_at = now(), hidden_reason = 'admin' where id = '${RV2}'`);
+await as(S.can);
+await deny('öğrenci', 'gizli yoruma oy veremez', vote(true));
+await db.exec(`reset role; update reviews set hidden_at = null, hidden_reason = null where id = '${RV2}'`);
+await db.exec(`reset role; delete from auth.users where id = '${S.can}'`);
+await allow('hesap silme', 'silinen hesabın oyları da silinir', `select count(*)::int as n from review_votes where review_id = '${RV2}'`, (r) => r.rows[0]?.n === 0);
+
+// =====================================================================
+// MEKAN FOTOĞRAFLARI (Faz 4d)
+// =====================================================================
+const P1 = `${V1}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1.jpg`;
+const P2 = `${V2}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2.jpg`;
+const upload = (name) => `insert into storage.objects (bucket_id, name) values ('venue-photos', '${name}') returning id`;
+await allow('şema', 'fotoğraf klasörü herkese açık, 2 MB ve resim türleriyle sınırlı', `select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'venue-photos'`,
+  (r) => r.rows[0]?.public === true && Number(r.rows[0]?.file_size_limit) === 2097152 && r.rows[0]?.allowed_mime_types.includes('image/jpeg'));
+await as('anon');
+await deny('misafir', 'fotoğraf yükleyemez', upload(P1));
+await as('ali');
+await deny('öğrenci', 'fotoğraf yükleyemez', upload(P1));
+await deny('öğrenci', 'fotoğraf ekleyemez', `select add_venue_photo('${V1}', '${P1}')`);
+await as('mekan');
+await deny('mekan', 'başka mekanın klasörüne yükleyemez', upload(P2));
+await deny('mekan', 'alt klasöre / garip ada yükleyemez', upload(`${V1}/x/../a.jpg`));
+await deny('mekan', 'resim olmayan dosya yükleyemez', upload(`${V1}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa9.svg`));
+await deny('mekan', 'başka klasöre yükleyemez', upload(`zzz/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1.jpg`));
+await deny('mekan', 'yüklenmemiş dosyayı bağlayamaz', `select add_venue_photo('${V1}', '${P1}')`);
+await allow('mekan', 'kendi mekanına fotoğraf yükler', upload(P1), ONE);
+await deny('mekan', 'fotoğrafı başka mekana bağlayamaz', `select add_venue_photo('${V2}', '${P1}')`);
+await allow('mekan', 'fotoğrafı kendi mekanına ekler', `select add_venue_photo('${V1}', '${P1}') as id`, ONE);
+const PH1 = (await db.query(`select id from venue_photos where path = '${P1}'`)).rows[0]?.id;
+for (let i = 2; i <= 6; i++) {
+  const n = `${V1}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaab${i}.jpg`;
+  await db.query(upload(n)); await db.query(`select add_venue_photo('${V1}', '${n}')`);
+}
+const P7 = `${V1}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaab7.jpg`;
+await db.query(upload(P7));
+await deny('mekan', 'en fazla 6 fotoğraf', `select add_venue_photo('${V1}', '${P7}')`);
+await allow('mekan', 'kapak fotoğrafını seçer', `select set_venue_cover('${PH1}')`);
+await deny('mekan', 'fotoğraf tablosuna doğrudan yazamaz', `insert into venue_photos (venue_id, path) values ('${V1}', '${P7}') returning id`);
+await as('anon');
+await allow('misafir', 'açık mekanın fotoğraflarını görür', `select path from venue_photos where venue_id = '${V1}' order by position`, (r) => r.rows.length === 6 && r.rows[0].path === P1);
+await deny('misafir', 'fotoğraf silemez', `select delete_venue_photo('${PH1}')`);
+await deny('misafir', 'fotoğraf dosya listesini göremez', `select name from storage.objects where bucket_id = 'venue-photos'`);
+await deny('misafir', 'fotoğraf dosyası silemez', `delete from storage.objects where name = '${P1}' returning id`);
+await as('ali');
+await deny('öğrenci', 'fotoğraf silemez', `select delete_venue_photo('${PH1}')`);
+await deny('öğrenci', 'fotoğraf dosyası silemez', `delete from storage.objects where name = '${P1}' returning id`);
+await as('mekan');
+await allow('mekan', 'kendi fotoğrafını siler (yolunu alır)', `select delete_venue_photo('${PH1}') as p`, (r) => r.rows[0]?.p === P1);
+await allow('mekan', 'kendi dosyasını siler', `delete from storage.objects where name = '${P1}' returning id`, ONE);
+await as('admin');
+await allow('admin', 'her mekana fotoğraf yükler', upload(P2), ONE);
+await allow('admin', 'her mekana fotoğraf ekler', `select add_venue_photo('${V2}', '${P2}')`, ONE);
+await db.exec(`reset role; update venues set is_active = false where id = '${V2}'`);
+await as('anon');
+await deny('misafir', 'kapalı mekanın fotoğraflarını göremez', `select path from venue_photos where venue_id = '${V2}'`);
+await as('admin');
+await allow('admin', 'kapalı mekanın fotoğraflarını görür', `select path from venue_photos where venue_id = '${V2}'`, ONE);
+await db.exec(`reset role; update venues set is_active = true where id = '${V2}'`);
+
+// =====================================================================
+// SAHİP CEVABI (Faz 4e)
+// =====================================================================
+await db.exec(`reset role; insert into reviews (user_id, venue_id, price, study, portion, vibe, comment)
+  values ('${U.ayse}', '${V1}', 3, 3, 3, 3, 'Cevap testi') on conflict (user_id, venue_id) do update set comment = 'Cevap testi', hidden_at = null, hidden_reason = null`);
+const RV1 = (await db.query(`select id from reviews where user_id = '${U.ayse}' and venue_id = '${V1}'`)).rows[0].id;
+const reply = (t) => `select reply_to_review('${RV1}', ${t === null ? 'null' : `'${t}'`})`;
+const replyOf = `select owner_reply, owner_reply_at from review_feed where id = '${RV1}'`;
+await as('anon');
+await deny('misafir', 'cevap yazamaz', reply('Teşekkürler'));
+await as('ayse');
+await deny('öğrenci', 'mekan adına cevap yazamaz', reply('Teşekkürler'));
+await deny('öğrenci', 'cevap sütununu doğrudan yazamaz', `update reviews set owner_reply = 'x' where id = '${RV1}' returning id`);
+await as('mekan');
+await deny('mekan', 'çok kısa cevap kabul edilmez', reply('a'));
+await deny('mekan', '300 karakterden uzun cevap kabul edilmez', reply('x'.repeat(301)));
+await allow('mekan', 'kendi mekanındaki yoruma cevap yazar', reply('Teşekkürler, bekleriz!'));
+await allow('mekan', 'cevabını düzenler', reply('Teşekkürler, yine bekleriz!'));
+await deny('mekan', 'başka mekanın yorumuna cevap yazamaz', `select reply_to_review('${RV2}', 'Merhaba')`);
+await as('anon');
+await allow('misafir', 'cevabı yorumun altında görür', replyOf, (r) => r.rows[0]?.owner_reply === 'Teşekkürler, yine bekleriz!' && r.rows[0]?.owner_reply_at);
+await as('admin');
+await deny('admin', 'mekan adına cevap yazamaz', reply('Admin cevabı'));
+await allow('admin', 'uygunsuz cevabı silebilir', reply(null));
+await as('anon');
+await allow('misafir', 'silinen cevap görünmez', replyOf, (r) => r.rows[0]?.owner_reply === null);
+await as('mekan');
+await allow('mekan', 'cevabı yeniden yazar', reply('Teşekkürler!'));
+await db.exec(`reset role; update reviews set hidden_at = now(), hidden_reason = 'admin' where id = '${RV1}'`);
+await as('mekan');
+await deny('mekan', 'gizlenen yoruma cevap yazamaz', reply('Merhaba'));
+await as('anon');
+await deny('misafir', 'gizlenen yorumun cevabını göremez', replyOf);
+await db.exec(`reset role; update reviews set hidden_at = null, hidden_reason = null where id = '${RV1}'`);
 
 // =====================================================================
 // ŞEMA: eski kampüs alanları kaldırıldı (Faz 3)
