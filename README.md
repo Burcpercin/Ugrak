@@ -54,6 +54,22 @@ Uygulama kimliği: `com.ugrak.app` (app.json). Adres şeması: `ugrak://`.
 Link telefonda açılınca uygulama açılır ve oturum otomatik kurulur. Link başka cihazda açılsa bile e-posta doğrulanır; kullanıcı uygulamada **Giriş yap** ile devam eder.
 
 Web için yayın dosyası üretmek: `npm run build:web` → `dist/` klasörü (Netlify/Vercel’e sürüklenip yayınlanabilir; SPA olduğu için tüm yollar `index.html`’e yönlenmeli).
+
+### Web yayını (EAS Hosting)
+
+APK ile aynı Expo hesabı kullanılır; ayrıca sunucu ayarı gerekmez.
+
+1. İlk kez: `npx eas-cli@latest login` (Expo hesabınla).
+2. Yayınla: `npm run deploy:web` → `.env`'deki Supabase bilgileriyle web derlenir ve yayınlanır. Komut sonunda
+   `https://ugrak--….expo.app` gibi kalıcı bir adres verir. (İlk seferde alt alan adı sorarsa `ugrak` yaz.)
+3. Supabase → Authentication → URL Configuration:
+   - **Site URL** → bu adres (mekan sahibine giden "şifreni belirle" ve doğrulama linkleri buraya döner)
+   - **Redirect URLs** → `bu-adres/**` ekle
+4. Supabase → Edge Functions → Secrets → `APP_URL` = bu adres (hatırlatma mailinde "Doğrulamayı yenile" butonu çıkar).
+5. Kontrol: adresi telefonda ve bilgisayarda aç, misafir olarak gez, bir öğrenci hesabıyla giriş yap.
+
+Not: `.env` dosyası GitHub'a gitmez; içindeki anahtar zaten herkese açık olan "publishable" anahtardır
+(güvenlik veritabanı kurallarıyla sağlanır, testler: `npm run test:db`).
 Tek dosyalık demo sayfası üretmek için: `python3 scripts/tek-dosya-web.py dist demo.html` (JS ve fontlar HTML’in içine gömülür).
 
 ## İki çalışma modu
@@ -80,7 +96,7 @@ Admin bir başvuruyu onaylayınca sahibine giden "şifreni belirle" maili demo g
    Tablolar, RLS kuralları, edu kontrol tetikleyicisi, fonksiyonlar ve örnek veri kurulur.
    Ardından `supabase/` içindeki tarihli güncelleme dosyalarını **tarih sırasıyla** aynı şekilde çalıştır
    (`2026-11-03-arel-alan-adi.sql`, `2026-11-04-faz1-guvenlik-misafir-kampus.sql`,
-   `2026-11-05-faz2-paneller.sql`, `2026-11-26-faz3-sertlestirme.sql`, `2026-11-26-faz3b-karakter.sql`, `2026-11-26-faz3c-sikayet.sql`, `2026-11-28-faz3d-hatirlatma.sql`, `2026-11-29-faz3e-konum-duzeltme.sql`). Güncellemeler iki kez çalıştırılsa da sorun çıkarmaz; ama sırayı bozma
+   `2026-11-05-faz2-paneller.sql`, `2026-11-26-faz3-sertlestirme.sql`, `2026-11-26-faz3b-karakter.sql`, `2026-11-26-faz3c-sikayet.sql`, `2026-11-28-faz3d-hatirlatma.sql`, `2026-11-29-faz3e-konum-duzeltme.sql`, `2026-11-30-faz4a-saatler.sql`, `2026-11-30-faz4b-etiketler.sql`, `2026-11-30-faz4c-faydali.sql`, `2026-11-30-faz4d-fotograflar.sql`, `2026-11-30-faz4e-sahip-cevabi.sql`). Güncellemeler iki kez çalıştırılsa da sorun çıkarmaz; ama sırayı bozma
    (eski bir dosyayı yenisinden sonra tek başına çalıştırırsan sonrakini yeniden çalıştır).
 3. **Authentication → Sign In / Providers → Email**: *Confirm email* açık olmalı.
 4. **Authentication → URL Configuration**: *Site URL* olarak uygulamanın adresini yaz (yerelde `http://localhost:8081`).
@@ -205,6 +221,9 @@ docs/                     Gereksinim analizi
   Şikayet tablosuna doğrudan erişim yok (sadece fonksiyonlar); şikayet edeni kimse göremez. 3 farklı öğrenciden
   şikayet alan yorum admin bakana kadar gizlenir; admin "sorun yok" derse yazar metni değiştirene kadar tekrar gizlenmez.
 - Karakter (avatar) verisi veritabanında doğrulanır: sadece bilinen alanlar ve geçerli değerler yazılabilir.
+- Mekan fotoğrafları: Supabase Storage `venue-photos` klasörü (herkes görür; yükleme/silme sadece sahibi ve admin).
+  Mekan başına en fazla 6, dosya başına en fazla 2 MB, sadece JPEG/PNG/WEBP. Uygulama yüklemeden önce küçültür ve
+  yeniden kaydeder (EXIF/konum bilgisi silinir).
 - Harita (Keşfet): Leaflet + OpenStreetMap; API anahtarı yok. Leaflet sabit sürümle ve bütünlük kontrolüyle (SRI) yüklenir,
   mekan adları haritaya metin olarak yazılır (HTML çalışmaz), konum cihazdan çıkmaz. Telefonda harita içinde başka sayfaya
   gidilemez; OpenStreetMap kuralı gereği uygulama kendini tanıtır (User-Agent) ve atıf her zaman görünür.
