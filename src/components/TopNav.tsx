@@ -23,7 +23,9 @@ export function TopNav() {
   const router = useRouter();
   const pathname = usePathname();
   const { profile, avatar, access } = useAuth();
-  const { isWide, isNative } = useLayout();
+  const { isWide, isNative, width } = useLayout();
+  // Çok dar telefonlarda (ör. iPhone SE) sekme yazıları sığsın diye ikonlar gizlenir.
+  const tinyNav = width < 360;
   const insets = useSafeAreaInsets();
   const uni = universityById(profile?.university_id);
 
@@ -59,6 +61,85 @@ export function TopNav() {
     );
   }
 
+  const links = (narrow: boolean) =>
+    LINKS.map((l) => {
+      const on = active(l.href);
+      return (
+        <Pressable
+          key={l.href}
+          onPress={() => router.push(l.href)}
+          accessibilityRole="link"
+          accessibilityState={{ selected: on }}
+          style={({ hovered }: any) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: narrow ? 6 : 8,
+            paddingHorizontal: narrow ? 6 : 12,
+            paddingVertical: narrow ? 6 : 8,
+            borderWidth: 3,
+            borderColor: on ? colors.ink : 'transparent',
+            backgroundColor: on ? colors.orange : hovered ? colors.orangeSoft : 'transparent',
+            ...(narrow ? { flexGrow: 1, flexBasis: 'auto' } : null),
+          })}
+        >
+          {narrow && tinyNav ? null : <Icon name={l.icon} color={colors.ink} size={narrow ? 15 : 17} strokeWidth={2.25} />}
+          <Text numberOfLines={1} style={{ fontFamily: fonts.pixel, fontSize: narrow ? 16 : 18, color: colors.ink }}>
+            {l.label}
+          </Text>
+        </Pressable>
+      );
+    });
+
+  const avatarLink = (
+    <Pressable
+      onPress={() => router.push('/profil')}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
+      accessibilityRole="link"
+      accessibilityLabel="Profilim"
+    >
+      {isWide ? (
+        <View style={{ alignItems: 'flex-end' }}>
+          <Text style={{ fontFamily: fonts.pixel, fontSize: 17, color: colors.ink }}>
+            {access === 'guest' ? 'Misafir' : profile?.display_name}
+          </Text>
+          <Text style={{ fontSize: 12, color: colors.muted }}>
+            {access === 'guest'
+              ? 'Giriş yap / kayıt ol'
+              : access === 'owner'
+                ? 'Mekan hesabı'
+                : `${uni?.short_name ?? ''} · ${access === 'student' ? 'Öğrenci' : 'Doğrulama gerekli'}`}
+          </Text>
+        </View>
+      ) : null}
+      <Avatar config={avatar} size={30} framed bg={colors.orangeSoft} />
+    </Pressable>
+  );
+
+  const logo = (
+    <Pressable onPress={() => router.push('/kesfet')} accessibilityRole="link" accessibilityLabel="Uğrak ana sayfa">
+      <Logo size={isWide ? 30 : 24} />
+    </Pressable>
+  );
+
+  // Dar ekran (telefon tarayıcısı): üstte logo + avatar, altında eşit genişlikte üç sekme.
+  if (!isWide) {
+    return (
+      <View style={{ backgroundColor: colors.paper, borderBottomWidth: 3, borderColor: colors.ink }}>
+        <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, gap: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              {logo}
+              {isDemo ? <Badge text="DEMO" /> : null}
+            </View>
+            {avatarLink}
+          </View>
+          <View style={{ flexDirection: 'row', gap: 4 }}>{links(true)}</View>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={{ backgroundColor: colors.paper, borderBottomWidth: 3, borderColor: colors.ink }}>
       <View
@@ -70,64 +151,15 @@ export function TopNav() {
           paddingVertical: 10,
           flexDirection: 'row',
           alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: isWide ? 28 : 10,
+          gap: 28,
         }}
       >
-        <Pressable onPress={() => router.push('/kesfet')} accessibilityRole="link" accessibilityLabel="Uğrak ana sayfa">
-          <Logo size={isWide ? 30 : 24} />
-        </Pressable>
-        {isDemo && isWide ? <Badge text="DEMO" /> : null}
-
-        <View style={{ flexDirection: 'row', gap: 6, flexGrow: 1, flexWrap: 'wrap' }}>
-          {LINKS.map((l) => {
-            const on = active(l.href);
-            return (
-              <Pressable
-                key={l.href}
-                onPress={() => router.push(l.href)}
-                accessibilityRole="link"
-                accessibilityState={{ selected: on }}
-                style={({ hovered }: any) => ({
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 8,
-                  paddingHorizontal: 12,
-                  paddingVertical: 8,
-                  borderWidth: 3,
-                  borderColor: on ? colors.ink : 'transparent',
-                  backgroundColor: on ? colors.orange : hovered ? colors.orangeSoft : 'transparent',
-                })}
-              >
-                <Icon name={l.icon} color={colors.ink} size={17} strokeWidth={2.25} />
-                <Text style={{ fontFamily: fonts.pixel, fontSize: 18, color: colors.ink }}>{l.label}</Text>
-              </Pressable>
-            );
-          })}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          {logo}
+          {isDemo ? <Badge text="DEMO" /> : null}
         </View>
-
-        <Pressable
-          onPress={() => router.push('/profil')}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
-          accessibilityRole="link"
-          accessibilityLabel="Profilim"
-        >
-          {isWide ? (
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={{ fontFamily: fonts.pixel, fontSize: 17, color: colors.ink }}>
-                {access === 'guest' ? 'Misafir' : profile?.display_name}
-              </Text>
-              <Text style={{ fontSize: 12, color: colors.muted }}>
-                {access === 'guest'
-                  ? 'Giriş yap / kayıt ol'
-                  : access === 'owner'
-                    ? 'Mekan hesabı'
-                    : `${uni?.short_name ?? ''} · ${access === 'student' ? 'Öğrenci' : 'Doğrulama gerekli'}`}
-              </Text>
-            </View>
-          ) : null}
-          <Avatar config={avatar} size={30} framed bg={colors.orangeSoft} />
-        </Pressable>
+        <View style={{ flexDirection: 'row', gap: 6, flexGrow: 1 }}>{links(false)}</View>
+        {avatarLink}
       </View>
     </View>
   );
