@@ -23,6 +23,7 @@ import {
 import { Banner, Box, Button, Chip, Field, H2, H3, Loading, Row, Screen, Small } from '@/components/ui';
 import { colors } from '@/theme';
 import { useLayout } from '@/lib/useLayout';
+import { IconText } from '@/components/Icon';
 
 export default function AvatarScreen() {
   const router = useRouter();
@@ -99,7 +100,7 @@ export default function AvatarScreen() {
         </View>
       </Box>
       <Row style={{ gap: 10, marginTop: 14 }}>
-        <Button small variant="accent" title="🎲 Rastgele" onPress={() => setCfg(randomAvatar())} />
+        <Button small variant="accent" icon="dices" title="Rastgele" onPress={() => setCfg(randomAvatar())} />
         <Button small variant="secondary" title="Sıfırla" onPress={() => setCfg(normalizeAvatar(DEFAULT_AVATAR))} />
       </Row>
     </View>
@@ -110,9 +111,9 @@ export default function AvatarScreen() {
     <View>
       <Box>
         {guest ? (
-          <Small style={{ marginBottom: 12 }}>
-            🔒 Misafir karakterin sadece bu cihazda saklanır. Kayıt olursan karakterin hesabına taşınır.
-          </Small>
+          <IconText icon="lock" style={{ marginBottom: 12 }}>
+            Misafir karakterin sadece bu cihazda saklanır. Kayıt olursan karakterin hesabına taşınır.
+          </IconText>
         ) : (
           <Field label="Takma ad" value={name} onChangeText={setName} maxLength={24} />
         )}
@@ -164,7 +165,7 @@ export default function AvatarScreen() {
             <Options opts={GLASSES_STYLES} value={cfg.glassesType} onChange={(v) => set('glassesType', v)} />
             <H3 style={styles.section}>Takılar</H3>
             <Row style={{ flexWrap: 'wrap' }}>
-              <Chip label="🎧 Kulaklık" active={!!cfg.headphones} onPress={() => set('headphones', !cfg.headphones)} />
+              <Chip icon="headphones" label="Kulaklık" active={!!cfg.headphones} onPress={() => set('headphones', !cfg.headphones)} />
               <Chip label="Küpe" active={!!cfg.earring} onPress={() => set('earring', !cfg.earring)} />
               <Chip label="Atkı" active={!!cfg.scarf} onPress={() => set('scarf', !cfg.scarf)} />
             </Row>

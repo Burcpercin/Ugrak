@@ -20,9 +20,11 @@ import { ConfirmButton } from '@/components/PanelKit';
 import { ReportSheet } from '@/components/ReportSheet';
 import { HoursTable, OpenBadge } from '@/components/Hours';
 import { PhotoGallery } from '@/components/Photos';
-import { tagLabel, tagLabels, topTags } from '@/lib/tags';
+import { orderTags, topTags } from '@/lib/tags';
+import { Icon, IconText } from '@/components/Icon';
+import { TagList } from '@/components/Tags';
 import { REVIEW_REPORT_REASONS, VENUE_REPORT_REASONS } from '@/lib/reports';
-import { CATEGORY_LABEL, CRITERIA, colors, fonts } from '@/theme';
+import { CATEGORY_LABEL, CRITERIA, colors, fonts, scoreColor } from '@/theme';
 
 export default function MekanPage() {
   return (
@@ -128,7 +130,9 @@ function MekanDetay() {
         accessibilityRole="link"
         style={{ alignSelf: 'flex-start', marginBottom: 12 }}
       >
-        <Small style={{ color: colors.blue, fontWeight: '700' }}>← Keşfet</Small>
+        <IconText icon="arrow-left" color={colors.blue} textStyle={{ fontWeight: '700' }}>
+          Keşfet
+        </IconText>
       </Pressable>
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
         <View style={{ flexShrink: 1, minWidth: 0 }}>
@@ -163,7 +167,8 @@ function MekanDetay() {
         <Button
           small
           variant={fav ? 'danger' : 'secondary'}
-          title={fav ? '♥ Favorilerde' : '♡ Favorilere ekle'}
+          icon="heart"
+          title={fav ? 'Favorilerde' : 'Favorilere ekle'}
           onPress={toggleFav}
         />
       </Row>
@@ -193,11 +198,7 @@ function MekanDetay() {
             {topTags(stats.tag_counts).length > 0 ? (
               <View style={{ borderTopWidth: 2, borderColor: colors.ink, marginTop: 12, paddingTop: 10 }}>
                 <H3 style={{ fontSize: 18, marginBottom: 6 }}>Öğrenciler ne diyor?</H3>
-                <Row style={{ flexWrap: 'wrap', gap: 6 }}>
-                  {topTags(stats.tag_counts).map(([k, n]) => (
-                    <Badge key={k} text={`${tagLabel(k)} · ${n}`} bg={colors.blueSoft} />
-                  ))}
-                </Row>
+                <TagList tags={topTags(stats.tag_counts).map(([k]) => k)} counts={stats.tag_counts ?? undefined} />
               </View>
             ) : null}
             <View style={{ borderTopWidth: 2, borderColor: colors.ink, marginTop: 12, paddingTop: 10 }}>
@@ -217,37 +218,89 @@ function MekanDetay() {
           const avg = (r.price + r.study + r.portion + r.vibe) / 4;
           const isMine = r.is_mine;
           return (
-            <Box key={r.id} bg={isMine ? colors.orangeSoft : colors.card} style={{ marginBottom: 12 }}>
-              <Row style={{ gap: 12, alignItems: 'flex-start' }}>
-                <Avatar config={r.avatar} size={38} framed />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Row style={{ gap: 6, flexWrap: 'wrap' }}>
-                    <H3 style={{ fontSize: 18 }}>{r.display_name}</H3>
-                    {isMine ? <Badge text="SEN" bg={colors.orange} /> : null}
-                    <Badge text={`ÖĞRENCİ${r.university_short ? ' · ' + r.university_short : ''}`} bg={colors.blueSoft} />
-                  </Row>
-                  <Small>
-                    {new Date(r.updated_at).toLocaleDateString('tr-TR')} · ortalama {avg.toFixed(1)}
-                  </Small>
-                  <Row style={{ gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-                    {CRITERIA.map((c) => (
-                      <Badge key={c.key} text={`${c.label} ${(r as any)[c.key]}`} bg={colors.paper} />
-                    ))}
-                  </Row>
-                  {r.comment ? <P style={{ marginTop: 8, fontSize: 14 }}>{r.comment}</P> : null}
-                  {r.tags && r.tags.length > 0 ? (
-                    <Small style={{ marginTop: 6 }}>{tagLabels(r.tags)}</Small>
-                  ) : null}
-                  {r.owner_reply ? (
-                    <View style={{ marginTop: 8, borderLeftWidth: 4, borderColor: colors.orange, backgroundColor: colors.orangeSoft, padding: 8 }}>
-                      <Small style={{ color: colors.ink, fontWeight: '700' }}>🏪 Mekanın cevabı</Small>
-                      <P style={{ fontSize: 14, marginTop: 2 }}>{r.owner_reply}</P>
-                    </View>
-                  ) : null}
+            <Box key={r.id} bg={isMine ? colors.orangeSoft : colors.card} style={{ marginBottom: 12 }} padded={false}>
+              <View style={{ padding: 14 }}>
+                {/* Kim, ne zaman, ortalama kaç verdi */}
+                <Row style={{ gap: 12, alignItems: 'flex-start' }}>
+                  <Avatar config={r.avatar} size={40} framed />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Row style={{ gap: 6, flexWrap: 'wrap' }}>
+                      <H3 style={{ fontSize: 18 }}>{r.display_name}</H3>
+                      {isMine ? <Badge text="SEN" bg={colors.orange} /> : null}
+                      <Badge
+                        icon="badge-check"
+                        text={`ÖĞRENCİ${r.university_short ? ' · ' + r.university_short : ''}`}
+                        bg={colors.blueSoft}
+                      />
+                    </Row>
+                    <Small style={{ marginTop: 2 }}>{new Date(r.updated_at).toLocaleDateString('tr-TR')}</Small>
+                  </View>
+                  <ScoreTile value={avg} size={42} />
+                </Row>
+
+                {/* Dört kriter tek satırda; rakamın rengi puanı gösterir */}
+                <Row style={{ flexWrap: 'wrap', gap: 14, marginTop: 12 }}>
+                  {CRITERIA.map((c) => {
+                    const val = (r as any)[c.key] as number;
+                    return (
+                      <Row key={c.key} style={{ gap: 6 }}>
+                        <Text style={{ fontFamily: fonts.pixel, fontSize: 15, color: colors.muted }}>{c.label}</Text>
+                        <View
+                          style={{
+                            minWidth: 22,
+                            paddingHorizontal: 4,
+                            borderWidth: 2,
+                            borderColor: colors.ink,
+                            backgroundColor: scoreColor(val),
+                            alignItems: 'center',
+                          }}
+                        >
+                          <Text style={{ fontWeight: '800', fontSize: 12, color: colors.ink }}>{val}</Text>
+                        </View>
+                      </Row>
+                    );
+                  })}
+                </Row>
+
+                {r.comment ? <P style={{ marginTop: 10, fontSize: 15 }}>{r.comment}</P> : null}
+                {r.tags && r.tags.length > 0 ? <TagList tags={orderTags(r.tags)} style={{ marginTop: 10 }} /> : null}
+
+                {r.owner_reply ? (
+                  <View
+                    style={{
+                      marginTop: 12,
+                      borderLeftWidth: 4,
+                      borderColor: colors.orange,
+                      backgroundColor: colors.orangeSoft,
+                      paddingHorizontal: 10,
+                      paddingVertical: 8,
+                    }}
+                  >
+                    <IconText icon="store" color={colors.ink} textStyle={{ fontWeight: '700' }}>
+                      Mekanın cevabı
+                    </IconText>
+                    <P style={{ fontSize: 14, marginTop: 4 }}>{r.owner_reply}</P>
+                  </View>
+                ) : null}
+              </View>
+
+              {/* Eylem şeridi: solda Faydalı, sağda Şikayet; ikisi aynı satırda */}
+              {canReport || (r.helpful_count ?? 0) > 0 ? (
+                <Row
+                  style={{
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 10,
+                    borderTopWidth: 2,
+                    borderColor: colors.ink,
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
+                  }}
+                >
                   <HelpfulButton r={r} canVote={canReport && !isMine} onChanged={load} />
                   {canReport && !isMine ? (
                     r.reported_by_me ? (
-                      <Small style={{ marginTop: 8 }}>⚑ Şikayet ettin · inceleniyor</Small>
+                      <IconText icon="flag">Şikayet ettin · inceleniyor</IconText>
                     ) : (
                       <Pressable
                         onPress={() => {
@@ -255,16 +308,19 @@ function MekanDetay() {
                           setReportReview(r);
                         }}
                         accessibilityRole="button"
-                        style={{ alignSelf: 'flex-start', marginTop: 8 }}
                         hitSlop={8}
                       >
-                        <Small style={{ color: colors.muted, textDecorationLine: 'underline' }}>⚑ Şikayet et</Small>
+                        <IconText icon="flag">Şikayet et</IconText>
                       </Pressable>
                     )
                   ) : null}
+                </Row>
+              ) : null}
+
+              <View style={{ paddingHorizontal: 14 }}>
                   {isAdmin && !isMine ? (
                     // Admin denetimi: yorumu bulunduğu yerden gizler. Yetkiyi veritabanı ayrıca kontrol eder.
-                    <Row style={{ marginTop: 10, gap: 10, flexWrap: 'wrap' }}>
+                    <Row style={{ marginVertical: 12, gap: 10, flexWrap: 'wrap' }}>
                       <ConfirmButton
                         title="Gizle"
                         confirmTitle="GİZLENSİN Mİ?"
@@ -310,8 +366,7 @@ function MekanDetay() {
                       ) : null}
                     </Row>
                   ) : null}
-                </View>
-              </Row>
+              </View>
             </Box>
           );
         })}
@@ -389,10 +444,10 @@ function HelpfulButton({ r, canVote, onChanged }: { r: ReviewItem; canVote: bool
   const [err, setErr] = useState<string | null>(null);
   const n = r.helpful_count ?? 0;
   if (!canVote) {
-    return n > 0 ? <Small style={{ marginTop: 6 }}>👍 {n} öğrenci faydalı buldu</Small> : null;
+    return n > 0 ? <IconText icon="thumbs-up">{`${n} öğrenci faydalı buldu`}</IconText> : <View />;
   }
   return (
-    <View style={{ marginTop: 8 }}>
+    <View>
       <Pressable
         onPress={async () => {
           setBusy(true);
@@ -412,6 +467,9 @@ function HelpfulButton({ r, canVote, onChanged }: { r: ReviewItem; canVote: bool
         accessibilityLabel={r.voted_by_me ? 'Faydalı oyunu geri al' : 'Bu yorumu faydalı buldum'}
         style={{
           alignSelf: 'flex-start',
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
           borderWidth: 2,
           borderColor: colors.ink,
           backgroundColor: r.voted_by_me ? colors.greenSoft : colors.paper,
@@ -420,8 +478,9 @@ function HelpfulButton({ r, canVote, onChanged }: { r: ReviewItem; canVote: bool
           opacity: busy ? 0.6 : 1,
         }}
       >
+        <Icon name="thumbs-up" size={14} color={colors.ink} fill={r.voted_by_me ? colors.green : undefined} />
         <Small style={{ color: colors.ink, fontWeight: '700' }}>
-          👍 {r.voted_by_me ? 'Faydalı buldun' : 'Faydalı'}
+          {r.voted_by_me ? 'Faydalı buldun' : 'Faydalı'}
           {n > 0 ? ` · ${n}` : ''}
         </Small>
       </Pressable>

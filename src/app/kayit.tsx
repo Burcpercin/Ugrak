@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { Link, useRouter } from 'expo-router';
 import { api, errorMessage } from '@/lib/api';
 import { checkStudentEmail } from '@/lib/universities';
@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/Checkbox';
 import { Banner, Box, Button, Field, H2, P, Row, Small } from '@/components/ui';
 import { AuthLayout } from '@/components/AuthLayout';
 import { colors } from '@/theme';
+import { IconText } from '@/components/Icon';
 
 export default function Kayit() {
   const router = useRouter();
@@ -63,8 +64,12 @@ export default function Kayit() {
     <AuthLayout>
       <Row style={{ justifyContent: 'space-between', marginBottom: 14 }}>
         <Logo size={28} />
-        <Link href="/giris" style={{ color: colors.blue, fontWeight: '700' }}>
-          ← Girişe dön
+        <Link href="/giris" asChild>
+          <Pressable accessibilityRole="link" hitSlop={8}>
+            <IconText icon="arrow-left" color={colors.blue} textStyle={{ fontWeight: '700', fontSize: 14 }}>
+              Girişe dön
+            </IconText>
+          </Pressable>
         </Link>
       </Row>
 
@@ -97,7 +102,9 @@ export default function Kayit() {
         />
         {check?.ok ? (
           <Banner kind="ok">
-            <Text style={{ fontWeight: '700', color: colors.ink }}>✓ {check.university.name}</Text>
+            <IconText icon="badge-check" color={colors.ink} iconColor={colors.green} size={16} textStyle={{ fontWeight: '700', fontSize: 14 }}>
+              {check.university.name}
+            </IconText>
             <Small style={{ color: colors.ink }}>Kampüs: {check.university.campus_name}</Small>
           </Banner>
         ) : null}

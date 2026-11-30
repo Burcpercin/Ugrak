@@ -10,6 +10,7 @@ import { LocationBar } from '@/components/LocationBar';
 import { AccessStrip } from '@/components/StudentOnly';
 import { StudentPage } from '@/components/StudentPage';
 import { VenueCard } from '@/components/VenueCard';
+import { Icon, IconText } from '@/components/Icon';
 import { openState } from '@/lib/hours';
 import { TAGS } from '@/lib/tags';
 import { VenueMap } from '@/components/map/VenueMap';
@@ -129,9 +130,14 @@ export default function Kesfet() {
           style={{ alignSelf: 'flex-start' }}
           hitSlop={8}
         >
-          <Small style={{ fontFamily: fonts.pixel, fontSize: 17, color: colors.ink }}>
-            {showFilters ? '▴ FİLTRELERİ GİZLE' : `▾ FİLTRELER${activeCount ? ` (${activeCount})` : ''}`}
-          </Small>
+          <IconText
+            icon={showFilters ? 'chevron-up' : 'chevron-down'}
+            color={colors.ink}
+            size={16}
+            textStyle={{ fontFamily: fonts.pixel, fontSize: 17, lineHeight: 20 }}
+          >
+            {showFilters ? 'FİLTRELERİ GİZLE' : `FİLTRELER${activeCount ? ` (${activeCount})` : ''}`}
+          </IconText>
         </Pressable>
       ) : null}
 
@@ -151,7 +157,7 @@ export default function Kesfet() {
         <View>
           <Label>Durum</Label>
           <Row style={{ flexWrap: 'wrap' }}>
-            <Chip label="🕒 Şimdi açık" active={openNow} onPress={() => setOpenNow(!openNow)} />
+            <Chip icon="clock" label="Şimdi açık" active={openNow} onPress={() => setOpenNow(!openNow)} />
           </Row>
         </View>
 
@@ -161,6 +167,7 @@ export default function Kesfet() {
             {TAGS.filter((t) => (venues ?? []).some((v) => (v.stats.tag_counts?.[t.key] ?? 0) > 0)).map((t) => (
               <Chip
                 key={t.key}
+                icon={t.icon}
                 label={t.label}
                 active={feat.includes(t.key)}
                 onPress={() => setFeat((f) => (f.includes(t.key) ? f.filter((x) => x !== t.key) : [...f, t.key]))}
@@ -244,14 +251,21 @@ export default function Kesfet() {
             <Box bg={colors.orange} style={{ marginBottom: 20 }} onPress={() => router.push(`/mekan/${featured.v.id}`)}>
               <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
                 <View style={{ flexShrink: 1 }}>
-                  <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink, letterSpacing: 1 }}>★ ÖNE ÇIKAN KAMPANYA</Small>
+                  <IconText
+                    icon="star"
+                    color={colors.ink}
+                    textStyle={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, letterSpacing: 1 }}
+                  >
+                    ÖNE ÇIKAN KAMPANYA
+                  </IconText>
                   <H2 style={{ marginTop: 4 }}>{featured.v.campaigns[0].discount_text}</H2>
                   <P style={{ fontSize: 14 }}>
                     {featured.v.campaigns[0].title} · {featured.v.name}
                   </P>
                 </View>
-                <View style={{ borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.paper, paddingHorizontal: 14, paddingVertical: 8 }}>
-                  <Text style={{ fontFamily: fonts.pixel, fontSize: 18, color: colors.ink }}>Kodu al →</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.paper, paddingHorizontal: 14, paddingVertical: 8 }}>
+                  <Text style={{ fontFamily: fonts.pixel, fontSize: 18, color: colors.ink }}>Kodu al</Text>
+                  <Icon name="arrow-right" size={18} color={colors.ink} />
                 </View>
               </Row>
             </Box>
@@ -274,7 +288,7 @@ export default function Kesfet() {
           {/* Kart ızgarası */}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -8 }}>
             {list.map(({ v, d }) => (
-              <View key={v.id} style={{ width: `${100 / Math.min(gridCols, 2)}%` as any, paddingHorizontal: 8 }}>
+              <View key={v.id} style={{ width: `${100 / Math.min(gridCols, 2)}%` as any, paddingHorizontal: 8, marginBottom: 14 }}>
                 <VenueCard
                   v={v}
                   distance={d}

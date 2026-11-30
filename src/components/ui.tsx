@@ -17,6 +17,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { border, colors, fonts, scoreColor, shadow } from '@/theme';
+import { Icon, type IconName } from './Icon';
 
 // ---------------------------------------------------------------------
 // Yazı
@@ -115,6 +116,7 @@ export function Box({
   shadowOffset = shadow,
   onPress,
   padded = true,
+  fill = false,
   accessibilityLabel,
 }: {
   children: React.ReactNode;
@@ -123,10 +125,12 @@ export function Box({
   shadowOffset?: number;
   onPress?: () => void;
   padded?: boolean;
+  /** Bulunduğu alanın tüm yüksekliğini kapla (ızgarada yan yana kartlar aynı boyda olsun). */
+  fill?: boolean;
   accessibilityLabel?: string;
 }) {
   const content = (pressed: boolean) => (
-    <View style={[{ marginRight: shadowOffset, marginBottom: shadowOffset }, style]}>
+    <View style={[{ marginRight: shadowOffset, marginBottom: shadowOffset }, fill && { flex: 1 }, style]}>
       <View
         style={[
           s.shadow,
@@ -138,6 +142,7 @@ export function Box({
           s.box,
           { backgroundColor: bg },
           padded && { padding: 14 },
+          fill && { flex: 1 },
           // transform her zaman tanımlı kalır: telefondaki yeni çizim motoru (Fabric)
           // transform kaldırıldığında boş değerle çöküyor; sadece değeri değiştiriyoruz.
           { transform: [{ translateX: pressed ? 2 : 0 }, { translateY: pressed ? 2 : 0 }] },
@@ -153,7 +158,7 @@ export function Box({
   // "<button> cannot contain a nested <button>" hatası çıkar. Rolsüz Pressable web'de
   // tıklanabilir ve klavyeyle odaklanabilir bir <div> olarak çizilir.
   return (
-    <Pressable onPress={onPress} accessibilityLabel={accessibilityLabel}>
+    <Pressable onPress={onPress} accessibilityLabel={accessibilityLabel} style={fill ? { flex: 1 } : undefined}>
       {({ pressed }) => content(pressed)}
     </Pressable>
   );
@@ -179,6 +184,8 @@ export function Button({
   loading,
   small,
   style,
+  icon,
+  iconRight,
 }: {
   title: string;
   onPress?: () => void;
@@ -187,6 +194,10 @@ export function Button({
   loading?: boolean;
   small?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** Yazının solundaki ikon */
+  icon?: IconName;
+  /** Yazının sağındaki ikon (ör. "Kodu al →") */
+  iconRight?: IconName;
 }) {
   const c = BTN[variant];
   const off = disabled || loading;
@@ -211,7 +222,11 @@ export function Button({
             {loading ? (
               <ActivityIndicator color={c.fg} />
             ) : (
-              <Text style={[s.btnText, small && { fontSize: 17 }, { color: c.fg }]}>{title}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {icon ? <Icon name={icon} size={small ? 15 : 18} color={c.fg} strokeWidth={2.25} /> : null}
+                <Text style={[s.btnText, small && { fontSize: 17 }, { color: c.fg }]}>{title}</Text>
+                {iconRight ? <Icon name={iconRight} size={small ? 15 : 18} color={c.fg} strokeWidth={2.25} /> : null}
+              </View>
             )}
           </View>
         </View>
@@ -250,7 +265,17 @@ export function Field({
 // Küçük parçalar
 // ---------------------------------------------------------------------
 
-export function Chip({ label, active, onPress }: { label: string; active?: boolean; onPress?: () => void }) {
+export function Chip({
+  label,
+  active,
+  onPress,
+  icon,
+}: {
+  label: string;
+  active?: boolean;
+  onPress?: () => void;
+  icon?: IconName;
+}) {
   return (
     <Pressable
       onPress={onPress}
@@ -258,14 +283,26 @@ export function Chip({ label, active, onPress }: { label: string; active?: boole
       accessibilityRole="button"
       accessibilityState={{ selected: !!active }}
     >
+      {icon ? <Icon name={icon} size={15} color={active ? '#fff' : colors.ink} /> : null}
       <Text style={[s.chipText, active && { color: '#fff' }]}>{label}</Text>
     </Pressable>
   );
 }
 
-export function Badge({ text, bg = colors.yellow, fg = colors.ink }: { text: string; bg?: string; fg?: string }) {
+export function Badge({
+  text,
+  bg = colors.yellow,
+  fg = colors.ink,
+  icon,
+}: {
+  text: string;
+  bg?: string;
+  fg?: string;
+  icon?: IconName;
+}) {
   return (
     <View style={[s.badge, { backgroundColor: bg }]}>
+      {icon ? <Icon name={icon} size={12} color={fg} strokeWidth={2.5} /> : null}
       <Text style={[s.badgeText, { color: fg }]}>{text}</Text>
     </View>
   );
@@ -304,7 +341,7 @@ export function ScoreBar({ label, value, compact }: { label: string; value: numb
   const col = scoreColor(value);
   return (
     <View style={[s.scoreRow, compact && { marginBottom: 3 }]}>
-      <Text style={[s.scoreLabel, compact && { width: 62, fontSize: 13 }]}>{label}</Text>
+      <Text style={[s.scoreLabel, compact && { width: 70, fontSize: 14 }]}>{label}</Text>
       <View style={{ flexDirection: 'row', gap: 3, flex: 1 }}>
         {[1, 2, 3, 4, 5].map((i) => (
           <View
@@ -317,7 +354,7 @@ export function ScoreBar({ label, value, compact }: { label: string; value: numb
           />
         ))}
       </View>
-      <Text style={[s.scoreVal, compact && { fontSize: 11, width: 26 }]}>{value == null ? '–' : value.toFixed(1)}</Text>
+      <Text style={[s.scoreVal, compact && { fontSize: 12, width: 30 }]}>{value == null ? '–' : value.toFixed(1)}</Text>
     </View>
   );
 }
@@ -397,10 +434,22 @@ const s = StyleSheet.create({
     backgroundColor: colors.card,
     marginRight: 8,
     marginBottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   chipText: { fontFamily: fonts.pixel, fontSize: 16, color: colors.ink },
 
-  badge: { borderWidth: 2, borderColor: colors.line, paddingHorizontal: 6, paddingVertical: 2, alignSelf: 'flex-start' },
+  badge: {
+    borderWidth: 2,
+    borderColor: colors.line,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
   badgeText: { fontFamily: fonts.pixel, fontSize: 13, letterSpacing: 0.5 },
 
   banner: { borderWidth: border, borderColor: colors.line, padding: 12, marginBottom: 14 },

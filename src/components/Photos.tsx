@@ -5,20 +5,22 @@ import { MAX_PHOTOS, pickPhoto } from '@/lib/photos';
 import type { VenuePhoto } from '@/lib/types';
 import { CATEGORY_LABEL, colors, fonts } from '@/theme';
 import { Banner, Button, Row, Small } from './ui';
+import { Icon, type IconName } from './Icon';
 
-const CATEGORY_EMOJI: Record<string, string> = {
-  kafe: '☕',
-  restoran: '🍲',
-  fastfood: '🌯',
-  tatli: '🍰',
-  'kutuphane-kafe': '📚',
+const CATEGORY_ICON: Record<string, IconName> = {
+  kafe: 'coffee',
+  restoran: 'soup',
+  fastfood: 'sandwich',
+  tatli: 'cake-slice',
+  bar: 'beer',
+  'kutuphane-kafe': 'book-open',
 };
 
 /** Fotoğraf yoksa kategoriye göre sade bir kapak. */
 export function PhotoPlaceholder({ category, height }: { category: string; height: number }) {
   return (
-    <View style={{ height, backgroundColor: colors.grey, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: Math.round(height / 3) }}>{CATEGORY_EMOJI[category] ?? '📍'}</Text>
+    <View style={{ height, backgroundColor: colors.grey, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      <Icon name={CATEGORY_ICON[category] ?? 'map-pin'} size={Math.round(height / 3.5)} color={colors.muted} strokeWidth={1.5} />
       <Small>{CATEGORY_LABEL[category] ?? ''} · fotoğraf yok</Small>
     </View>
   );
@@ -106,7 +108,10 @@ export function PhotoManager({ venueId, onChanged }: { venueId: string; onChange
             <Image source={{ uri: p.url }} style={{ width: '100%', height: 100 }} resizeMode="cover" accessibilityLabel={`Fotoğraf ${k + 1}`} />
             <View style={{ padding: 6, gap: 4 }}>
               {k === 0 ? (
-                <Text style={{ fontFamily: fonts.pixel, fontSize: 15, color: colors.orange }}>★ KAPAK</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Icon name="star" size={14} color={colors.orange} fill={colors.orange} />
+                  <Text style={{ fontFamily: fonts.pixel, fontSize: 15, color: colors.orange }}>KAPAK</Text>
+                </View>
               ) : (
                 <Pressable
                   onPress={() => run(`kapak-${p.id}`, () => api.setVenueCover(p.id), 'Kapak fotoğrafı değişti.')}
@@ -133,7 +138,8 @@ export function PhotoManager({ venueId, onChanged }: { venueId: string; onChange
       {msg ? <Banner kind={msg.kind} text={msg.text} /> : null}
       <Button
         small
-        title={full ? 'EN FAZLA 6 FOTOĞRAF' : '+ FOTOĞRAF EKLE'}
+        icon={full ? undefined : 'camera'}
+        title={full ? 'EN FAZLA 6 FOTOĞRAF' : 'FOTOĞRAF EKLE'}
         disabled={full || !!busy}
         loading={busy === 'ekle'}
         style={{ alignSelf: 'flex-start', marginTop: 10 }}

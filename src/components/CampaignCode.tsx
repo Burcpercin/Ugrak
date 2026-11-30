@@ -40,7 +40,8 @@ export function CampaignCard({
           <Button
             small
             variant="secondary"
-            title={access === 'expired' ? '🔒 KOD İÇİN DOĞRULAMANI YENİLE' : '🔒 KOD İÇİN GİRİŞ YAP'}
+            icon="lock"
+            title={access === 'expired' ? 'KOD İÇİN DOĞRULAMANI YENİLE' : 'KOD İÇİN GİRİŞ YAP'}
             onPress={() => router.push(access === 'expired' ? '/dogrulama?mod=yenile' : loginHref(pathname))}
             style={{ alignSelf: 'flex-start' }}
           />

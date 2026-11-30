@@ -4,7 +4,7 @@ import { api, errorMessage } from '@/lib/api';
 import { isNative } from '@/lib/useLayout';
 import { DURATIONS, MAX_CAMPAIGN_DAYS, MAX_LIVE_CAMPAIGNS, REDEEM_TEXT, normalizeCode, validateCampaign } from '@/lib/rules';
 import type { Campaign, OwnerDashboard, OwnerVenue, RedeemResult, ReviewItem } from '@/lib/types';
-import { tagLabel, tagLabels, topTags } from '@/lib/tags';
+import { orderTags, topTags } from '@/lib/tags';
 import { Kpi, PanelShell, SectionTitle, Table } from '@/components/PanelShell';
 import { ConfirmButton, Pill, fmtDate, fmtDateTime } from '@/components/PanelKit';
 import { QrScanner } from '@/components/QrScanner';
@@ -15,6 +15,8 @@ import { Badge, Banner, Box, Button, Field, H2, H3, Loading, P, Row, ScoreBar, S
 import { HoursEditor } from '@/components/Hours';
 import { PhotoManager } from '@/components/Photos';
 import { CATEGORY_LABEL, CRITERIA, colors, fonts } from '@/theme';
+import { Icon, IconText } from '@/components/Icon';
+import { TagList } from '@/components/Tags';
 
 // =====================================================================
 // MEKAN PANELİ
@@ -216,7 +218,7 @@ function KodDogrula({ onDone }: { onDone: () => void }) {
         />
         <Row style={{ gap: 10, flexWrap: 'wrap' }}>
           <Button title="DOĞRULA" variant="success" onPress={() => verify(code)} loading={busy} disabled={!code} style={{ flexGrow: 1 }} />
-          {isNative ? <Button title="📷 QR OKUT" variant="primary" onPress={() => setScan(true)} style={{ flexGrow: 1 }} /> : null}
+          {isNative ? <Button icon="qr-code" title="QR OKUT" variant="primary" onPress={() => setScan(true)} style={{ flexGrow: 1 }} /> : null}
         </Row>
       </Box>
 
@@ -224,10 +226,12 @@ function KodDogrula({ onDone }: { onDone: () => void }) {
 
       {result && t ? (
         <Box bg={result.ok ? colors.greenSoft : colors.redSoft} style={{ marginTop: 14 }}>
-          <Text style={{ fontFamily: fonts.pixel, fontSize: 29, color: result.ok ? colors.green : colors.red }}>
-            {result.ok ? '✓ ' : '✕ '}
-            {t.title}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Icon name={result.ok ? 'check' : 'x'} size={28} color={result.ok ? colors.green : colors.red} strokeWidth={3} />
+            <Text style={{ flexShrink: 1, fontFamily: fonts.pixel, fontSize: 29, color: result.ok ? colors.green : colors.red }}>
+              {t.title}
+            </Text>
+          </View>
           {result.campaign_title ? <P style={{ fontWeight: '700', marginTop: 6 }}>{result.campaign_title}</P> : null}
           <P style={{ fontSize: 14, marginTop: 4 }}>{t.text}</P>
           {result.reason === 'USED' && result.used_at ? <Small style={{ marginTop: 4 }}>Kullanıldığı an: {fmtDateTime(result.used_at)}</Small> : null}
@@ -417,11 +421,7 @@ function Ozet({ d }: { d: OwnerDashboard }) {
       {tags.length > 0 ? (
         <>
           <SectionTitle>Öğrenciler mekanını nasıl tarif ediyor?</SectionTitle>
-          <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-            {tags.map(([k, n]) => (
-              <Badge key={k} text={`${tagLabel(k)} · ${n}`} bg={colors.blueSoft} />
-            ))}
-          </Row>
+          <TagList tags={tags.map(([k]) => k)} counts={Object.fromEntries(tags)} />
         </>
       ) : null}
 
@@ -665,13 +665,13 @@ function Yorumlar({ d, reload }: { d: OwnerDashboard; reload: () => Promise<void
             <View style={{ flex: 1 }}>
               <Row style={{ gap: 6, flexWrap: 'wrap' }}>
                 <H3 style={{ fontSize: 18 }}>{r.display_name}</H3>
-                <Badge text={`ÖĞRENCİ${r.university_short ? ' · ' + r.university_short : ''}`} bg={colors.blueSoft} />
+                <Badge icon="badge-check" text={`ÖĞRENCİ${r.university_short ? ' · ' + r.university_short : ''}`} bg={colors.blueSoft} />
               </Row>
               <Small>
                 {fmtDate(r.updated_at)} · Fiyat {r.price} · Ders {r.study} · Porsiyon {r.portion} · Ortam {r.vibe}
               </Small>
               {r.comment ? <P style={{ fontSize: 14, marginTop: 6 }}>{r.comment}</P> : null}
-              {r.tags && r.tags.length > 0 ? <Small style={{ marginTop: 4 }}>{tagLabels(r.tags)}</Small> : null}
+              {r.tags && r.tags.length > 0 ? <TagList tags={orderTags(r.tags)} style={{ marginTop: 8 }} /> : null}
               <ReplyEditor r={r} onSaved={reload} />
             </View>
           </Row>
@@ -755,12 +755,16 @@ function ReplyEditor({ r, onSaved }: { r: ReviewItem; onSaved: () => Promise<voi
       <View style={{ marginTop: 8 }}>
         {r.owner_reply ? (
           <View style={{ borderLeftWidth: 4, borderColor: colors.orange, backgroundColor: colors.orangeSoft, padding: 8, marginBottom: 6 }}>
-            <Small style={{ color: colors.ink, fontWeight: '700' }}>🏪 Cevabın</Small>
-            <P style={{ fontSize: 14, marginTop: 2 }}>{r.owner_reply}</P>
+            <IconText icon="store" color={colors.ink} textStyle={{ fontWeight: '700' }}>
+              Cevabın
+            </IconText>
+            <P style={{ fontSize: 14, marginTop: 4 }}>{r.owner_reply}</P>
           </View>
         ) : null}
         <Pressable onPress={() => setOpen(true)} accessibilityRole="button" style={{ alignSelf: 'flex-start' }} hitSlop={8}>
-          <Small style={{ color: colors.blue, fontWeight: '700' }}>{r.owner_reply ? 'Cevabı düzenle' : '↩ Cevap yaz'}</Small>
+          <IconText icon="reply" color={colors.blue} textStyle={{ fontWeight: '700' }}>
+            {r.owner_reply ? 'Cevabı düzenle' : 'Cevap yaz'}
+          </IconText>
         </Pressable>
       </View>
     );

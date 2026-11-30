@@ -1,7 +1,7 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { OpenToGuests } from '@/components/RequireStudent';
-import { PixelIcon } from '@/components/Avatar';
+import { Icon } from '@/components/Icon';
 import { isNative } from '@/lib/useLayout';
 import { colors, fonts } from '@/theme';
 
@@ -24,15 +24,15 @@ export default function TabsLayout() {
       >
         <Tabs.Screen
           name="kesfet"
-          options={{ title: 'Keşfet', tabBarIcon: ({ color }) => <PixelIcon name="kesfet" color={String(color)} /> }}
+          options={{ title: 'Keşfet', tabBarIcon: ({ color }) => <Icon name="compass" size={22} color={String(color)} /> }}
         />
         <Tabs.Screen
           name="kampanyalar"
-          options={{ title: 'Kampanyalar', tabBarIcon: ({ color }) => <PixelIcon name="kampanya" color={String(color)} /> }}
+          options={{ title: 'Kampanyalar', tabBarIcon: ({ color }) => <Icon name="ticket" size={22} color={String(color)} /> }}
         />
         <Tabs.Screen
           name="profil"
-          options={{ title: 'Profil', tabBarIcon: ({ color }) => <PixelIcon name="profil" color={String(color)} /> }}
+          options={{ title: 'Profil', tabBarIcon: ({ color }) => <Icon name="user" size={22} color={String(color)} /> }}
         />
       </Tabs>
     </OpenToGuests>

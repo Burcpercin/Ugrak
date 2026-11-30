@@ -88,7 +88,7 @@ export function ReviewForm({
       </Row>
       <Row style={{ flexWrap: 'wrap', marginBottom: 8 }}>
         {TAGS.map((t) => (
-          <Chip key={t.key} label={t.label} active={tags.includes(t.key)} onPress={() => toggleTag(t.key)} />
+          <Chip key={t.key} icon={t.icon} label={t.label} active={tags.includes(t.key)} onPress={() => toggleTag(t.key)} />
         ))}
       </Row>
 

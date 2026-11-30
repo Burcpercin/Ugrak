@@ -1,0 +1,169 @@
+// Uygulamanın tek ikon seti: Lucide (ince çizgili, ISC lisanslı).
+// Emojiler cihazdan cihaza farklı görünür; bu ikonlar her yerde aynıdır ve renkleri temadan gelir.
+// Her ikon ayrı dosyadan alınır; böylece pakette sadece kullandığımız ikonlar yer alır.
+import React from 'react';
+import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import ArrowLeft from 'lucide-react-native/icons/arrow-left';
+import ArrowRight from 'lucide-react-native/icons/arrow-right';
+import Beer from 'lucide-react-native/icons/beer';
+import BadgeCheck from 'lucide-react-native/icons/badge-check';
+import BookOpen from 'lucide-react-native/icons/book-open';
+import CakeSlice from 'lucide-react-native/icons/cake-slice';
+import Camera from 'lucide-react-native/icons/camera';
+import Check from 'lucide-react-native/icons/check';
+import ChevronDown from 'lucide-react-native/icons/chevron-down';
+import ChevronUp from 'lucide-react-native/icons/chevron-up';
+import Clock from 'lucide-react-native/icons/clock';
+import Coffee from 'lucide-react-native/icons/coffee';
+import Compass from 'lucide-react-native/icons/compass';
+import Dices from 'lucide-react-native/icons/dices';
+import Flag from 'lucide-react-native/icons/flag';
+import Headphones from 'lucide-react-native/icons/headphones';
+import Heart from 'lucide-react-native/icons/heart';
+import LocateFixed from 'lucide-react-native/icons/locate-fixed';
+import Lock from 'lucide-react-native/icons/lock';
+import MapPin from 'lucide-react-native/icons/map-pin';
+import MessageSquare from 'lucide-react-native/icons/message-square';
+import Moon from 'lucide-react-native/icons/moon';
+import Plug from 'lucide-react-native/icons/plug';
+import QrCode from 'lucide-react-native/icons/qr-code';
+import Reply from 'lucide-react-native/icons/reply';
+import Salad from 'lucide-react-native/icons/salad';
+import Sandwich from 'lucide-react-native/icons/sandwich';
+import Soup from 'lucide-react-native/icons/soup';
+import Star from 'lucide-react-native/icons/star';
+import Store from 'lucide-react-native/icons/store';
+import Sunset from 'lucide-react-native/icons/sunset';
+import ThumbsUp from 'lucide-react-native/icons/thumbs-up';
+import Ticket from 'lucide-react-native/icons/ticket';
+import Trees from 'lucide-react-native/icons/trees';
+import User from 'lucide-react-native/icons/user';
+import Users from 'lucide-react-native/icons/users';
+import VolumeX from 'lucide-react-native/icons/volume-x';
+import Wifi from 'lucide-react-native/icons/wifi';
+import X from 'lucide-react-native/icons/x';
+import Zap from 'lucide-react-native/icons/zap';
+import { colors, fonts } from '@/theme';
+
+const ICONS = {
+  'arrow-left': ArrowLeft,
+  'arrow-right': ArrowRight,
+  'badge-check': BadgeCheck,
+  beer: Beer,
+  'book-open': BookOpen,
+  'cake-slice': CakeSlice,
+  camera: Camera,
+  check: Check,
+  'chevron-down': ChevronDown,
+  'chevron-up': ChevronUp,
+  clock: Clock,
+  coffee: Coffee,
+  compass: Compass,
+  dices: Dices,
+  flag: Flag,
+  headphones: Headphones,
+  heart: Heart,
+  'locate-fixed': LocateFixed,
+  lock: Lock,
+  'map-pin': MapPin,
+  'message-square': MessageSquare,
+  moon: Moon,
+  plug: Plug,
+  'qr-code': QrCode,
+  reply: Reply,
+  salad: Salad,
+  sandwich: Sandwich,
+  soup: Soup,
+  star: Star,
+  store: Store,
+  sunset: Sunset,
+  'thumbs-up': ThumbsUp,
+  ticket: Ticket,
+  trees: Trees,
+  user: User,
+  users: Users,
+  'volume-x': VolumeX,
+  wifi: Wifi,
+  x: X,
+  zap: Zap,
+} as const;
+
+export type IconName = keyof typeof ICONS;
+
+export function Icon({
+  name,
+  size = 16,
+  color = colors.ink,
+  fill,
+  strokeWidth = 2,
+}: {
+  name: IconName;
+  size?: number;
+  color?: string;
+  /** İçi dolu çizim için (ör. favorideki kalp). */
+  fill?: string;
+  strokeWidth?: number;
+}) {
+  const C = ICONS[name];
+  return <C size={size} color={color} fill={fill ?? 'none'} strokeWidth={strokeWidth} />;
+}
+
+/** İkon + yazı, aynı hizada. Kart satırları, etiketler, kısa bilgi notları için. */
+export function IconText({
+  icon,
+  children,
+  color = colors.muted,
+  iconColor,
+  size = 14,
+  style,
+  textStyle,
+  numberOfLines,
+}: {
+  icon: IconName;
+  children: React.ReactNode;
+  color?: string;
+  iconColor?: string;
+  size?: number;
+  style?: StyleProp<ViewStyle>;
+  textStyle?: StyleProp<TextStyle>;
+  numberOfLines?: number;
+}) {
+  const t = StyleSheet.flatten(textStyle) ?? {};
+  const lineH = t.lineHeight ?? 17; // yazının varsayılan satır yüksekliğiyle aynı
+  return (
+    // İkon ilk satırla hizalı kalır (yazı birkaç satıra kırılsa da üstte durur).
+    <View style={[{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }, style]}>
+      <View style={{ height: lineH, justifyContent: 'center' }}>
+        <Icon name={icon} size={size} color={iconColor ?? color} />
+      </View>
+      <Text
+        numberOfLines={numberOfLines}
+        style={[{ fontSize: 12.5, lineHeight: 17, color, flexShrink: 1 }, textStyle]}
+      >
+        {children}
+      </Text>
+    </View>
+  );
+}
+
+/** Başlık + solunda ikon (kutu başlıkları için; H3 ile aynı yazı). */
+export function IconTitle({
+  icon,
+  children,
+  style,
+  size = 20,
+}: {
+  icon: IconName;
+  children: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  size?: number;
+}) {
+  return (
+    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8 }, style]}>
+      <Icon name={icon} size={size} color={colors.ink} strokeWidth={2.25} />
+      <Text style={{ fontFamily: fonts.pixel, fontSize: size, lineHeight: size + 4, color: colors.ink, flexShrink: 1 }}>
+        {children}
+      </Text>
+    </View>
+  );
+}

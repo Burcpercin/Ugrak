@@ -229,26 +229,3 @@ export function Avatar({
     </View>
   );
 }
-
-// ---------------------------------------------------------------------
-// Sekme çubuğu için küçük pixel ikonlar (7x7)
-// ---------------------------------------------------------------------
-
-const ICONS: Record<string, string[]> = {
-  kesfet: ['..XXX..', '.X...X.', 'X..X..X', 'X.XXX.X', 'X..X..X', '.X...X.', '..XXX..'],
-  kampanya: ['XXXXXXX', 'X.....X', 'X.X.X.X', '.......', 'X.X.X.X', 'X.....X', 'XXXXXXX'],
-  profil: ['..XXX..', '.XXXXX.', '.XXXXX.', '..XXX..', '.......', 'XXXXXXX', 'XXXXXXX'],
-};
-
-export function PixelIcon({ name, color, size = 22 }: { name: keyof typeof ICONS | string; color: string; size?: number }) {
-  const map = ICONS[name] ?? ICONS.kesfet;
-  return (
-    <Svg width={size} height={size} viewBox="0 0 7 7">
-      {map.flatMap((row, y) =>
-        row.split('').map((ch, x) =>
-          ch === 'X' ? <Rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} fill={color} /> : null,
-        ),
-      )}
-    </Svg>
-  );
-}

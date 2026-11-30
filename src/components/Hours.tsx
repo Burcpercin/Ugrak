@@ -10,7 +10,7 @@ export function OpenBadge({ hours }: { hours: WeekHours | null | undefined }) {
   const st = openState(hours);
   const text = openLabel(st);
   if (!st.known || !text) return null;
-  return <Badge text={text.toLocaleUpperCase('tr')} bg={st.open ? colors.greenSoft : colors.grey} />;
+  return <Badge icon="clock" text={text.toLocaleUpperCase('tr')} bg={st.open ? colors.greenSoft : colors.grey} />;
 }
 
 /** Mekan sayfasında haftalık tablo; bugün kalın. */

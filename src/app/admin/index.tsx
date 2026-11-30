@@ -148,8 +148,8 @@ function VenueFields({ d, set, touched }: { d: VenueDraft; set: (p: Partial<Venu
         hint={
           parsed
             ? inIstanbul(parsed.lat, parsed.lng)
-              ? `✓ ${parsed.lat.toFixed(5)}, ${parsed.lng.toFixed(5)} · İstanbul içinde`
-              : '✕ Bu konum İstanbul dışında'
+              ? `Konum tamam: ${parsed.lat.toFixed(5)}, ${parsed.lng.toFixed(5)} · İstanbul içinde`
+              : 'Bu konum İstanbul dışında'
             : 'Google Haritalar’da mekana sağ tıkla → en üstteki koordinata tıkla (kopyalanır) → buraya yapıştır.'
         }
         error={touched && !parsed ? 'Konumu yapıştır.' : null}
@@ -435,7 +435,7 @@ function Mekanlar() {
           <Small style={{ marginTop: 2 }}>
             Sahip:{' '}
             {v.owner_email
-              ? `${v.owner_name} (${v.owner_email}) · ${v.owner_joined ? 'giriş yaptı ✓' : 'şifresini henüz belirlemedi'}`
+              ? `${v.owner_name} (${v.owner_email}) · ${v.owner_joined ? 'giriş yaptı' : 'şifresini henüz belirlemedi'}`
               : 'yok'}
           </Small>
           <Row style={{ gap: 8, flexWrap: 'wrap', marginTop: 10 }}>

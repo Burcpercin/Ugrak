@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { colors, fonts } from '@/theme';
 import { Button, Row } from './ui';
+import { Icon } from './Icon';
 
 /**
  * Panellerde form penceresi. Arkaya dokununca kapanmaz (yarım form kaybolmasın);
@@ -40,7 +41,7 @@ export function Sheet({
           <Row style={{ justifyContent: 'space-between', padding: 16, paddingBottom: 8, borderBottomWidth: 2, borderColor: '#e2dacb' }}>
             <Text style={{ fontFamily: fonts.pixel, fontSize: 24, color: colors.ink, flex: 1 }}>{title}</Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Kapat" hitSlop={10}>
-              <Text style={{ fontFamily: fonts.pixel, fontSize: 22, color: colors.ink }}>✕</Text>
+              <Icon name="x" size={22} color={colors.ink} strokeWidth={2.5} />
             </Pressable>
           </Row>
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ padding: 16, paddingTop: 12 }} keyboardShouldPersistTaps="handled">

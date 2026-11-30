@@ -12,6 +12,7 @@ import { DemoInbox } from '@/components/DemoInbox';
 import { StudentPage } from '@/components/StudentPage';
 import { Badge, Banner, Box, Button, Divider, H2, H3, P, Row, ScoreTile, Small } from '@/components/ui';
 import { colors } from '@/theme';
+import { Icon, IconText } from '@/components/Icon';
 
 export default function Profil() {
   const router = useRouter();
@@ -63,9 +64,9 @@ export default function Profil() {
             <P style={{ fontSize: 14, marginTop: 2, textAlign: isWide ? 'center' : 'left' }}>{uni?.name ?? '—'}</P>
             <View style={{ marginTop: 8 }}>
               {access === 'student' ? (
-                <Badge bg={colors.green} fg="#fff" text="✓ DOĞRULANMIŞ ÖĞRENCİ" />
+                <Badge icon="badge-check" bg={colors.green} fg="#fff" text="DOĞRULANMIŞ ÖĞRENCİ" />
               ) : (
-                <Badge bg={colors.orange} text="! DOĞRULAMA SÜRESİ DOLDU" />
+                <Badge icon="lock" bg={colors.orange} text="DOĞRULAMA SÜRESİ DOLDU" />
               )}
             </View>
           </View>
@@ -190,7 +191,7 @@ export default function Profil() {
       <View>
         <H2 style={{ marginBottom: 10 }}>Favorilerim ({favVenues.length})</H2>
         {favVenues.length === 0 ? (
-          <Small>Mekan kartlarındaki ♡ ile favori ekleyebilirsin.</Small>
+          <IconText icon="heart">Mekan kartlarındaki kalp ile favori ekleyebilirsin.</IconText>
         ) : (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 }}>
             {favVenues.map((v) => (
@@ -204,7 +205,7 @@ export default function Profil() {
                       </H3>
                       <Small>{v.district}</Small>
                     </View>
-                    <Small style={{ color: colors.red, fontSize: 18 }}>♥</Small>
+                    <Icon name="heart" size={20} color={colors.red} fill={colors.red} />
                   </Row>
                 </Box>
               </View>
@@ -279,9 +280,9 @@ function GuestProfile({ avatar, favVenues }: { avatar: AvatarConfig | null; favV
             onPress={() => router.push('/avatar')}
             style={{ marginTop: 12, alignSelf: isWide ? 'stretch' : 'flex-start' }}
           />
-          <Small style={{ marginTop: 10 }}>
-            🔒 Karakterin ve favorilerin sadece bu cihazda saklanır, sunucuya gönderilmez.
-          </Small>
+          <IconText icon="lock" style={{ marginTop: 10 }}>
+            Karakterin ve favorilerin sadece bu cihazda saklanır, sunucuya gönderilmez.
+          </IconText>
         </Box>
 
         <Box bg={colors.orangeSoft}>
@@ -305,7 +306,7 @@ function GuestProfile({ avatar, favVenues }: { avatar: AvatarConfig | null; favV
       <View style={column(isWide, 1)}>
         <H2 style={{ marginBottom: 10 }}>Favorilerim ({favVenues.length})</H2>
         {favVenues.length === 0 ? (
-          <Small>Mekan kartlarındaki ♡ ile favori ekleyebilirsin.</Small>
+          <IconText icon="heart">Mekan kartlarındaki kalp ile favori ekleyebilirsin.</IconText>
         ) : (
           favVenues.map((v) => (
             <Box key={v.id} onPress={() => router.push(`/mekan/${v.id}`)} style={{ marginBottom: 10 }} bg={colors.paper}>
@@ -317,7 +318,7 @@ function GuestProfile({ avatar, favVenues }: { avatar: AvatarConfig | null; favV
                   </H3>
                   <Small>{v.district}</Small>
                 </View>
-                <Small style={{ color: colors.red, fontSize: 18 }}>♥</Small>
+                <Icon name="heart" size={20} color={colors.red} fill={colors.red} />
               </Row>
             </Box>
           ))

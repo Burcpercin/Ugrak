@@ -1,16 +1,23 @@
 import React from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import type { VenueListItem } from '@/lib/types';
 import { formatDistance } from '@/lib/universities';
-import { CATEGORY_LABEL, CRITERIA, colors } from '@/theme';
-import { tagLabel, topTags } from '@/lib/tags';
+import { CATEGORY_LABEL, CRITERIA, colors, fonts } from '@/theme';
+import { topTags } from '@/lib/tags';
 import { OpenBadge } from './Hours';
-import { Badge, Box, H3, Row, ScoreBar, ScoreTile, Small } from './ui';
+import { Icon, IconText } from './Icon';
+import { TagList } from './Tags';
+import { Box, H3, ScoreBar, ScoreTile, Small } from './ui';
 
 export function priceText(level: number) {
   return '₺'.repeat(level);
 }
 
+/**
+ * Keşfet ızgarasındaki mekan kartı. Düzen her kartta aynı:
+ * (fotoğraf) → başlık satırı → durum satırı → etiketler → puan çubukları → (kampanya şeridi, en altta).
+ * Kart bulunduğu hücrenin boyunu kaplar; yan yana kartlar aynı yükseklikte durur.
+ */
 export function VenueCard({
   v,
   distance,
@@ -25,63 +32,91 @@ export function VenueCard({
   onToggleFavorite: () => void;
 }) {
   const statKey = (k: string) => (v.stats as any)[`avg_${k}`] as number | null;
+  const tags = topTags(v.stats.tag_counts, 3).map(([k]) => k);
+  const meta = [
+    CATEGORY_LABEL[v.category] ?? v.category,
+    v.district,
+    priceText(v.price_level),
+    distance != null ? formatDistance(distance) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const campaign = v.campaigns[0];
+
   return (
-    <Box onPress={onPress} style={{ marginBottom: 14 }} accessibilityLabel={`${v.name} detayını aç`}>
+    <Box fill padded={false} onPress={onPress} accessibilityLabel={`${v.name} detayını aç`}>
       {v.photos && v.photos.length > 0 ? (
         <Image
           source={{ uri: v.photos[0].url }}
           resizeMode="cover"
           accessibilityIgnoresInvertColors
-          style={{ height: 130, marginBottom: 12, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.grey }}
+          style={{ height: 140, borderBottomWidth: 3, borderColor: colors.ink, backgroundColor: colors.grey }}
         />
       ) : null}
-      <Row style={{ alignItems: 'flex-start', gap: 12 }}>
-        <ScoreTile value={v.stats.avg_overall} />
-        <View style={{ flex: 1 }}>
-          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <H3 style={{ flex: 1, marginRight: 8 }} numberOfLines={1}>
-              {v.name}
-            </H3>
-            <Pressable
-              onPress={onToggleFavorite}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={favorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}
-            >
-              <Small style={{ fontSize: 20, color: favorite ? colors.red : colors.muted, lineHeight: 22 }}>
-                {favorite ? '♥' : '♡'}
-              </Small>
-            </Pressable>
-          </Row>
-          <Small numberOfLines={1}>
-            {CATEGORY_LABEL[v.category] ?? v.category} · {v.district} · {priceText(v.price_level)}
-            {distance != null ? ` · ${formatDistance(distance)}` : ''}
-          </Small>
-          <Small style={{ marginTop: 2 }}>
-            {v.stats.review_count > 0 ? `${v.stats.review_count} öğrenci yorumu` : 'Henüz yorum yok — ilk sen ol'}
-          </Small>
-          {topTags(v.stats.tag_counts, 3).length > 0 ? (
-            <Small style={{ marginTop: 4, color: colors.ink }} numberOfLines={1}>
-              {topTags(v.stats.tag_counts, 3)
-                .map(([k]) => tagLabel(k))
-                .join(' · ')}
+
+      <View style={{ padding: 14 }}>
+        {/* Başlık satırı: puan · ad + bilgi · favori */}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+          <ScoreTile value={v.stats.avg_overall} size={52} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <H3 numberOfLines={1}>{v.name}</H3>
+            <Small numberOfLines={1} style={{ marginTop: 2 }}>
+              {meta}
             </Small>
-          ) : null}
-          {v.hours ? (
-            <View style={{ marginTop: 6, alignSelf: 'flex-start' }}>
-              <OpenBadge hours={v.hours} />
-            </View>
-          ) : null}
+          </View>
+          <Pressable
+            onPress={onToggleFavorite}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={favorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}
+            style={{ paddingTop: 2 }}
+          >
+            <Icon
+              name="heart"
+              size={22}
+              color={favorite ? colors.red : colors.muted}
+              fill={favorite ? colors.red : undefined}
+            />
+          </Pressable>
         </View>
-      </Row>
-      <View style={{ marginTop: 10 }}>
-        {CRITERIA.map((c) => (
-          <ScoreBar key={c.key} compact label={c.label} value={statKey(c.key)} />
-        ))}
+
+        {/* Durum satırı: açık/kapalı · yorum sayısı */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
+          <OpenBadge hours={v.hours} />
+          <IconText icon="message-square">
+            {v.stats.review_count > 0 ? `${v.stats.review_count} öğrenci yorumu` : 'Henüz yorum yok'}
+          </IconText>
+        </View>
+
+        {tags.length > 0 ? <TagList tags={tags} style={{ marginTop: 10 }} /> : null}
+
+        <View style={{ marginTop: 12 }}>
+          {CRITERIA.map((c) => (
+            <ScoreBar key={c.key} compact label={c.label} value={statKey(c.key)} />
+          ))}
+        </View>
       </View>
-      {v.campaigns.length > 0 ? (
-        <View style={{ marginTop: 8 }}>
-          <Badge bg={colors.orange} text={`KAMPANYA · ${v.campaigns[0].discount_text}`} />
+
+      {/* Kampanya şeridi kartın en altına yapışır; yoksa boşluk kalır, kart boyu yine eşit olur. */}
+      {campaign ? (
+        <View
+          style={{
+            marginTop: 'auto',
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            backgroundColor: colors.orange,
+            borderTopWidth: 3,
+            borderColor: colors.ink,
+            paddingHorizontal: 14,
+            paddingVertical: 8,
+          }}
+        >
+          <Icon name="ticket" size={16} color={colors.ink} />
+          <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.pixel, fontSize: 15, color: colors.ink }}>
+            {`KAMPANYA · ${campaign.discount_text}`}
+          </Text>
+          <Icon name="arrow-right" size={16} color={colors.ink} />
         </View>
       ) : null}
     </Box>

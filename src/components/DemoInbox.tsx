@@ -70,7 +70,8 @@ export function DemoInbox({
                 <Button
                   small
                   variant="success"
-                  title={m.opened ? 'Link kullanıldı ✓' : 'Şifremi belirle'}
+                  icon={m.opened ? 'check' : undefined}
+                  title={m.opened ? 'Link kullanıldı' : 'Şifremi belirle'}
                   disabled={m.opened}
                   onPress={async () => {
                     await demoTools.openResetLink(m.id);
@@ -89,7 +90,8 @@ export function DemoInbox({
                 <Button
                   small
                   variant="success"
-                  title={m.opened ? 'Doğrulandı ✓' : 'Adresimi doğrula'}
+                  icon={m.opened ? 'check' : undefined}
+                  title={m.opened ? 'Doğrulandı' : 'Adresimi doğrula'}
                   disabled={m.opened}
                   onPress={async () => {
                     await demoTools.openSignupLink(m.id);

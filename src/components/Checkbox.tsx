@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { colors, fonts } from '@/theme';
+import { Icon } from './Icon';
 
 export function Checkbox({
   checked,
@@ -30,7 +31,7 @@ export function Checkbox({
           marginTop: 1,
         }}
       >
-        {checked ? <Text style={{ color: '#fff', fontFamily: fonts.pixel, fontSize: 17, lineHeight: 19 }}>✓</Text> : null}
+        {checked ? <Icon name="check" size={16} color="#fff" strokeWidth={3} /> : null}
       </View>
       <View style={{ flex: 1 }}>{children}</View>
     </Pressable>

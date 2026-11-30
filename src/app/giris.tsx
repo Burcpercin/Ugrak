@@ -105,7 +105,8 @@ export default function Giris() {
       </Box>
 
       <View style={{ marginTop: 16, alignItems: 'center' }}>
-        <Button small variant="secondary" title="Giriş yapmadan göz at →" onPress={() => router.replace('/kesfet')} />
+        <Button small variant="secondary" iconRight="arrow-right"
+          title="Giriş yapmadan göz at" onPress={() => router.replace('/kesfet')} />
       </View>
 
       <View style={{ marginTop: 26, alignItems: 'center', gap: 6 }}>

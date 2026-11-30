@@ -7,14 +7,15 @@ import { useLayout, PAGE_WIDTH } from '@/lib/useLayout';
 import { universityById } from '@/lib/universities';
 import { isDemo } from '@/lib/api';
 import { colors, fonts } from '@/theme';
-import { Avatar, PixelIcon } from './Avatar';
+import { Avatar } from './Avatar';
+import { Icon } from './Icon';
 import { Logo } from './Brand';
 import { Badge } from './ui';
 
 const LINKS = [
-  { href: '/kesfet', label: 'Keşfet', icon: 'kesfet' },
-  { href: '/kampanyalar', label: 'Kampanyalar', icon: 'kampanya' },
-  { href: '/profil', label: 'Profil', icon: 'profil' },
+  { href: '/kesfet', label: 'Keşfet', icon: 'compass' },
+  { href: '/kampanyalar', label: 'Kampanyalar', icon: 'ticket' },
+  { href: '/profil', label: 'Profil', icon: 'user' },
 ] as const;
 
 /** Öğrenci tarafının üst menüsü. Web'de tam menü, telefonda sade başlık. */
@@ -98,7 +99,7 @@ export function TopNav() {
                   backgroundColor: on ? colors.orange : hovered ? colors.orangeSoft : 'transparent',
                 })}
               >
-                <PixelIcon name={l.icon} color={colors.ink} size={16} />
+                <Icon name={l.icon} color={colors.ink} size={17} strokeWidth={2.25} />
                 <Text style={{ fontFamily: fonts.pixel, fontSize: 18, color: colors.ink }}>{l.label}</Text>
               </Pressable>
             );

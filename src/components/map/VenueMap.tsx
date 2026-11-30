@@ -9,6 +9,7 @@ import { priceText } from '../VenueCard';
 import { Button, H3, Row, ScoreTile, Small } from '../ui';
 import { MapFrame } from './MapFrame';
 import type { MapInbound, MapOrigin, MapOutbound } from './mapHtml';
+import { IconText } from '../Icon';
 
 type Item = { v: VenueListItem; d: number | null };
 
@@ -125,15 +126,20 @@ export function VenueMap({
                     {CATEGORY_LABEL[sel.v.category] ?? sel.v.category} · {priceText(sel.v.price_level)}
                     {sel.d != null ? ` · ${formatDistance(sel.d)}` : ''}
                   </Small>
-                  {openLabel(openState(sel.v.hours)) ? <Small numberOfLines={1}>🕒 {openLabel(openState(sel.v.hours))}</Small> : null}
+                  {openLabel(openState(sel.v.hours)) ? (
+                    <IconText icon="clock" numberOfLines={1}>
+                      {openLabel(openState(sel.v.hours))}
+                    </IconText>
+                  ) : null}
                   {sel.v.campaigns.length > 0 ? (
-                    <Small style={{ color: colors.orange, fontWeight: '700' }} numberOfLines={1}>
-                      ★ {sel.v.campaigns[0].discount_text} · {sel.v.campaigns[0].title}
-                    </Small>
+                    <IconText icon="ticket" color={colors.orange} textStyle={{ fontWeight: '700' }} numberOfLines={1}>
+                      {sel.v.campaigns[0].discount_text} · {sel.v.campaigns[0].title}
+                    </IconText>
                   ) : null}
                 </View>
               </Row>
               <Button
+                iconRight="arrow-right"
                 title="MEKANA GİT"
                 style={{ marginTop: 10 }}
                 onPress={() => {

@@ -78,7 +78,8 @@ export default function Kvkk() {
       <Button
         small
         variant="secondary"
-        title="← Geri"
+        icon="arrow-left"
+        title="Geri"
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/giris'))}
         style={{ alignSelf: 'flex-start', marginBottom: 12 }}
       />

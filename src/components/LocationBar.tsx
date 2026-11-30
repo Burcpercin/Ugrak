@@ -5,6 +5,7 @@ import { formatDistance } from '@/lib/universities';
 import { universityById } from '@/lib/universities';
 import { colors, fonts } from '@/theme';
 import { Banner, Box, Button, H2, H3, P, Row, Small } from './ui';
+import { Icon, IconText, IconTitle } from './Icon';
 
 const PRIVACY = 'Konumun sadece bu cihazda mesafe hesaplamak için kullanılır; sunucuya gönderilmez, kaydedilmez.';
 
@@ -18,7 +19,7 @@ export function LocationBar() {
 
   const body = !origin ? (
     <Box bg={colors.blueSoft} style={{ marginBottom: 18 }}>
-      <H3 style={{ marginBottom: 4 }}>📍 Yakınındakileri görelim mi?</H3>
+      <IconTitle icon="map-pin" style={{ marginBottom: 4 }}>Yakınındakileri görelim mi?</IconTitle>
       <P style={{ fontSize: 14, marginBottom: 8 }}>
         Mekanları sana olan uzaklığa göre sıralamak için konumunu kullanabiliriz. İstemezsen bir kampüs seç.
       </P>
@@ -30,10 +31,10 @@ export function LocationBar() {
       ) : null}
       {status === 'error' ? <Banner kind="warn" text="Konum alınamadı. Konum servisini açıp tekrar dene ya da kampüs seç." /> : null}
       <Row style={{ gap: 10, flexWrap: 'wrap' }}>
-        <Button small title="KONUMUMU KULLAN" loading={status === 'locating'} onPress={() => void locateMe()} />
+        <Button small icon="locate-fixed" title="KONUMUMU KULLAN" loading={status === 'locating'} onPress={() => void locateMe()} />
         <Button small variant="secondary" title="Kampüs seç" onPress={() => setPicker(true)} />
       </Row>
-      <Small style={{ marginTop: 10 }}>🔒 {PRIVACY}</Small>
+      <IconText icon="lock" style={{ marginTop: 10 }}>{PRIVACY}</IconText>
     </Box>
   ) : (
     <View style={{ marginBottom: 16 }}>
@@ -50,11 +51,14 @@ export function LocationBar() {
       >
         <View style={{ flex: 1, minWidth: 0 }}>
           <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.muted, letterSpacing: 1 }}>MESAFELER</Small>
-          <Text numberOfLines={1} style={{ fontFamily: fonts.pixel, fontSize: 18, color: colors.ink }}>
-            📍 {origin.label}
-            {origin.source === 'default' ? ' (okulun)' : ''}
-            {origin.source === 'gps' && origin.accuracy ? ` (±${formatDistance(origin.accuracy)})` : ''}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Icon name="map-pin" size={16} color={colors.ink} />
+            <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.pixel, fontSize: 18, color: colors.ink }}>
+              {origin.label}
+              {origin.source === 'default' ? ' (okulun)' : ''}
+              {origin.source === 'gps' && origin.accuracy ? ` (±${formatDistance(origin.accuracy)})` : ''}
+            </Text>
+          </View>
         </View>
         {origin.source === 'gps' ? (
           <Pressable onPress={() => void locateMe()} accessibilityRole="button" hitSlop={8} disabled={status === 'locating'}>
@@ -109,13 +113,14 @@ function CampusPicker({ visible, onClose }: { visible: boolean; onClose: () => v
             <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
               <H2 style={{ fontSize: 24 }}>Nereye göre?</H2>
               <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Kapat" hitSlop={10}>
-                <Text style={{ fontFamily: fonts.pixel, fontSize: 22, color: colors.ink }}>✕</Text>
+                <Icon name="x" size={22} color={colors.ink} strokeWidth={2.5} />
               </Pressable>
             </Row>
 
             <Button
               small
-              title={origin?.source === 'gps' ? '✓ KONUMUM KULLANILIYOR' : '📍 KONUMUMU KULLAN'}
+              icon={origin?.source === 'gps' ? 'check' : 'locate-fixed'}
+              title={origin?.source === 'gps' ? 'KONUMUM KULLANILIYOR' : 'KONUMUMU KULLAN'}
               loading={status === 'locating'}
               onPress={async () => {
                 if (await locateMe()) onClose();
@@ -129,7 +134,7 @@ function CampusPicker({ visible, onClose }: { visible: boolean; onClose: () => v
             {status === 'error' ? (
               <Small style={{ color: colors.red, marginTop: 6 }}>Konum alınamadı; konum servisini açıp tekrar dene.</Small>
             ) : null}
-            <Small style={{ marginTop: 6, marginBottom: 12 }}>🔒 {PRIVACY}</Small>
+            <IconText icon="lock" style={{ marginTop: 6, marginBottom: 12 }}>{PRIVACY}</IconText>
 
             <TextInput
               value={q}

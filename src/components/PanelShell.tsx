@@ -7,6 +7,7 @@ import { isNative } from '@/lib/useLayout';
 import { colors, fonts } from '@/theme';
 import { Logo } from './Brand';
 import { Badge, Box, H3, P, Row, Small } from './ui';
+import { IconText } from './Icon';
 
 export type NavItem = { key: string; label: string };
 
@@ -90,7 +91,7 @@ export function PanelShell({
               // Dar ekranda (telefon) kenar menüsü yok: uygulamaya dönüş ve çıkış burada.
               <View style={{ alignItems: 'flex-end', gap: 10 }}>
                 <Pressable onPress={() => router.replace('/kesfet')} accessibilityRole="link" hitSlop={8}>
-                  <Small style={{ color: '#fff' }}>← Uygulama</Small>
+                  <IconText icon="arrow-left" color="#fff">Uygulama</IconText>
                 </Pressable>
                 <Pressable onPress={signOut} accessibilityRole="button" hitSlop={8}>
                   <Small style={{ color: '#bbb' }}>Çıkış</Small>
@@ -109,7 +110,7 @@ export function PanelShell({
           {wide ? (
             <View style={{ marginTop: 24, gap: 10 }}>
               <Pressable onPress={() => router.replace('/kesfet')} accessibilityRole="link">
-                <Small style={{ color: '#bbb' }}>← Uygulamaya dön</Small>
+                <IconText icon="arrow-left" color="#bbb">Uygulamaya dön</IconText>
               </Pressable>
               <Pressable onPress={signOut} accessibilityRole="button">
                 <Small style={{ color: '#bbb' }}>Çıkış yap</Small>

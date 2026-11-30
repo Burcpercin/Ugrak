@@ -11,6 +11,7 @@ import { StudentPage } from '@/components/StudentPage';
 import { CampaignCard, CampaignCodeModal } from '@/components/CampaignCode';
 import { Banner, Box, H1, Loading, P, Small } from '@/components/ui';
 import { colors } from '@/theme';
+import { IconText } from '@/components/Icon';
 
 export default function Kampanyalar() {
   const router = useRouter();
@@ -56,10 +57,10 @@ export default function Kampanyalar() {
         {items.map(({ c, v, d }) => (
           <View key={c.id} style={{ width: `${100 / gridCols}%` as any, paddingHorizontal: 8, marginBottom: 6 }}>
             <Pressable onPress={() => router.push(`/mekan/${v.id}`)}>
-              <Small style={{ marginBottom: 6, color: colors.ink }}>
+              <IconText icon="store" color={colors.ink} style={{ marginBottom: 6 }}>
                 {v.name} · {v.district}
-                {origin ? ` · ${formatDistance(d)}` : ''} →
-              </Small>
+                {origin ? ` · ${formatDistance(d)}` : ''}
+              </IconText>
             </Pressable>
             <CampaignCard c={c} onGetCode={() => setOpen({ c, venueName: v.name })} />
           </View>

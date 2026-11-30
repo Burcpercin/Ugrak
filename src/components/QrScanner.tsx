@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { normalizeCode } from '@/lib/rules';
 import { colors, fonts } from '@/theme';
 import { Box, Button, H2, P, Small } from './ui';
+import { Icon } from './Icon';
 
 /**
  * Mekan panelinde öğrencinin kampanya QR kodunu okutur (telefonda).
@@ -77,9 +78,10 @@ export function QrScanner({ visible, onCode, onClose }: { visible: boolean; onCo
           onPress={close}
           accessibilityRole="button"
           accessibilityLabel="Kapat"
-          style={{ position: 'absolute', top: insets.top + 12, right: 16, backgroundColor: colors.paper, borderWidth: 3, borderColor: colors.ink, paddingHorizontal: 12, paddingVertical: 6 }}
+          style={{ position: 'absolute', top: insets.top + 12, right: 16, backgroundColor: colors.paper, borderWidth: 3, borderColor: colors.ink, paddingHorizontal: 12, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 6 }}
         >
-          <Text style={{ fontFamily: fonts.pixel, fontSize: 17, color: colors.ink }}>✕ KAPAT</Text>
+          <Icon name="x" size={18} color={colors.ink} strokeWidth={2.5} />
+          <Text style={{ fontFamily: fonts.pixel, fontSize: 17, color: colors.ink }}>KAPAT</Text>
         </Pressable>
       </View>
     </Modal>

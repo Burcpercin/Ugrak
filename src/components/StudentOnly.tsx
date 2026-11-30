@@ -3,7 +3,8 @@ import { View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { REVERIFY_WINDOW_DAYS, useAuth } from '@/lib/auth';
 import { colors, fonts } from '@/theme';
-import { Box, Button, H3, P, Row, Small } from './ui';
+import { Box, Button, P, Row, Small } from './ui';
+import { IconTitle } from './Icon';
 
 /** Girişten sonra kullanıcının kaldığı sayfaya dönmesi için adres. */
 export function loginHref(back?: string) {
@@ -25,7 +26,7 @@ export function StudentOnly({ what, children }: { what: string; children: React.
   if (access === 'owner') {
     return (
       <Box bg={colors.paper} style={{ marginBottom: 12 }}>
-        <H3 style={{ marginBottom: 4 }}>🔒 Mekan hesabıyla yapılamaz</H3>
+        <IconTitle icon="lock" style={{ marginBottom: 4 }}>Mekan hesabıyla yapılamaz</IconTitle>
         <P style={{ fontSize: 14, marginBottom: 10 }}>
           {what[0].toLocaleUpperCase('tr') + what.slice(1)} sadece doğrulanmış öğrencilere açık. Mekan hesapları puan veremez
           ve kampanya kodu alamaz.
@@ -38,7 +39,7 @@ export function StudentOnly({ what, children }: { what: string; children: React.
   if (access === 'expired') {
     return (
       <Box bg={colors.orangeSoft} style={{ marginBottom: 12 }}>
-        <H3 style={{ marginBottom: 4 }}>🔒 Doğrulaman yenilenmeli</H3>
+        <IconTitle icon="lock" style={{ marginBottom: 4 }}>Doğrulaman yenilenmeli</IconTitle>
         <P style={{ fontSize: 14, marginBottom: 10 }}>
           {what[0].toLocaleUpperCase('tr') + what.slice(1)} için yıllık öğrenci doğrulamanı yenilemen gerekiyor. Okul
           adresine gelen kodla 1 dakika sürer.
@@ -50,7 +51,7 @@ export function StudentOnly({ what, children }: { what: string; children: React.
 
   return (
     <Box bg={colors.paper} style={{ marginBottom: 12 }}>
-      <H3 style={{ marginBottom: 4 }}>🔒 Öğrencilere özel</H3>
+      <IconTitle icon="lock" style={{ marginBottom: 4 }}>Öğrencilere özel</IconTitle>
       <P style={{ fontSize: 14, marginBottom: 10 }}>
         {what[0].toLocaleUpperCase('tr') + what.slice(1)} için okul e-postanla doğrulanmış bir öğrenci hesabı gerekiyor.
       </P>
