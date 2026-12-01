@@ -765,6 +765,32 @@ await allow('şema', 'ana kampüsler campuses tablosunda', `select count(*)::int
   check('şema', 'Faz 3 sonrası misafirin çalıştırabildiği fonksiyon yok', r.ok && r.rows.length === 0, r.ok ? r.rows.map((x) => x.proname).join(', ') : r.error);
 }
 
+// =====================================================================
+// SON KİLİT: eski bir dosya sonradan tekrar çalıştırılırsa yetkiler bozulur;
+// son-kilit.sql bunu düzeltir. (2026-12-01: mekan sahibi cevap yazamıyordu.)
+// =====================================================================
+{
+  await db.exec('reset role');
+  const canReply = async () =>
+    (await run(`select has_function_privilege('authenticated', 'public.reply_to_review(uuid, text)', 'EXECUTE') as ok`)).rows[0].ok;
+  // Hata senaryosu: faz4d, faz4e'den SONRA tekrar çalıştırılıyor
+  await db.exec(fs.readFileSync(path.join(dir, '2026-11-30-faz4d-fotograflar.sql'), 'utf8'));
+  check('son kilit', 'eski dosya tekrar çalışınca cevap yetkisi düşer (hata yeniden üretildi)', (await canReply()) === false);
+  await db.exec(fs.readFileSync(path.join(dir, 'son-kilit.sql'), 'utf8'));
+  check('son kilit', 'son-kilit.sql cevap yetkisini geri getirir', (await canReply()) === true);
+  await as('mekan');
+  await allow('son kilit', 'mekan sahibi yine cevap yazabilir', reply('Tekrar teşekkürler!'));
+  await db.exec('reset role');
+  // Liste, en son dosyanın (faz4e) verdiği yetkilerle birebir aynı olmalı
+  const grants = (f) =>
+    fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter((l) => /^(grant|revoke) execute on function/.test(l)).map((l) => l.replace(/\s+/g, ' ').trim());
+  const last = SQL_FILES[SQL_FILES.length - 1];
+  check('son kilit', `son-kilit.sql listesi ${last} ile aynı`, JSON.stringify(grants('son-kilit.sql')) === JSON.stringify(grants(last)));
+  const r = await run(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                       where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'EXECUTE')`);
+  check('son kilit', 'son kilitten sonra da misafirin çalıştırabildiği fonksiyon yok', r.ok && r.rows.length === 0);
+}
+
 // --- Sonuç -----------------------------------------------------------
 await db.exec('reset role');
 const failed = results.filter((r) => !r.pass);

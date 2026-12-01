@@ -98,6 +98,9 @@ Admin bir başvuruyu onaylayınca sahibine giden "şifreni belirle" maili demo g
    (`2026-11-03-arel-alan-adi.sql`, `2026-11-04-faz1-guvenlik-misafir-kampus.sql`,
    `2026-11-05-faz2-paneller.sql`, `2026-11-26-faz3-sertlestirme.sql`, `2026-11-26-faz3b-karakter.sql`, `2026-11-26-faz3c-sikayet.sql`, `2026-11-28-faz3d-hatirlatma.sql`, `2026-11-29-faz3e-konum-duzeltme.sql`, `2026-11-30-faz4a-saatler.sql`, `2026-11-30-faz4b-etiketler.sql`, `2026-11-30-faz4c-faydali.sql`, `2026-11-30-faz4d-fotograflar.sql`, `2026-11-30-faz4e-sahip-cevabi.sql`). Güncellemeler iki kez çalıştırılsa da sorun çıkarmaz; ama sırayı bozma
    (eski bir dosyayı yenisinden sonra tek başına çalıştırırsan sonrakini yeniden çalıştır).
+   Hepsinden sonra **`son-kilit.sql`**'i çalıştır: fonksiyon yetkilerini en güncel listeye getirir. Eski bir dosyayı
+   sonradan tekrar çalıştırdıysan ya da uygulamada "Bu işlem için yetkin yok" hatası görürsen yine bunu çalıştırman yeterli.
+   Yeni bir fonksiyon ekleyen her SQL dosyası bu listeyi de günceller (`npm run test:db` iki listenin aynı olduğunu denetler).
 3. **Authentication → Sign In / Providers → Email**: *Confirm email* açık olmalı.
 4. **Authentication → URL Configuration**: *Site URL* olarak uygulamanın adresini yaz (yerelde `http://localhost:8081`).
    Mekan sahibine giden "şifreni belirle" linki bu adrese döner. Uygulama internette yayınlanınca Site URL'i o adresle
