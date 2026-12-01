@@ -31,10 +31,11 @@ function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
  * - guest: giriş yapmamış. Her şeyi görür, kampanya kodu alamaz, puan veremez.
  * - pending: hesap açılmış ama okul e-postası henüz doğrulanmamış.
  * - expired: yıllık doğrulaması dolmuş. Misafir gibi gezer, yenileyince öğrenci olur.
- * - student: doğrulaması geçerli öğrenci (admin de öğrencidir).
+ * - student: doğrulaması geçerli öğrenci.
  * - owner: mekan sahibi hesabı. Gezebilir, ama öğrenci sayılmaz.
+ * - admin: Uğrak ekibi. Gezebilir, yönetir; puan veremez, kod alamaz (öğrenci sayılmaz).
  */
-export type Access = 'guest' | 'pending' | 'expired' | 'student' | 'owner';
+export type Access = 'guest' | 'pending' | 'expired' | 'student' | 'owner' | 'admin';
 
 type AuthState = {
   ready: boolean;
@@ -162,7 +163,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Şifreyle girdiyse veritabanı reddeder, kişi kodla yenileme ekranını kullanır.
   const triedRefresh = useRef<string | null>(null);
   const expiredId =
-    profile && profile.role !== 'venue_owner' && profile.verified_at && !verificationInfo(profile).verified
+    profile && profile.role === 'student' && profile.verified_at && !verificationInfo(profile).verified
       ? profile.id
       : null;
   useEffect(() => {
@@ -197,6 +198,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       ? 'guest'
       : profile?.role === 'venue_owner'
         ? 'owner'
+        : profile?.role === 'admin'
+        ? 'admin'
         : v.verified
         ? 'student'
         : profile?.verified_at

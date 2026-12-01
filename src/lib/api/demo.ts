@@ -86,6 +86,8 @@ type DemoReview = Scores & {
   tags?: string[];
   owner_reply?: string | null;
   owner_reply_at?: string | null;
+  team_note?: string | null;
+  team_note_at?: string | null;
   /** Admin "sorun yok" dedi; yazar metni değiştirince boşalır. */
   reports_cleared_at?: string | null;
 };
@@ -300,7 +302,8 @@ async function requireRole(role: Role) {
 
 /** Mekan sahibi öğrenci sayılmaz (veritabanındaki is_verified ile aynı). */
 function isVerified(u: DemoUser) {
-  return u.role !== 'venue_owner' && !!u.verified_at && Date.now() - new Date(u.verified_at).getTime() < YEAR;
+  // Sadece öğrenci (admin ve mekan sahibi öğrenci sayılmaz) — Supabase'deki is_verified ile aynı
+  return u.role === 'student' && !!u.verified_at && Date.now() - new Date(u.verified_at).getTime() < YEAR;
 }
 
 function toProfile(u: DemoUser): Profile {
@@ -788,6 +791,20 @@ export const demoApi: Api = {
     if (t && (t.length < 2 || t.length > 300)) throw new AppError('REPLY', 'Cevap 2-300 karakter olmalı.');
     r.owner_reply = t;
     r.owner_reply_at = t ? iso() : null;
+    await save(s);
+  },
+
+  async teamNoteReview(reviewId, text) {
+    await delay();
+    const { s, u } = await currentUser();
+    // Supabase'deki team_note_review ile aynı kurallar
+    if (u.role !== 'admin') throw new AppError('FORBIDDEN', 'Uğrak ekibi notunu sadece admin yazabilir.');
+    const r = s.reviews.find((x) => x.id === reviewId && visible(x));
+    if (!r) throw new AppError('NOT_FOUND', 'Yorum bulunamadı.');
+    const t = (text ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim() || null;
+    if (t && (t.length < 2 || t.length > 300)) throw new AppError('REPLY', 'Not 2-300 karakter olmalı.');
+    r.team_note = t;
+    r.team_note_at = t ? iso() : null;
     await save(s);
   },
 

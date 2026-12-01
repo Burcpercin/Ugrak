@@ -30,6 +30,7 @@ const SQL_FILES = [
   '2026-11-30-faz4c-faydali.sql',
   '2026-11-30-faz4d-fotograflar.sql',
   '2026-11-30-faz4e-sahip-cevabi.sql',
+  '2026-12-01-faz4f-admin.sql',
 ];
 
 const db = new PGlite({ extensions: { pgcrypto } });
@@ -763,6 +764,53 @@ await allow('şema', 'ana kampüsler campuses tablosunda', `select count(*)::int
   const r = await run(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                        where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'EXECUTE')`);
   check('şema', 'Faz 3 sonrası misafirin çalıştırabildiği fonksiyon yok', r.ok && r.rows.length === 0, r.ok ? r.rows.map((x) => x.proname).join(', ') : r.error);
+}
+
+// =====================================================================
+// ADMİN (Faz 4f): öğrenci sayılmaz; "Uğrak ekibi" notu; Gmail ile admin daveti
+// =====================================================================
+const teamNote = (t, id = RV1) => `select team_note_review('${id}', ${t === null ? 'null' : `'${t}'`})`;
+await as('admin');
+await deny('admin', 'puan / yorum veremez', `insert into reviews (user_id, venue_id, price, study, portion, vibe) values ('${U.admin}', '${V2}', 5, 5, 5, 5) returning id`);
+await deny('admin', 'kampanya kodu alamaz', `select * from create_redemption('${C2}')`);
+await deny('admin', 'faydalı oyu veremez', `select vote_review('${RV1}', true)`);
+await allow('admin', 'doğrulanmış öğrenci sayılmaz', `select am_i_verified() as v`, (r) => r.rows[0].v === false);
+await deny('admin', 'çok kısa not kabul edilmez', teamNote('a'));
+await allow('admin', 'her yoruma Uğrak ekibi notu yazar', teamNote('Bilgi için teşekkürler, mekanla görüştük.'));
+await allow('admin', 'başka mekanın yorumuna da yazar', teamNote('Teşekkürler!', RV2));
+await allow('admin', 'not yorum akışında görünür', `select team_note from review_feed where id = '${RV1}'`, (r) => r.rows[0]?.team_note === 'Bilgi için teşekkürler, mekanla görüştük.');
+await as('mekan');
+await deny('mekan', 'Uğrak ekibi notu yazamaz', teamNote('Merhaba'));
+await deny('mekan', 'Uğrak ekibi notunu silemez', teamNote(null));
+await as('ali');
+await deny('öğrenci', 'Uğrak ekibi notu yazamaz', teamNote('Merhaba'));
+await deny('öğrenci', 'not sütununu doğrudan yazamaz', `update reviews set team_note = 'x' where id = '${RV2}' returning id`);
+await as('anon');
+await deny('misafir', 'Uğrak ekibi notu yazamaz', teamNote('Merhaba'));
+await allow('misafir', 'notu görebilir', `select team_note from review_feed where id = '${RV2}'`, (r) => r.rows[0]?.team_note === 'Teşekkürler!');
+await as('admin');
+await allow('admin', 'notunu silebilir', teamNote(null, RV2));
+await allow('admin', 'silinen not akışta boş', `select team_note, team_note_at from review_feed where id = '${RV2}'`, (r) => r.rows[0] && r.rows[0].team_note === null && r.rows[0].team_note_at === null);
+// Davetler
+for (const who of ['ali', 'mekan', 'admin']) {
+  await as(who);
+  await deny(who === 'ali' ? 'öğrenci' : who, 'admin davetlerini göremez', `select * from admin_invites`);
+  await deny(who === 'ali' ? 'öğrenci' : who, 'kendine admin daveti oluşturamaz', `insert into admin_invites (email, display_name) values ('ben@gmail.com', 'Ben') returning email`);
+}
+await db.exec('reset role');
+{
+  const gmailNo = await run(`insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values ('66666666-6666-4666-8666-666666666666', 'davetsiz@gmail.com', '{}', now())`);
+  check('admin daveti', 'davetsiz Gmail adresiyle hesap açılamaz', !gmailNo.ok && /UGRAK_DOMAIN/.test(gmailNo.error));
+  await db.exec(`insert into admin_invites (email, display_name) values ('ugrak.ekibi@gmail.com', 'Uğrak Ekibi')`);
+  const gmailYes = await run(`insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values ('77777777-7777-4777-8777-777777777777', 'ugrak.ekibi@gmail.com', '{"display_name":"Başka Ad"}', now())`);
+  const prof = await run(`select role, display_name, university_id, verified_at from profiles where id = '77777777-7777-4777-8777-777777777777'`);
+  check('admin daveti', 'davetli Gmail adresi admin olarak açılır', gmailYes.ok && prof.rows[0]?.role === 'admin' && prof.rows[0]?.display_name === 'Uğrak Ekibi' && prof.rows[0]?.university_id === null, gmailYes.error ?? JSON.stringify(prof.rows));
+  const used = await run(`select used_at from admin_invites where email = 'ugrak.ekibi@gmail.com'`);
+  check('admin daveti', 'davet bir kez kullanılır', used.rows[0]?.used_at !== null);
+  await as('77777777-7777-4777-8777-777777777777');
+  await allow('admin daveti', 'yeni admin admin işlemlerini yapabilir', `select is_admin() as a`, (r) => r.rows[0].a === true);
+  await deny('admin daveti', 'yeni admin yorum yazamaz', `insert into reviews (user_id, venue_id, price, study, portion, vibe) values ('77777777-7777-4777-8777-777777777777', '${V2}', 5, 5, 5, 5) returning id`);
+  await db.exec('reset role');
 }
 
 // =====================================================================

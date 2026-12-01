@@ -128,6 +128,9 @@ export type ReviewItem = Scores & {
   /** Mekan sahibinin cevabı (yorum başına tek) */
   owner_reply?: string | null;
   owner_reply_at?: string | null;
+  /** Uğrak ekibinin (admin) notu: mekanın cevabından ayrı */
+  team_note?: string | null;
+  team_note_at?: string | null;
 };
 
 export type Redemption = {
@@ -321,6 +324,8 @@ export interface Api {
   voteReview(reviewId: string, on: boolean): Promise<number>;
   /** Mekan sahibi: kendi mekanındaki yoruma cevap (null = sil). Admin sadece silebilir. */
   replyToReview(reviewId: string, text: string | null): Promise<void>;
+  /** Admin: herhangi bir yoruma "Uğrak ekibi" notu (null = sil). */
+  teamNoteReview(reviewId: string, text: string | null): Promise<void>;
   deleteReview(venueId: string): Promise<void>;
   /** Doğrulanmış öğrenci: başkasının yorumunu şikayet eder. */
   reportReview(reviewId: string, reason: ReviewReportReason, note: string): Promise<void>;

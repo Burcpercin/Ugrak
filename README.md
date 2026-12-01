@@ -96,11 +96,18 @@ Admin bir başvuruyu onaylayınca sahibine giden "şifreni belirle" maili demo g
    Tablolar, RLS kuralları, edu kontrol tetikleyicisi, fonksiyonlar ve örnek veri kurulur.
    Ardından `supabase/` içindeki tarihli güncelleme dosyalarını **tarih sırasıyla** aynı şekilde çalıştır
    (`2026-11-03-arel-alan-adi.sql`, `2026-11-04-faz1-guvenlik-misafir-kampus.sql`,
-   `2026-11-05-faz2-paneller.sql`, `2026-11-26-faz3-sertlestirme.sql`, `2026-11-26-faz3b-karakter.sql`, `2026-11-26-faz3c-sikayet.sql`, `2026-11-28-faz3d-hatirlatma.sql`, `2026-11-29-faz3e-konum-duzeltme.sql`, `2026-11-30-faz4a-saatler.sql`, `2026-11-30-faz4b-etiketler.sql`, `2026-11-30-faz4c-faydali.sql`, `2026-11-30-faz4d-fotograflar.sql`, `2026-11-30-faz4e-sahip-cevabi.sql`). Güncellemeler iki kez çalıştırılsa da sorun çıkarmaz; ama sırayı bozma
+   `2026-11-05-faz2-paneller.sql`, `2026-11-26-faz3-sertlestirme.sql`, `2026-11-26-faz3b-karakter.sql`, `2026-11-26-faz3c-sikayet.sql`, `2026-11-28-faz3d-hatirlatma.sql`, `2026-11-29-faz3e-konum-duzeltme.sql`, `2026-11-30-faz4a-saatler.sql`, `2026-11-30-faz4b-etiketler.sql`, `2026-11-30-faz4c-faydali.sql`, `2026-11-30-faz4d-fotograflar.sql`, `2026-11-30-faz4e-sahip-cevabi.sql`, `2026-12-01-faz4f-admin.sql`). Güncellemeler iki kez çalıştırılsa da sorun çıkarmaz; ama sırayı bozma
    (eski bir dosyayı yenisinden sonra tek başına çalıştırırsan sonrakini yeniden çalıştır).
    Hepsinden sonra **`son-kilit.sql`**'i çalıştır: fonksiyon yetkilerini en güncel listeye getirir. Eski bir dosyayı
    sonradan tekrar çalıştırdıysan ya da uygulamada "Bu işlem için yetkin yok" hatası görürsen yine bunu çalıştırman yeterli.
    Yeni bir fonksiyon ekleyen her SQL dosyası bu listeyi de günceller (`npm run test:db` iki listenin aynı olduğunu denetler).
+   **Admin hesabı açma (Gmail gibi okul dışı adresle):** admin daveti sadece SQL Editor'den verilir.
+   1. SQL Editor'de (adresi ve görünen adı kendine göre değiştir):
+      `insert into public.admin_invites (email, display_name) values ('ornek@gmail.com', 'Uğrak Ekibi');`
+      Davet 1 gün geçerlidir. Süre dolarsa aynı satırı silip tekrar ekle.
+   2. Authentication → Users → **Add user → Create new user**: aynı adres, güçlü bir şifre, **Auto Confirm User** işaretli.
+   3. Uygulamada bu adresle giriş yap: üst menüde "Admin · Uğrak ekibi" ve "Admin Paneli" görünür.
+   Admin puan vermez, yorum yazmaz, kampanya kodu almaz; yorumlara "Uğrak ekibi" notu yazabilir.
 3. **Authentication → Sign In / Providers → Email**: *Confirm email* açık olmalı.
 4. **Authentication → URL Configuration**: *Site URL* olarak uygulamanın adresini yaz (yerelde `http://localhost:8081`).
    Mekan sahibine giden "şifreni belirle" linki bu adrese döner. Uygulama internette yayınlanınca Site URL'i o adresle
@@ -113,8 +120,9 @@ Admin bir başvuruyu onaylayınca sahibine giden "şifreni belirle" maili demo g
 7. Proje klasöründe `.env.example` dosyasını `.env` olarak kopyala, iki değeri yapıştır, `npm run web` ile yeniden başlat.
 8. İsteğe bağlı: Supabase’in ücretsiz mail servisi saatte birkaç mail ile sınırlıdır. Sunumda sorun olmaması için *Authentication → Emails → SMTP* kısmından kendi SMTP’nizi bağlayabilirsiniz (ör. Resend, Brevo).
 
-Admin yapmak için: `update public.profiles set role = 'admin' where email = '...';`
-(Admin, öğrenci hesabıyla kayıt olmuş bir ekip üyesidir. Uygulamadan kimse kendini admin yapamaz.)
+Admin hesabı yukarıdaki "Admin hesabı açma" adımlarıyla açılır. (Var olan bir hesabı admin yapmak için:
+`update public.profiles set role = 'admin' where email = '...';` — o hesap artık öğrenci sayılmaz; puan veremez, kod alamaz.)
+Uygulamadan kimse kendini admin yapamaz.
 
 ### Sunucu fonksiyonları (Edge Functions) — mekan hesabı açma ve hesap silme
 

@@ -32,6 +32,14 @@ export function TopNav() {
   const active = (href: string) =>
     pathname === href || (href === '/kesfet' && pathname.startsWith('/mekan'));
 
+  // Mekan sahibine ve admine kendi paneline giden sekme (önceden sadece Profil'deki butondaydı)
+  const panel =
+    access === 'owner'
+      ? ({ href: '/panel', label: 'Mekan Paneli', short: 'Panel', icon: 'store' } as const)
+      : access === 'admin'
+        ? ({ href: '/admin', label: 'Admin Paneli', short: 'Admin', icon: 'shield-check' } as const)
+        : null;
+
   // Telefonda: sade başlık (logo + avatar). Sayfalar arası geçiş alttaki sekme çubuğundan.
   if (isNative) {
     return (
@@ -54,15 +62,29 @@ export function TopNav() {
           </Pressable>
           {isDemo ? <Badge text="DEMO" /> : null}
         </View>
-        <Pressable onPress={() => router.navigate('/profil')} accessibilityRole="link" accessibilityLabel="Profilim" hitSlop={8}>
-          <Avatar config={avatar} size={28} framed bg={colors.orangeSoft} />
-        </Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          {panel ? (
+            <Pressable
+              onPress={() => router.navigate(panel.href)}
+              accessibilityRole="link"
+              accessibilityLabel={panel.label}
+              hitSlop={8}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.orange, paddingHorizontal: 10, paddingVertical: 4 }}
+            >
+              <Icon name={panel.icon} size={15} color={colors.ink} strokeWidth={2.25} />
+              <Text style={{ fontFamily: fonts.pixel, fontSize: 16, color: colors.ink }}>{panel.short}</Text>
+            </Pressable>
+          ) : null}
+          <Pressable onPress={() => router.navigate('/profil')} accessibilityRole="link" accessibilityLabel="Profilim" hitSlop={8}>
+            <Avatar config={avatar} size={28} framed bg={colors.orangeSoft} />
+          </Pressable>
+        </View>
       </View>
     );
   }
 
   const links = (narrow: boolean) =>
-    LINKS.map((l) => {
+    [...LINKS, ...(panel ? [{ href: panel.href, label: narrow ? panel.short : panel.label, icon: panel.icon }] : [])].map((l) => {
       const on = active(l.href);
       return (
         <Pressable
@@ -108,6 +130,8 @@ export function TopNav() {
               ? 'Giriş yap / kayıt ol'
               : access === 'owner'
                 ? 'Mekan hesabı'
+                : access === 'admin'
+                  ? 'Admin · Uğrak ekibi'
                 : `${uni?.short_name ?? ''} · ${access === 'student' ? 'Öğrenci' : 'Doğrulama gerekli'}`}
           </Text>
         </View>

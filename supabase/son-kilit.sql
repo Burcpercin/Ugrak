@@ -44,6 +44,7 @@ grant execute on function public.add_venue_photo(uuid, text)             to auth
 grant execute on function public.delete_venue_photo(uuid)                to authenticated;
 grant execute on function public.set_venue_cover(uuid)                   to authenticated;
 grant execute on function public.reply_to_review(uuid, text)             to authenticated;
+grant execute on function public.team_note_review(uuid, text)            to authenticated;
 
 revoke execute on function public.admin_prepare_owner(uuid, text, text)            from service_role;
 revoke execute on function public.admin_attach_venue(uuid, uuid, uuid, uuid, jsonb) from service_role;

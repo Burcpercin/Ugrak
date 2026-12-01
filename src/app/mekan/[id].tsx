@@ -23,6 +23,7 @@ import { CATEGORY_ICON, PhotoGallery } from '@/components/Photos';
 import { orderTags, topTags } from '@/lib/tags';
 import { Icon, IconText } from '@/components/Icon';
 import { TagList } from '@/components/Tags';
+import { TeamNoteBlock, TeamNoteEditor } from '@/components/TeamNote';
 import { REVIEW_REPORT_REASONS, VENUE_REPORT_REASONS } from '@/lib/reports';
 import { CATEGORY_LABEL, CRITERIA, colors, fonts, scoreColor } from '@/theme';
 
@@ -295,6 +296,12 @@ function MekanDetay() {
                     </IconText>
                     <P style={{ fontSize: 14, marginTop: 4 }}>{r.owner_reply}</P>
                   </View>
+                ) : null}
+
+                {isAdmin ? (
+                  <TeamNoteEditor r={r} onSaved={load} />
+                ) : r.team_note ? (
+                  <TeamNoteBlock text={r.team_note} />
                 ) : null}
               </View>
 

@@ -6,6 +6,8 @@ import { api, isDemo } from '@/lib/api';
 import { isNative } from '@/lib/useLayout';
 import { colors, fonts } from '@/theme';
 import { Logo } from './Brand';
+import { Avatar } from './Avatar';
+import { useAuth } from '@/lib/auth';
 import { Badge, Box, H3, P, Row, Small } from './ui';
 import { IconText } from './Icon';
 
@@ -31,6 +33,7 @@ export function PanelShell({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const { profile, avatar } = useAuth();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const wide = width >= 860;
@@ -109,6 +112,21 @@ export function PanelShell({
           )}
           {wide ? (
             <View style={{ marginTop: 24, gap: 10 }}>
+              {/* Hesap: karakter ve düzenleme (mekan sahibi / admin de karakterini değiştirebilir) */}
+              <Pressable
+                onPress={() => router.push('/avatar')}
+                accessibilityRole="link"
+                accessibilityLabel="Karakterimi düzenle"
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}
+              >
+                <Avatar config={avatar} size={36} framed bg={colors.orangeSoft} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text numberOfLines={1} style={{ fontFamily: fonts.pixel, fontSize: 17, color: '#fff' }}>
+                    {profile?.display_name ?? ''}
+                  </Text>
+                  <Small style={{ color: '#bbb' }}>Karakterimi düzenle</Small>
+                </View>
+              </Pressable>
               <Pressable onPress={() => router.replace('/kesfet')} accessibilityRole="link">
                 <IconText icon="arrow-left" color="#bbb">Uygulamaya dön</IconText>
               </Pressable>

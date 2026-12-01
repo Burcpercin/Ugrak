@@ -59,9 +59,10 @@ export function AuthGate({ children, allowGuest = false }: { children?: React.Re
   if (!session && linkError) return <Redirect href="/giris" />;
 
   if (!session) return allowGuest ? <>{children ?? <Redirect href="/kesfet" />}</> : <Redirect href="/giris" />;
-  // Mekan sahibi: gezinme ekranlarına girebilir; ana sayfası panel.
-  if (access === 'owner') {
-    if (!allowGuest || !children) return <Redirect href="/panel" />;
+  // Mekan sahibi ve admin: gezinme ekranlarına girebilir; ana sayfaları kendi panelleri.
+  // Karakter zorunlu değil (isterlerse Profil'den oluştururlar).
+  if (access === 'owner' || access === 'admin') {
+    if (!allowGuest || !children) return <Redirect href={access === 'owner' ? '/panel' : '/admin'} />;
     return <>{children}</>;
   }
   if (access === 'pending') {

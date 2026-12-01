@@ -23,15 +23,26 @@ export function StudentOnly({ what, children }: { what: string; children: React.
 
   if (access === 'student') return <>{children}</>;
 
-  if (access === 'owner') {
+  if (access === 'owner' || access === 'admin') {
+    const owner = access === 'owner';
     return (
       <Box bg={colors.paper} style={{ marginBottom: 12 }}>
-        <IconTitle icon="lock" style={{ marginBottom: 4 }}>Mekan hesabıyla yapılamaz</IconTitle>
+        <IconTitle icon="lock" style={{ marginBottom: 4 }}>
+          {owner ? 'Mekan hesabıyla yapılamaz' : 'Admin hesabıyla yapılamaz'}
+        </IconTitle>
         <P style={{ fontSize: 14, marginBottom: 10 }}>
-          {what[0].toLocaleUpperCase('tr') + what.slice(1)} sadece doğrulanmış öğrencilere açık. Mekan hesapları puan veremez
-          ve kampanya kodu alamaz.
+          {what[0].toLocaleUpperCase('tr') + what.slice(1)} sadece doğrulanmış öğrencilere açık.{' '}
+          {owner
+            ? 'Mekan hesapları puan veremez ve kampanya kodu alamaz.'
+            : 'Admin puan vermez, kod almaz; yorumlara Uğrak ekibi notu yazabilir.'}
         </P>
-        <Button small variant="secondary" title="Mekan paneline git" onPress={() => router.push('/panel')} style={{ alignSelf: 'flex-start' }} />
+        <Button
+          small
+          variant="secondary"
+          title={owner ? 'Mekan paneline git' : 'Admin paneline git'}
+          onPress={() => router.push(owner ? '/panel' : '/admin')}
+          style={{ alignSelf: 'flex-start' }}
+        />
       </Box>
     );
   }
@@ -86,17 +97,22 @@ export function AccessStrip() {
     );
   }
   if (access === 'student' || access === 'pending') return null;
-  if (access === 'owner') {
+  if (access === 'owner' || access === 'admin') {
+    const owner = access === 'owner';
     return (
-      <Box bg={colors.greenSoft} style={{ marginBottom: 16 }} padded={false}>
+      <Box bg={owner ? colors.greenSoft : colors.blueSoft} style={{ marginBottom: 16 }} padded={false}>
         <Row style={{ padding: 12, gap: 12, justifyContent: 'space-between', flexWrap: 'wrap' }}>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink, letterSpacing: 1 }}>MEKAN HESABIYLA GEZİYORSUN</Small>
+            <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink, letterSpacing: 1 }}>
+              {owner ? 'MEKAN HESABIYLA GEZİYORSUN' : 'ADMİN OLARAK GEZİYORSUN'}
+            </Small>
             <Small style={{ color: colors.ink, marginTop: 2 }}>
-              Öğrencilerin gördüğü sayfaları görüyorsun. Puan verme ve kod alma kapalı.
+              {owner
+                ? 'Öğrencilerin gördüğü sayfaları görüyorsun. Puan verme ve kod alma kapalı.'
+                : 'Puan verme ve kod alma kapalı. Mekan sayfalarında yorumlara Uğrak ekibi notu yazabilirsin.'}
             </Small>
           </View>
-          <Button small title="PANEL" onPress={() => router.push('/panel')} />
+          <Button small title={owner ? 'MEKAN PANELİ' : 'ADMİN PANELİ'} onPress={() => router.push(owner ? '/panel' : '/admin')} />
         </Row>
       </Box>
     );

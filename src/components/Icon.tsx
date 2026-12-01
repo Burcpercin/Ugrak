@@ -32,6 +32,7 @@ import Reply from 'lucide-react-native/icons/reply';
 import Salad from 'lucide-react-native/icons/salad';
 import Sandwich from 'lucide-react-native/icons/sandwich';
 import Soup from 'lucide-react-native/icons/soup';
+import ShieldCheck from 'lucide-react-native/icons/shield-check';
 import Star from 'lucide-react-native/icons/star';
 import Store from 'lucide-react-native/icons/store';
 import Sunset from 'lucide-react-native/icons/sunset';
@@ -76,6 +77,7 @@ const ICONS = {
   salad: Salad,
   sandwich: Sandwich,
   soup: Soup,
+  'shield-check': ShieldCheck,
   star: Star,
   store: Store,
   sunset: Sunset,

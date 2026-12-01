@@ -16,7 +16,7 @@ import { Icon, IconText } from '@/components/Icon';
 
 export default function Profil() {
   const router = useRouter();
-  const { profile, daysLeft, refreshProfile, access, avatar, isAdmin } = useAuth();
+  const { profile, daysLeft, refreshProfile, access, avatar } = useAuth();
   const { isWide } = useLayout();
   const { venues, favorites } = useVenues();
   const [reviews, setReviews] = useState<(ReviewItem & { venue_name: string; is_hidden?: boolean })[]>([]);
@@ -25,7 +25,7 @@ export default function Profil() {
 
   useFocusEffect(
     useCallback(() => {
-      if (access === 'guest' || access === 'owner') return;
+      if (access === 'guest' || access === 'owner' || access === 'admin') return;
       api.myReviews().then(setReviews).catch(() => setReviews([]));
     }, [access]),
   );
@@ -41,10 +41,10 @@ export default function Profil() {
   }
   if (!profile) return null;
 
-  if (access === 'owner') {
+  if (access === 'owner' || access === 'admin') {
     return (
       <StudentPage hasTabBar>
-        <OwnerProfile name={profile.display_name} email={profile.email} />
+        <StaffProfile kind={access} name={profile.display_name} email={profile.email} avatar={profile.avatar} />
       </StudentPage>
     );
   }
@@ -100,13 +100,6 @@ export default function Profil() {
           style={{ marginTop: 12, alignSelf: isWide ? 'stretch' : 'flex-start' }}
         />
       </Box>
-
-      {isAdmin ? (
-        <Box bg={colors.blueSoft}>
-          <H3 style={{ marginBottom: 6 }}>Admin</H3>
-          <Button small title="ADMİN PANELİ" onPress={() => router.push('/admin')} style={{ alignSelf: 'flex-start' }} />
-        </Box>
-      ) : null}
 
       <Box bg={colors.paper}>
         <H3 style={{ marginBottom: 6 }}>Hesap</H3>
@@ -328,18 +321,51 @@ function GuestProfile({ avatar, favVenues }: { avatar: AvatarConfig | null; favV
   );
 }
 
-/** Mekan sahibinin profil sekmesi: hesabı ve panele geçiş. */
-function OwnerProfile({ name, email }: { name: string; email: string }) {
+/** Mekan sahibinin ve adminin profil sekmesi: karakter, hesap ve panele geçiş. */
+function StaffProfile({
+  kind,
+  name,
+  email,
+  avatar,
+}: {
+  kind: 'owner' | 'admin';
+  name: string;
+  email: string;
+  avatar: AvatarConfig | null;
+}) {
   const router = useRouter();
+  const owner = kind === 'owner';
   return (
-    <View style={{ gap: 18, maxWidth: 520 }}>
+    <View style={{ gap: 18, maxWidth: 560 }}>
       <Box>
-        <H2>{name}</H2>
-        <Small numberOfLines={1}>{email}</Small>
-        <View style={{ marginTop: 8 }}>
-          <Badge text="MEKAN HESABI" bg={colors.greenSoft} />
-        </View>
-        <Button title="MEKAN PANELİ" onPress={() => router.push('/panel')} style={{ marginTop: 14 }} />
+        <Row style={{ gap: 16, alignItems: 'center' }}>
+          <Avatar config={avatar} size={78} framed />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <H2 numberOfLines={1}>{name}</H2>
+            <Small numberOfLines={1}>{email}</Small>
+            <View style={{ marginTop: 8 }}>
+              {owner ? (
+                <Badge icon="store" text="MEKAN HESABI" bg={colors.greenSoft} />
+              ) : (
+                <Badge icon="shield-check" text="ADMİN · UĞRAK EKİBİ" bg={colors.blueSoft} />
+              )}
+            </View>
+          </View>
+        </Row>
+        <Row style={{ gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
+          <Button
+            icon={owner ? 'store' : 'shield-check'}
+            title={owner ? 'MEKAN PANELİ' : 'ADMİN PANELİ'}
+            onPress={() => router.push(owner ? '/panel' : '/admin')}
+          />
+          <Button variant="secondary" title="Karakterimi düzenle" onPress={() => router.push('/avatar')} />
+        </Row>
+        {!owner ? (
+          <Small style={{ marginTop: 12 }}>
+            Admin olarak puan vermez, kampanya kodu almazsın. Mekan sayfalarındaki yorumlara “Uğrak ekibi” notu
+            yazabilirsin.
+          </Small>
+        ) : null}
       </Box>
       <Box bg={colors.paper}>
         <H3 style={{ marginBottom: 6 }}>Hesap</H3>
@@ -347,7 +373,9 @@ function OwnerProfile({ name, email }: { name: string; email: string }) {
           <P style={{ color: colors.blue, fontWeight: '700' }}>KVKK Aydınlatma Metni</P>
         </Pressable>
         <Small style={{ marginTop: 4 }}>
-          Mekan hesabını kapatmak ya da mekan bilgilerini değiştirmek için Uğrak ekibiyle iletişime geç.
+          {owner
+            ? 'Mekan hesabını kapatmak ya da mekan bilgilerini değiştirmek için Uğrak ekibiyle iletişime geç.'
+            : 'Admin hesapları uygulamadan silinmez; Supabase panelinden yönetilir.'}
         </Small>
         <Button
           small
@@ -360,6 +388,19 @@ function OwnerProfile({ name, email }: { name: string; email: string }) {
           style={{ marginTop: 12, alignSelf: 'flex-start' }}
         />
       </Box>
+      {isDemo && !owner ? (
+        <Banner kind="demo" title="SUNUM ARAÇLARI (sadece demo)">
+          <Button
+            small
+            variant="secondary"
+            title="Demo verilerini sıfırla"
+            onPress={async () => {
+              await demoTools.reset();
+              router.replace('/giris');
+            }}
+          />
+        </Banner>
+      ) : null}
     </View>
   );
 }

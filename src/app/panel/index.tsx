@@ -17,6 +17,7 @@ import { PhotoManager } from '@/components/Photos';
 import { CATEGORY_LABEL, CRITERIA, colors, fonts } from '@/theme';
 import { Icon, IconText } from '@/components/Icon';
 import { TagList } from '@/components/Tags';
+import { TeamNoteBlock } from '@/components/TeamNote';
 
 // =====================================================================
 // MEKAN PANELİ
@@ -759,6 +760,11 @@ function ReplyEditor({ r, onSaved }: { r: ReviewItem; onSaved: () => Promise<voi
               Cevabın
             </IconText>
             <P style={{ fontSize: 14, marginTop: 4 }}>{r.owner_reply}</P>
+          </View>
+        ) : null}
+        {r.team_note ? (
+          <View style={{ marginBottom: 6 }}>
+            <TeamNoteBlock text={r.team_note} />
           </View>
         ) : null}
         <Pressable onPress={() => setOpen(true)} accessibilityRole="button" style={{ alignSelf: 'flex-start' }} hitSlop={8}>

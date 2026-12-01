@@ -108,7 +108,7 @@ const PHOTO_BUCKET = 'venue-photos';
 const withHours = <T extends { hours?: unknown }>(v: T) => ({ ...v, hours: normalizeHours(v.hours) });
 const CAMPAIGN_COLS = 'id,venue_id,title,description,discount_text,starts_at,ends_at,is_active';
 const REVIEW_COLS =
-  'id,venue_id,is_mine,price,study,portion,vibe,comment,created_at,updated_at,display_name,avatar,university_short,reported_by_me,tags,helpful_count,voted_by_me,owner_reply,owner_reply_at';
+  'id,venue_id,is_mine,price,study,portion,vibe,comment,created_at,updated_at,display_name,avatar,university_short,reported_by_me,tags,helpful_count,voted_by_me,owner_reply,owner_reply_at,team_note,team_note_at';
 
 const num = (v: unknown) => (v == null ? null : Number(v));
 
@@ -430,6 +430,11 @@ export function createSupabaseApi(url: string, key: string): Api {
 
     async replyToReview(reviewId, text) {
       const { error } = await sb.rpc('reply_to_review', { p_review: reviewId, p_text: text?.trim() || null });
+      if (error) mapDbError(error);
+    },
+
+    async teamNoteReview(reviewId, text) {
+      const { error } = await sb.rpc('team_note_review', { p_review: reviewId, p_text: text?.trim() || null });
       if (error) mapDbError(error);
     },
 
