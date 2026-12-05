@@ -88,7 +88,7 @@ export default function Giris() {
         <Button title="GİRİŞ" onPress={() => submit()} loading={busy} />
         <Link
           href={email.trim() ? `/sifremi-unuttum?email=${encodeURIComponent(email.trim())}` : '/sifremi-unuttum'}
-          style={{ color: colors.blue, fontWeight: '700', marginTop: 12, alignSelf: 'flex-start' }}
+          style={{ color: colors.link, fontWeight: '700', marginTop: 12, alignSelf: 'flex-start' }}
         >
           Şifremi unuttum
         </Link>
@@ -111,10 +111,10 @@ export default function Giris() {
 
       <View style={{ marginTop: 26, alignItems: 'center', gap: 6 }}>
         <Row style={{ gap: 16, flexWrap: 'wrap', justifyContent: 'center' }}>
-          <Link href="/mekan-basvuru" style={{ color: colors.blue, fontWeight: '700' }}>
+          <Link href="/mekan-basvuru" style={{ color: colors.link, fontWeight: '700' }}>
             Mekan sahibiyim, başvur
           </Link>
-          <Link href="/kvkk" style={{ color: colors.blue, fontWeight: '700' }}>
+          <Link href="/kvkk" style={{ color: colors.link, fontWeight: '700' }}>
             KVKK metni
           </Link>
         </Row>

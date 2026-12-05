@@ -120,7 +120,7 @@ export function PhotoManager({ venueId, onChanged }: { venueId: string; onChange
                   accessibilityRole="button"
                   accessibilityLabel={`Fotoğraf ${k + 1}'i kapak yap`}
                 >
-                  <Small style={{ color: colors.blue, fontWeight: '700' }}>Kapak yap</Small>
+                  <Small style={{ color: colors.link, fontWeight: '700' }}>Kapak yap</Small>
                 </Pressable>
               )}
               <Pressable

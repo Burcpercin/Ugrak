@@ -9,6 +9,7 @@ import { isDemo } from '@/lib/api';
 import { colors, fonts } from '@/theme';
 import { Avatar } from './Avatar';
 import { Icon } from './Icon';
+import { useUnreadCount } from '@/lib/notifications';
 import { Logo } from './Brand';
 import { Badge } from './ui';
 
@@ -31,6 +32,11 @@ export function TopNav() {
 
   const active = (href: string) =>
     pathname === href || (href === '/kesfet' && pathname.startsWith('/mekan'));
+
+  // Öğrenciye zil (okunmamış bildirim sayısı)
+  const student = access === 'student' || access === 'expired' || access === 'banned';
+  const unread = useUnreadCount(student);
+  const bell = student ? <Bell count={unread} onPress={() => router.navigate('/bildirimler')} /> : null;
 
   // Mekan sahibine ve admine kendi paneline giden sekme (önceden sadece Profil'deki butondaydı)
   const panel =
@@ -75,6 +81,7 @@ export function TopNav() {
               <Text style={{ fontFamily: fonts.pixel, fontSize: 16, color: colors.ink }}>{panel.short}</Text>
             </Pressable>
           ) : null}
+          {bell}
           <Pressable onPress={() => router.navigate('/profil')} accessibilityRole="link" accessibilityLabel="Profilim" hitSlop={8}>
             <Avatar config={avatar} size={28} framed bg={colors.orangeSoft} />
           </Pressable>
@@ -132,7 +139,7 @@ export function TopNav() {
                 ? 'Mekan hesabı'
                 : access === 'admin'
                   ? 'Admin · Uğrak ekibi'
-                : `${uni?.short_name ?? ''} · ${access === 'student' ? 'Öğrenci' : 'Doğrulama gerekli'}`}
+                : `${uni?.short_name ?? ''} · ${access === 'student' ? 'Öğrenci' : access === 'banned' ? 'Askıda' : 'Doğrulama gerekli'}`}
           </Text>
         </View>
       ) : null}
@@ -156,7 +163,10 @@ export function TopNav() {
               {logo}
               {isDemo ? <Badge text="DEMO" /> : null}
             </View>
-            {avatarLink}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+              {bell}
+              {avatarLink}
+            </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 4 }}>{links(true)}</View>
         </View>
@@ -183,8 +193,45 @@ export function TopNav() {
           {isDemo ? <Badge text="DEMO" /> : null}
         </View>
         <View style={{ flexDirection: 'row', gap: 6, flexGrow: 1 }}>{links(false)}</View>
-        {avatarLink}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          {bell}
+          {avatarLink}
+        </View>
       </View>
     </View>
+  );
+}
+
+/** Zil: okunmamış bildirim sayısıyla. Sadece öğrenci hesaplarında görünür. */
+function Bell({ count, onPress, size = 20 }: { count: number; onPress: () => void; size?: number }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="link"
+      accessibilityLabel={count > 0 ? `Bildirimler, ${count} okunmamış` : 'Bildirimler'}
+      hitSlop={8}
+      style={{ padding: 4 }}
+    >
+      <Icon name="bell" size={size} color={colors.ink} strokeWidth={2.25} />
+      {count > 0 ? (
+        <View
+          style={{
+            position: 'absolute',
+            top: -4,
+            right: -6,
+            minWidth: 18,
+            height: 18,
+            paddingHorizontal: 3,
+            backgroundColor: colors.red,
+            borderWidth: 2,
+            borderColor: colors.paper,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800', lineHeight: 12 }}>{count > 9 ? '9+' : count}</Text>
+        </View>
+      ) : null}
+    </Pressable>
   );
 }

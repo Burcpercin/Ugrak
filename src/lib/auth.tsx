@@ -4,6 +4,7 @@ import { api, errorMessage } from './api';
 import { guestStore } from './guestStore';
 import { isNative } from './useLayout';
 import type { AvatarConfig, Profile, SessionInfo } from './types';
+import { clearOfflineCache } from './offline';
 
 const YEAR_MS = 365 * 24 * 3600 * 1000;
 /** Doğrulamanın bitmesine bu kadar gün kala uyarı çıkar, erken yenileme açılır ve hatırlatma maili gider. */
@@ -34,8 +35,21 @@ function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
  * - student: doğrulaması geçerli öğrenci.
  * - owner: mekan sahibi hesabı. Gezebilir, ama öğrenci sayılmaz.
  * - admin: Uğrak ekibi. Gezebilir, yönetir; puan veremez, kod alamaz (öğrenci sayılmaz).
+ * - banned: askıya alınmış / yasaklı öğrenci. Gezebilir (salt okunur); puan veremez,
+ *   kod alamaz, şikayet edemez. Mekan sahibi askıdaysa access 'owner' kalır, `ban` doludur.
  */
-export type Access = 'guest' | 'pending' | 'expired' | 'student' | 'owner' | 'admin';
+export type Access = 'guest' | 'pending' | 'expired' | 'student' | 'banned' | 'owner' | 'admin';
+
+/** Profildeki askı/yasak bilgisi; geçerli değilse null. */
+export type BanInfo = { until: string; permanent: boolean; reason: string | null };
+
+export function banInfo(p: Profile | null): BanInfo | null {
+  const u = p?.banned_until;
+  if (!u) return null;
+  const permanent = u === 'infinity';
+  if (!permanent && !(new Date(u).getTime() > Date.now())) return null;
+  return { until: u, permanent, reason: p?.ban_reason ?? null };
+}
 
 type AuthState = {
   ready: boolean;
@@ -50,6 +64,8 @@ type AuthState = {
   setGuestAvatar: (a: AvatarConfig) => Promise<void>;
   session: SessionInfo;
   profile: Profile | null;
+  /** Askı/yasak (öğrenci ya da mekan sahibi); yoksa null. */
+  ban: BanInfo | null;
   /** Doğrulama son 1 yıl içinde mi? */
   verified: boolean;
   /** Doğrulamanın bitmesine kalan gün (doğrulanmamışsa 0). */
@@ -131,6 +147,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       else {
         setProfile(null);
         setProfileError(null);
+        if (event === 'SIGNED_OUT') void clearOfflineCache(); // çıkışta cihazdaki kayıtlı listeler silinir
       }
     });
     return () => {
@@ -194,12 +211,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<AuthState>(() => {
     const v = verificationInfo(profile);
+    const ban = profile?.role === 'admin' ? null : banInfo(profile);
     const access: Access = !session
       ? 'guest'
       : profile?.role === 'venue_owner'
         ? 'owner'
         : profile?.role === 'admin'
         ? 'admin'
+        : ban
+        ? 'banned'
         : v.verified
         ? 'student'
         : profile?.verified_at
@@ -217,6 +237,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setGuestAvatar,
       session,
       profile,
+      ban,
       verified: v.verified,
       daysLeft: v.daysLeft,
       refreshProfile,

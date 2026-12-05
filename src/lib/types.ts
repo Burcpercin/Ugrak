@@ -60,6 +60,84 @@ export type Profile = {
   role: 'student' | 'venue_owner' | 'admin';
   verified_at: string | null;
   kvkk_accepted_at: string | null;
+  /** Favori mekanlardaki yeni kampanyalar için bildirim (varsayılan kapalı) */
+  notify_campaigns?: boolean;
+  /** Askı/yasak bitişi ('infinity' = kalıcı). Sadece admin değiştirebilir. */
+  banned_until?: string | null;
+  ban_reason?: string | null;
+};
+
+// ---- Yasaklama (Faz 5f) ----
+export type ModerationAction = 'uyari' | 'aski' | 'kalici' | 'kaldir';
+
+/** Admin → Kullanıcılar listesindeki satır */
+export type AdminUser = {
+  id: string;
+  display_name: string;
+  email: string;
+  role: 'student' | 'venue_owner' | 'admin';
+  university: string | null;
+  created_at: string;
+  verified_at: string | null;
+  /** Sadece şu an geçerliyse dolu ('infinity' = kalıcı) */
+  banned_until: string | null;
+  ban_reason: string | null;
+  review_count: number;
+  hidden_count: number;
+  /** Son 30 günde şikayetle otomatik gizlenen yorum sayısı (3+ = dikkat) */
+  auto_hidden_30d: number;
+  /** Yorumları hakkındaki açık şikayetler */
+  open_reports: number;
+  warning_count: number;
+  /** Mekan sahibiyse mekanlarının adları */
+  venues: string[];
+};
+
+export type ModerationLogItem = {
+  id: string;
+  action: ModerationAction;
+  reason: string;
+  until: string | null;
+  created_at: string;
+  admin_name: string | null;
+  seen_at: string | null;
+  details: Record<string, unknown>;
+};
+
+/** Kullanıcının henüz görmediği uyarı / askı bildirimi */
+export type ModerationNotice = {
+  id: string;
+  action: ModerationAction;
+  reason: string;
+  until: string | null;
+  created_at: string;
+};
+
+/** Uygulama içi bildirim (şimdilik sadece kampanya). Sadece sunucu oluşturur. */
+export type AppNotification = {
+  id: string;
+  kind: 'campaign';
+  venue_id: string | null;
+  campaign_id: string | null;
+  title: string;
+  body: string | null;
+  created_at: string;
+  read_at: string | null;
+};
+
+/** Son 7 günün hareketliliği (haftanın mekanları). Kişisel veri yok, sadece sayılar. */
+export type WeeklyVenue = { venue_id: string; reviews_7d: number; codes_7d: number; score: number };
+
+/** Kullanım istatistiği satırı: o gün o ekranı açan farklı kişi sayısı (kimlik tutulmaz). */
+export type UsageRow = { day: string; screen: string; platform: string; users: number };
+
+/** Rozetlerin hesaplandığı sayılar (sadece kişinin kendisi görür). */
+export type BadgeStats = {
+  reviews: number;
+  venues: number;
+  codes_used: number;
+  helpful_received: number;
+  tagged_reviews: number;
 };
 
 export type Venue = {
@@ -251,7 +329,7 @@ export type AdminReport = {
   review_comment: string | null;
   review_author: string | null;
   review_hidden_at: string | null;
-  hidden_reason: 'admin' | 'sikayet' | null;
+  hidden_reason: 'admin' | 'sikayet' | 'ban' | null;
   open_count: number;
   total_count: number;
   reasons: string[];
@@ -326,6 +404,40 @@ export interface Api {
   replyToReview(reviewId: string, text: string | null): Promise<void>;
   /** Admin: herhangi bir yoruma "Uğrak ekibi" notu (null = sil). */
   teamNoteReview(reviewId: string, text: string | null): Promise<void>;
+
+  // ---- Bildirimler (Faz 5a) ----
+  listNotifications(): Promise<AppNotification[]>;
+  unreadNotificationCount(): Promise<number>;
+  /** ids null → hepsini okundu yap */
+  markNotificationsRead(ids: string[] | null): Promise<void>;
+  /** Öğrenci: kampanya bildirimlerini aç/kapat. */
+  setNotifyCampaigns(on: boolean): Promise<boolean>;
+
+  // ---- Haftanın mekanları (Faz 5b) ----
+  weeklyVenues(): Promise<WeeklyVenue[]>;
+
+  // ---- Kullanım istatistiği (Faz 5c) ----
+  /** Giriş yapmış kullanıcının o gün açtığı ekran (kişi başı günde bir kez sayılır). Hata yutulur. */
+  trackScreen(screen: string, platform: string): Promise<void>;
+  /** Admin: son N günün ekran kullanımı. */
+  adminUsage(days: number): Promise<UsageRow[]>;
+
+  // ---- Rozetler (Faz 5d) ----
+  myBadgeStats(): Promise<BadgeStats>;
+
+  // ---- Yasaklama (Faz 5f) ----
+  /** query boşsa dikkat gerektirenler önce; reviewId verilirse o yorumun yazarı. */
+  adminUsers(query: string, reviewId?: string): Promise<AdminUser[]>;
+  /** days sadece 'aski' için (7 ya da 30). Bitiş zamanını döner. */
+  adminModerate(userId: string, action: ModerationAction, reason: string, days?: 7 | 30): Promise<string | null>;
+  adminModerationLog(userId: string): Promise<ModerationLogItem[]>;
+  myModerationNotices(): Promise<ModerationNotice[]>;
+  ackModerationNotices(): Promise<void>;
+
+  // ---- Küfür filtresi (Faz 5e) ----
+  adminBlockedTerms(): Promise<{ term: string; mode: 'exact' | 'prefix' }[]>;
+  /** on=false: listeden çıkar. Normalleştirilmiş ifadeyi döner. */
+  adminSetBlockedTerm(term: string, mode: 'exact' | 'prefix', on: boolean): Promise<string>;
   deleteReview(venueId: string): Promise<void>;
   /** Doğrulanmış öğrenci: başkasının yorumunu şikayet eder. */
   reportReview(reviewId: string, reason: ReviewReportReason, note: string): Promise<void>;

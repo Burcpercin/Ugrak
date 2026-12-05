@@ -12,11 +12,15 @@ import { DemoInbox } from '@/components/DemoInbox';
 import { StudentPage } from '@/components/StudentPage';
 import { Badge, Banner, Box, Button, Divider, H2, H3, P, Row, ScoreTile, Small } from '@/components/ui';
 import { colors } from '@/theme';
-import { Icon, IconText } from '@/components/Icon';
+import { Icon, IconText, IconTitle } from '@/components/Icon';
+import { Checkbox } from '@/components/Checkbox';
+import { BadgeShelf } from '@/components/Badges';
+import { AppearanceSettings } from '@/components/Appearance';
+import { BanNotice } from '@/components/Moderation';
 
 export default function Profil() {
   const router = useRouter();
-  const { profile, daysLeft, refreshProfile, access, avatar } = useAuth();
+  const { profile, daysLeft, refreshProfile, access, avatar, ban } = useAuth();
   const { isWide } = useLayout();
   const { venues, favorites } = useVenues();
   const [reviews, setReviews] = useState<(ReviewItem & { venue_name: string; is_hidden?: boolean })[]>([]);
@@ -63,7 +67,9 @@ export default function Profil() {
             <Small numberOfLines={1}>{profile.email}</Small>
             <P style={{ fontSize: 14, marginTop: 2, textAlign: isWide ? 'center' : 'left' }}>{uni?.name ?? '—'}</P>
             <View style={{ marginTop: 8 }}>
-              {access === 'student' ? (
+              {access === 'banned' ? (
+                <Badge icon="ban" bg={colors.red} fg="#fff" text={ban?.permanent ? 'HESAP YASAKLI' : 'HESAP ASKIDA'} />
+              ) : access === 'student' ? (
                 <Badge icon="badge-check" bg={colors.green} fg="#fff" text="DOĞRULANMIŞ ÖĞRENCİ" />
               ) : (
                 <Badge icon="lock" bg={colors.orange} text="DOĞRULAMA SÜRESİ DOLDU" />
@@ -72,7 +78,9 @@ export default function Profil() {
           </View>
         </View>
         <Divider />
-        {access === 'student' ? (
+        {access === 'banned' && ban ? (
+          <BanNotice ban={ban} style={{ marginBottom: 0 }} />
+        ) : access === 'student' ? (
           <View style={{ gap: 8 }}>
             <Small style={{ color: colors.ink }}>
               Öğrenci doğrulaman {until} tarihine kadar geçerli ({daysLeft} gün).{' '}
@@ -101,10 +109,16 @@ export default function Profil() {
         />
       </Box>
 
+      <BadgeShelf />
+
+      <NotifySettings />
+
+      <AppearanceSettings />
+
       <Box bg={colors.paper}>
         <H3 style={{ marginBottom: 6 }}>Hesap</H3>
         <Pressable onPress={() => router.push('/kvkk')}>
-          <P style={{ color: colors.blue, fontWeight: '700' }}>KVKK Aydınlatma Metni</P>
+          <P style={{ color: colors.link, fontWeight: '700' }}>KVKK Aydınlatma Metni</P>
         </Pressable>
         <Pressable onPress={() => router.push('/hesap-sil')} style={{ marginTop: 6 }}>
           <P style={{ color: colors.red, fontWeight: '700' }}>Hesabımı ve verilerimi sil</P>
@@ -289,9 +303,11 @@ function GuestProfile({ avatar, favVenues }: { avatar: AvatarConfig | null; favV
           </Row>
         </Box>
 
+        <AppearanceSettings />
+
         <Box bg={colors.paper}>
           <Pressable onPress={() => router.push('/kvkk')}>
-            <P style={{ color: colors.blue, fontWeight: '700' }}>KVKK Aydınlatma Metni</P>
+            <P style={{ color: colors.link, fontWeight: '700' }}>KVKK Aydınlatma Metni</P>
           </Pressable>
         </Box>
       </View>
@@ -367,10 +383,12 @@ function StaffProfile({
           </Small>
         ) : null}
       </Box>
+      <AppearanceSettings />
+
       <Box bg={colors.paper}>
         <H3 style={{ marginBottom: 6 }}>Hesap</H3>
         <Pressable onPress={() => router.push('/kvkk')}>
-          <P style={{ color: colors.blue, fontWeight: '700' }}>KVKK Aydınlatma Metni</P>
+          <P style={{ color: colors.link, fontWeight: '700' }}>KVKK Aydınlatma Metni</P>
         </Pressable>
         <Small style={{ marginTop: 4 }}>
           {owner
@@ -402,5 +420,46 @@ function StaffProfile({
         </Banner>
       ) : null}
     </View>
+  );
+}
+
+/** Kampanya bildirimi tercihi (varsayılan kapalı) ve bildirimler sayfasına geçiş. */
+function NotifySettings() {
+  const router = useRouter();
+  const { profile, refreshProfile } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const on = !!profile?.notify_campaigns;
+  return (
+    <Box bg={colors.paper}>
+      <IconTitle icon="bell" size={18} style={{ marginBottom: 8 }}>
+        Bildirimler
+      </IconTitle>
+      <Checkbox
+        checked={on}
+        onChange={async (v) => {
+          if (busy) return;
+          setBusy(true);
+          setErr(null);
+          try {
+            await api.setNotifyCampaigns(v);
+            await refreshProfile();
+          } catch (e) {
+            setErr(errorMessage(e));
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        Favori mekanlarımda yeni kampanya çıkınca haber ver
+      </Checkbox>
+      <Small style={{ marginTop: 6 }}>Günde en fazla 5 bildirim. Sadece favorilerine eklediğin mekanlar için.</Small>
+      {err ? <Small style={{ color: colors.red, marginTop: 4 }}>{err}</Small> : null}
+      <Pressable onPress={() => router.push('/bildirimler')} accessibilityRole="link" style={{ marginTop: 10, alignSelf: 'flex-start' }}>
+        <IconText icon="arrow-right" color={colors.link} textStyle={{ fontWeight: '700' }}>
+          Bildirimlerimi gör
+        </IconText>
+      </Pressable>
+    </Box>
   );
 }

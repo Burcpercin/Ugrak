@@ -1,6 +1,6 @@
 // Uğrak görsel dili: retro-pixel. Kalın siyah çerçeve, sert gölge, mavi + turuncu.
 
-export const colors = {
+const LIGHT = {
   bg: '#FFF4DE',
   paper: '#FFFBF2',
   card: '#FFFFFF',
@@ -17,7 +17,49 @@ export const colors = {
   redSoft: '#FBDCD9',
   yellow: '#F7C548',
   grey: '#E7E1D6',
+  /** Her iki temada da koyu kalan yüzey (panel kenar çubuğu, tablo başlığı) */
+  night: '#1B1B1B',
+  /** Bağlantı / tıklanabilir yazı rengi (koyu temada daha açık mavi) */
+  link: '#2F6FDE',
 };
+
+// Koyu tema: aynı pixel dili, ters çevrilmiş. "ink" hem yazı hem çerçeve/gölge rengi
+// olduğu için açık krem; yumuşak renkler (Soft) koyulaştırıldı. Yazı/zemin karşıtlığı
+// en az 4.5:1 olacak şekilde seçildi (turuncu üstüne krem yazı dahil).
+const DARK: typeof LIGHT = {
+  bg: '#15151C',
+  paper: '#1E1E28',
+  card: '#262632',
+  ink: '#F3EEE4',
+  muted: '#B4ACA2',
+  line: '#F3EEE4',
+  blue: '#2F62C9',
+  blueSoft: '#22304F',
+  orange: '#B4500E',
+  orangeSoft: '#40291A',
+  green: '#23793C',
+  greenSoft: '#1C3A26',
+  red: '#B8362D',
+  redSoft: '#47201D',
+  yellow: '#6E5714',
+  grey: '#34343F',
+  night: '#0B0B10',
+  link: '#8DB3FF',
+};
+
+export type ThemeName = 'acik' | 'koyu';
+
+/**
+ * Uygulamanın renkleri. Ekranlar bu nesneyi her çizimde okur; tema değişince
+ * applyTheme içeriği değiştirir ve kök ağaç yeniden çizilir (src/lib/themePref.tsx).
+ */
+export const colors = { ...LIGHT };
+export let activeTheme: ThemeName = 'acik';
+
+export function applyTheme(t: ThemeName) {
+  activeTheme = t;
+  Object.assign(colors, t === 'koyu' ? DARK : LIGHT);
+}
 
 // Pixel yazı tipi: Jersey 10 (rakamları net; Pixelify Sans'ta 5 ile S aynı görünüyordu).
 // Jersey 10 aynı punto değerinde Pixelify'dan ~%20 küçük göründüğü için pixel

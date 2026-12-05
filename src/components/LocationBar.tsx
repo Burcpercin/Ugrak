@@ -62,11 +62,11 @@ export function LocationBar() {
         </View>
         {origin.source === 'gps' ? (
           <Pressable onPress={() => void locateMe()} accessibilityRole="button" hitSlop={8} disabled={status === 'locating'}>
-            <Small style={{ color: colors.blue, fontWeight: '700' }}>{status === 'locating' ? 'Ölçülüyor…' : 'Yenile'}</Small>
+            <Small style={{ color: colors.link, fontWeight: '700' }}>{status === 'locating' ? 'Ölçülüyor…' : 'Yenile'}</Small>
           </Pressable>
         ) : null}
         <Pressable onPress={() => setPicker(true)} accessibilityRole="button" hitSlop={8}>
-          <Small style={{ color: colors.blue, fontWeight: '700' }}>Değiştir</Small>
+          <Small style={{ color: colors.link, fontWeight: '700' }}>Değiştir</Small>
         </Pressable>
       </Row>
       {origin.source === 'gps' && origin.accuracy && origin.accuracy > ROUGH_ACCURACY_M ? (
@@ -197,7 +197,7 @@ function CampusPicker({ visible, onClose }: { visible: boolean; onClose: () => v
                 }}
                 style={{ marginTop: 10 }}
               >
-                <Small style={{ color: colors.blue, fontWeight: '700' }}>Seçimi kaldır</Small>
+                <Small style={{ color: colors.link, fontWeight: '700' }}>Seçimi kaldır</Small>
               </Pressable>
             ) : null}
           </Box>

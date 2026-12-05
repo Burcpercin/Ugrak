@@ -35,6 +35,8 @@ export function CampaignCard({
       <Small style={{ marginTop: 4 }}>Son gün: {new Date(c.ends_at).toLocaleDateString('tr-TR')}</Small>
       {access === 'owner' || access === 'admin' ? (
         <Small style={{ marginTop: 10 }}>Kodlar sadece doğrulanmış öğrencilere verilir.</Small>
+      ) : access === 'banned' ? (
+        <Small style={{ marginTop: 10 }}>Hesabın askıda olduğu için bu sürede kod alamazsın.</Small>
       ) : locked ? (
         <View style={{ marginTop: 10, gap: 6 }}>
           <Button

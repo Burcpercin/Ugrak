@@ -31,6 +31,12 @@ const SQL_FILES = [
   '2026-11-30-faz4d-fotograflar.sql',
   '2026-11-30-faz4e-sahip-cevabi.sql',
   '2026-12-01-faz4f-admin.sql',
+  '2026-12-04-faz5a-bildirimler.sql',
+  '2026-12-04-faz5b-haftanin-mekanlari.sql',
+  '2026-12-04-faz5c-kullanim.sql',
+  '2026-12-04-faz5d-rozetler.sql',
+  '2026-12-04-faz5e-kufur-filtresi.sql',
+  '2026-12-04-faz5f-yasaklama.sql',
 ];
 
 const db = new PGlite({ extensions: { pgcrypto } });
@@ -812,6 +818,264 @@ await db.exec('reset role');
   await deny('admin daveti', 'yeni admin yorum yazamaz', `insert into reviews (user_id, venue_id, price, study, portion, vibe) values ('77777777-7777-4777-8777-777777777777', '${V2}', 5, 5, 5, 5) returning id`);
   await db.exec('reset role');
 }
+
+// =====================================================================
+// BİLDİRİMLER (Faz 5a): favori mekanda yeni kampanya → bildirimi açık öğrenciye
+// =====================================================================
+const notifCount = async (who) => {
+  await as(who);
+  const r = await run(`select count(*)::int as n from notifications`);
+  return r.ok ? r.rows[0].n : -1;
+};
+await as('anon');
+await deny('misafir', 'bildirim tercihini değiştiremez', `select set_notify_campaigns(true)`);
+await deny('misafir', 'bildirimleri okuyamaz', `select * from notifications`);
+await as('mekan');
+await deny('mekan', 'bildirim tercihi öğrencilere özel', `select set_notify_campaigns(true)`);
+await as('ali');
+await deny('öğrenci', 'tercihi doğrudan yazamaz', `update profiles set notify_campaigns = true where id = '${U.ali}' returning id`);
+await allow('öğrenci', 'bildirimleri açar', `select set_notify_campaigns(true) as on`, (r) => r.rows[0].on === true);
+// ali V1'i zaten favoriledi (yukarıda). ayse de favoriler ama bildirimi kapalı.
+await as('ayse');
+await allow('öğrenci', 'favori ekler (bildirimi kapalı)', `insert into favorites (user_id, venue_id) values ('${U.ayse}', '${V1}') on conflict do nothing returning venue_id`);
+await db.exec('reset role');
+await db.exec(`update campaigns set is_active = false where venue_id = '${V1}' and id <> '${C1}'`); // 3 kampanya sınırı
+await as('mekan');
+const newC = await run(`insert into campaigns (venue_id, title, discount_text, ends_at) values ('${V1}', 'Bildirim testi', '%15 indirim', now() + interval '7 days') returning id`);
+check('bildirim', 'mekan kampanya açar', newC.ok, newC.error);
+const NC = newC.rows?.[0]?.id;
+check('bildirim', 'favorileyen + bildirimi açık öğrenciye bildirim düşer', (await notifCount('ali')) === 1);
+check('bildirim', 'bildirimi kapalı öğrenciye düşmez', (await notifCount('ayse')) === 0);
+await as('ali');
+await allow('öğrenci', 'bildirimde mekan adı ve indirim yazar', `select title, body from notifications`, (r) => /Tepe Çay Ocağı: %15 indirim/.test(r.rows[0]?.title) && r.rows[0]?.body === 'Bildirim testi');
+await deny('öğrenci', 'kendine bildirim yazamaz', `insert into notifications (user_id, title) values ('${U.ali}', 'sahte') returning id`);
+await deny('öğrenci', 'okundu bilgisini doğrudan yazamaz', `update notifications set read_at = now() returning id`);
+await deny('öğrenci', 'bildirimi silemez', `delete from notifications returning id`);
+await allow('öğrenci', 'okundu yapar', `select mark_notifications_read(null) as n`, (r) => r.rows[0].n === 1);
+await allow('öğrenci', 'okunmamış kalmaz', `select count(*)::int as n from notifications where read_at is null`, (r) => r.rows[0].n === 0);
+await as('ayse');
+await allow('öğrenci', 'başkasının bildirimini göremez', `select * from notifications`, (r) => r.rows.length === 0);
+await allow('öğrenci', 'başkasının bildirimini okundu yapamaz', `select mark_notifications_read(array(select id from notifications)) as n`, (r) => r.rows[0].n === 0);
+// Durdur → yeniden başlat: aynı kampanya için ikinci bildirim yok
+await as('mekan');
+await run(`update campaigns set is_active = false where id = '${NC}'`);
+await run(`update campaigns set is_active = true where id = '${NC}'`);
+check('bildirim', 'aynı kampanya için tek bildirim', (await notifCount('ali')) === 1);
+// 24 saatte en fazla 5
+await db.exec('reset role');
+await db.exec(`insert into notifications (user_id, title, created_at) select '${U.ali}', 'dolgu ' || g, now() from generate_series(1, 4) g`);
+await as('mekan');
+await run(`update campaigns set is_active = false where id = '${C1}'`);
+await run(`update campaigns set is_active = true where id = '${C1}'`);
+check('bildirim', 'günlük üst sınır (5) aşılmaz', (await notifCount('ali')) === 5);
+await db.exec('reset role');
+await db.exec(`delete from notifications where title like 'dolgu %'`);
+// Kapatınca bir daha gelmez
+await as('ali');
+await allow('öğrenci', 'bildirimleri kapatır', `select set_notify_campaigns(false) as on`, (r) => r.rows[0].on === false);
+await db.exec('reset role');
+
+// =====================================================================
+// HAFTANIN MEKANLARI (5b), KULLANIM İSTATİSTİĞİ (5c), ROZETLER (5d)
+// =====================================================================
+await as('anon');
+await allow('misafir', 'haftanın mekanlarını görür', `select * from weekly_venues`, (r) => r.rows.some((x) => x.venue_id === V1 && x.score > 0));
+await allow('misafir', 'haftanın mekanlarında kişi bilgisi yok', `select * from weekly_venues limit 1`, (r) => r.rows.length === 0 || Object.keys(r.rows[0]).sort().join(',') === 'codes_7d,reviews_7d,score,venue_id');
+await deny('misafir', 'kullanım kaydı yazamaz', `select track_screen('kesfet', 'web')`);
+await deny('misafir', 'kullanım tablosunu okuyamaz', `select * from usage_daily`);
+await db.exec('reset role');
+await db.exec(`insert into usage_seen (day, user_id, screen) values ((now() at time zone 'Europe/Istanbul')::date - 3, '${U.ayse}', 'kesfet')`);
+await as('ali');
+await allow('öğrenci', 'ekran açılışını kaydeder', `select track_screen('kesfet', 'web')`);
+await allow('öğrenci', 'aynı gün ikinci açılış sayılmaz (hata da vermez)', `select track_screen('kesfet', 'web')`);
+await deny('öğrenci', 'listede olmayan ekran yazılamaz', `select track_screen('<script>', 'web')`);
+await deny('öğrenci', 'bilinmeyen platform yazılamaz', `select track_screen('kesfet', 'pc')`);
+await deny('öğrenci', 'kullanım sayılarını okuyamaz', `select * from usage_daily`);
+await deny('öğrenci', 'geçici kayıtları okuyamaz', `select * from usage_seen`);
+await deny('öğrenci', 'admin kullanım raporunu göremez', `select * from admin_usage(7)`);
+await as('ayse');
+await allow('öğrenci', 'ikinci kişi de sayılır', `select track_screen('kesfet', 'web')`);
+await as('admin');
+await allow('admin', 'kullanım raporunda kişi sayısı doğru (2)', `select * from admin_usage(7) where screen = 'kesfet' and platform = 'web'`, (r) => r.rows[0]?.users === 2);
+await allow('admin', 'raporda kimlik yok', `select * from admin_usage(7) limit 1`, (r) => Object.keys(r.rows[0] ?? {}).sort().join(',') === 'day,platform,screen,users');
+await db.exec('reset role');
+{
+  const old = await run(`select count(*)::int as n from usage_seen where day < (now() at time zone 'Europe/Istanbul')::date`);
+  check('kullanım', 'önceki günlerin geçici kayıtları silinir', old.rows[0].n === 0);
+}
+await as('anon');
+await deny('misafir', 'rozet sayılarını göremez', `select * from my_badge_stats()`);
+await as('ali');
+await allow('öğrenci', 'kendi rozet sayılarını görür', `select * from my_badge_stats()`, (r) => r.rows[0]?.reviews >= 1 && r.rows[0]?.venues >= 1);
+await as('mekan');
+await allow('mekan', 'rozet sayıları boş (yorumu yok)', `select * from my_badge_stats()`, (r) => r.rows[0]?.reviews === 0);
+await db.exec('reset role');
+
+// =====================================================================
+// KÜFÜR / HAKARET FİLTRESİ (Faz 5e)
+// =====================================================================
+{
+  const BLOCK = ['Bu garson s1k gibi', 'orospu çocuğu', 'AMK ya', 'Yarrrrak', 'amınakoyim', 'salak garson', 'Şerefsiz', 'aptallar', 'O.R.O.S.P.U değil ama siktir git', 'fuuuck this'];
+  const ALLOW = ['Sikke koleksiyonu var', 'ama çok güzel', 'ananas tatlısı', 'çantamı götürmek zorunda kaldım', 'çok yarar', 'sıkıştım biraz', 'sikistim kapida', 'sıkıntı yok', 'piknik alanı', 'I got it', 'amacı ders', 'Şimdi açık', 'Kahve 30₺'];
+  await db.exec('reset role');
+  const has = async (t) => (await run(`select contains_blocked($q$${t}$q$) as b`)).rows[0].b;
+  for (const t of BLOCK) check('küfür filtresi', `yakalar: "${t}"`, (await has(t)) !== null);
+  for (const t of ALLOW) check('küfür filtresi', `masum metni geçirir: "${t}"`, (await has(t)) === null);
+  // Uygulamadaki eşiyle (demo modu) aynı sonuç
+  const pf = await import('../../src/lib/profanity.ts');
+  let same = true;
+  for (const t of [...BLOCK, ...ALLOW, 'İSTANBUL Iğdır ŞÇĞÜÖ 0134579@$!']) {
+    const sqlNorm = (await run(`select ugrak_norm($q$${t}$q$) as n`)).rows[0].n;
+    if (sqlNorm !== pf.normalizeText(t) || ((await has(t)) !== null) !== (pf.findBlocked(t, pf.DEFAULT_BLOCKED_TERMS) !== null)) {
+      same = false;
+      console.log('   fark:', t, sqlNorm, pf.normalizeText(t));
+    }
+  }
+  check('küfür filtresi', 'veritabanı ve uygulama aynı sonucu verir', same);
+}
+await as('ali');
+await deny('öğrenci', 'küfürlü yorum kaydedilemez', `update reviews set comment = 'garson s1k gibiydi' where id = '${RV2}' returning id`);
+await allow('öğrenci', 'masum yorum kaydedilir', `update reviews set comment = 'Sıkıştım ama sikke gibi ucuz' where id = '${RV2}' returning id`, ONE);
+await deny('öğrenci', 'küfürlü takma ad kaydedilemez', `update profiles set display_name = 'Orospu' where id = '${U.ali}' returning id`);
+await deny('öğrenci', 'admin listesini göremez', `select * from admin_blocked_terms()`);
+await deny('öğrenci', 'listeye ifade ekleyemez', `select admin_set_blocked_term('kotukelime', 'prefix', true)`);
+await deny('öğrenci', 'tabloyu doğrudan okuyamaz', `select * from blocked_terms`);
+await as('mekan');
+await deny('mekan', 'küfürlü cevap yazamaz', `select reply_to_review('${RV1}', 'salak müşteri')`);
+await deny('mekan', 'küfürlü kampanya açamaz', `insert into campaigns (venue_id, title, discount_text, ends_at) values ('${V1}', 'Siktir indirimi', '%5', now() + interval '2 days') returning id`);
+await as('anon');
+await deny('misafir', 'küfürlü başvuru bırakamaz', `insert into venue_applications (venue_name, contact_name, phone, email, note) values ('Kafe', 'Veli', '05329990000', 'v@ornek.com', 'amk')`);
+await deny('misafir', 'listeyi göremez', `select * from admin_blocked_terms()`);
+await as('admin');
+await allow('admin', 'listeyi görür', `select * from admin_blocked_terms()`, (r) => r.rows.length >= 50);
+await allow('admin', 'ifade ekler (normalleştirilir)', `select admin_set_blocked_term('KÖTÜKELİME', 'prefix', true) as t`, (r) => r.rows[0].t === 'kotukelime');
+await deny('admin', 'boşluklu ifade eklenemez', `select admin_set_blocked_term('iki kelime', 'prefix', true)`);
+await as('ali');
+await deny('öğrenci', 'yeni eklenen ifade hemen engellenir', `update reviews set comment = 'kötükelimeler var' where id = '${RV2}' returning id`);
+await as('admin');
+await allow('admin', 'ifadeyi listeden çıkarır', `select admin_set_blocked_term('kotukelime', 'prefix', false)`);
+await as('ali');
+await allow('öğrenci', 'çıkarılan ifade artık engellenmez', `update reviews set comment = 'kötükelimeler var' where id = '${RV2}' returning id`, ONE);
+await db.exec('reset role');
+{
+  const r = await run(`insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values ('88888888-8888-4888-8888-888888888888', 'kufur.test@istanbularel.edu.tr', '{"display_name":"Salak123"}', now())`);
+  const n = await run(`select display_name from profiles where id = '88888888-8888-4888-8888-888888888888'`);
+  check('küfür filtresi', 'kayıtta küfürlü ad "Uğrakçı" olur, kayıt bozulmaz', r.ok && n.rows[0]?.display_name === 'Uğrakçı', r.error ?? JSON.stringify(n.rows));
+}
+
+// =====================================================================
+// YASAKLAMA / ASKI (Faz 5f)
+// =====================================================================
+const mod = (who, action, reason = 'Kurallara aykırı davranış', days = null) =>
+  `select admin_moderate('${U[who] ?? who}', '${action}', '${reason}', ${days ?? 'null'}) as until`;
+const T8 = '88888888-8888-4888-8888-888888888888'; // küfür testinde açılan öğrenci
+await as('ali');
+await deny('öğrenci', 'kullanıcı listesini göremez', `select * from admin_users('')`);
+await deny('öğrenci', 'kimseyi yasaklayamaz', mod('ayse', 'aski', 'Kurallara aykırı', 7));
+await deny('öğrenci', 'işlem kayıtlarını okuyamaz', `select * from moderation_actions`);
+await deny('öğrenci', 'yasaklı e-posta listesini okuyamaz', `select * from banned_emails`);
+await deny('öğrenci', 'kendi yasak sütununu değiştiremez', `update profiles set banned_until = null, ban_reason = null where id = '${U.ali}' returning id`);
+await as('mekan');
+await deny('mekan', 'kimseyi yasaklayamaz', mod('ali', 'uyari'));
+await as('anon');
+await deny('misafir', 'kullanıcı listesini göremez', `select * from admin_users('')`);
+await deny('misafir', 'uyarı listesi fonksiyonunu çalıştıramaz', `select * from my_moderation_notices()`);
+await as('admin');
+await allow('admin', 'kullanıcıları listeler', `select * from admin_users('')`, (r) => r.rows.length >= 4);
+await allow('admin', 'ada/e-postaya göre arar', `select * from admin_users('mekan')`, (r) => r.rows.some((x) => x.id === U.mekan && x.venues.length >= 1));
+await allow('admin', 'joker karakter (%) aramayı bozmaz', `select * from admin_users('%')`, (r) => r.rows.length === 0);
+await allow('admin', 'yorumdan yazarı bulur', `select * from admin_users('', '${RV1}')`, (r) => r.rows.length === 1 && r.rows[0].id === U.ayse);
+await deny('admin', 'kendini yasaklayamaz', mod('admin', 'aski', 'Deneme gerekçesi', 7));
+await deny('admin', 'gerekçesiz işlem yapamaz', mod('ali', 'uyari', 'kısa'));
+await deny('admin', 'askı süresi 7/30 dışında olamaz', mod('ali', 'aski', 'Kurallara aykırı', 10));
+await deny('admin', 'yasağı olmayanı "kaldır"amaz', mod('ali', 'kaldir'));
+await db.exec('reset role');
+await db.exec(`update profiles set role = 'admin' where id = '${T8}'`);
+await as('admin');
+await deny('admin', 'başka bir admini yasaklayamaz', mod(T8, 'kalici'));
+await db.exec('reset role');
+await db.exec(`update profiles set role = 'student' where id = '${T8}'`);
+
+// Uyarı: hesap etkilenmez, kullanıcı bir kez görür
+await as('admin');
+await allow('admin', 'uyarı verir', mod('ali', 'uyari', 'Yorumlarında üslubuna dikkat et'));
+await as('ali');
+await allow('öğrenci', 'uyarısını görür', `select * from my_moderation_notices()`, (r) => r.rows.length === 1 && r.rows[0].action === 'uyari');
+await allow('öğrenci', 'uyarıyı "gördüm" işaretler', `select ack_moderation_notices()`);
+await allow('öğrenci', 'görülen uyarı tekrar çıkmaz', `select * from my_moderation_notices()`, (r) => r.rows.length === 0);
+await allow('öğrenci', 'uyarı sonrası yorum yazmaya devam eder', `update reviews set comment = 'Uyarıdan sonra düzelttim' where id = '${RV2}' returning id`, ONE);
+
+// Askı: salt okunur
+await as('admin');
+await allow('admin', '7 gün askıya alır', mod('ali', 'aski', 'Tekrarlayan hakaret', 7), (r) => new Date(r.rows[0].until) > new Date());
+await as('ali');
+await allow('askıdaki öğrenci', 'gerekçeyi ve bitiş tarihini görür', `select banned_until, ban_reason from profiles where id = '${U.ali}'`, (r) => r.rows[0].ban_reason === 'Tekrarlayan hakaret' && r.rows[0].banned_until);
+await allow('askıdaki öğrenci', 'mekanları okumaya devam eder', `select id from venues where id = '${V1}'`, ONE);
+await deny('askıdaki öğrenci', 'yorumunu düzenleyemez', `update reviews set comment = 'Askıdayken yazdım' where id = '${RV2}' returning id`);
+await deny('askıdaki öğrenci', 'yeni yorum yazamaz', `insert into reviews (user_id, venue_id, taste, price, service, ambiance) values ('${U.ali}', '${V1}', 5, 5, 5, 5) returning id`);
+await deny('askıdaki öğrenci', 'faydalı oyu veremez', `select vote_review('${RV1}', true)`);
+await deny('askıdaki öğrenci', 'şikayet edemez', `select report_review('${RV1}', 'spam', null)`);
+await deny('askıdaki öğrenci', 'kampanya kodu alamaz', `select create_redemption('${C2}')`);
+await allow('askıdaki öğrenci', 'am_i_verified false döner', `select am_i_verified() as v`, (r) => r.rows[0].v === false);
+await as('admin');
+await allow('admin', 'askıyı erken kaldırır', mod('ali', 'kaldir', 'İtirazı haklı bulundu'));
+await as('ali');
+await allow('öğrenci', 'askı kalkınca yorum düzenler', `update reviews set comment = 'Askı kalktı, teşekkürler' where id = '${RV2}' returning id`, ONE);
+
+// Kalıcı yasak: yorumlar gizlenir, yasak kalkınca geri gelir
+await as('admin');
+await allow('admin', 'kalıcı yasaklar (süresiz)', `select admin_moderate('${U.ayse}', 'kalici', 'Ağır hakaret ve taciz') = 'infinity' as perm`, (r) => r.rows[0].perm === true);
+await deny('admin', 'kalıcı yasaklıyı ayrıca askıya alamaz', mod('ayse', 'aski', 'Deneme gerekçesi', 7));
+await as('anon');
+await deny('misafir', 'yasaklının yorumunu akışta görmez', `select id from review_feed where id = '${RV1}'`);
+await as('admin');
+await allow('admin', 'işlem geçmişini görür', `select * from admin_moderation_log('${U.ayse}')`, (r) => r.rows.length === 1 && r.rows[0].details.hidden_reviews >= 1);
+await allow('admin', 'yasağı kaldırır', mod('ayse', 'kaldir', 'Yanlışlıkla uygulandı'));
+await as('anon');
+await allow('misafir', 'yasak kalkınca yorum akışa geri döner', `select id from review_feed where id = '${RV1}'`, ONE);
+
+// Yeniden kayıt engeli (e-posta açık değil, özet olarak)
+await as('admin');
+await allow('admin', 'yeni hesabı 30 gün askıya alır', mod(T8, 'aski', 'Sahte hesap şüphesi', 30));
+await db.exec('reset role');
+{
+  const plain = await run(`select count(*)::int n from banned_emails where hash like '%@%' or hash like '%kufur%'`);
+  check('yasaklama', 'e-posta açık hâliyle saklanmaz (sadece SHA-256)', plain.ok && plain.rows[0].n === 0);
+  await run(`delete from auth.users where id = '${T8}'`);
+  const again = await run(`insert into auth.users (email, email_confirmed_at) values ('Kufur.Test@istanbularel.edu.tr', now())`);
+  check('yasaklama', 'askıdaki kişi hesabını silip aynı e-postayla tekrar kayıt olamaz', !again.ok && /UGRAK_BANNED/.test(again.error ?? ''), again.error ?? 'kayıt oldu');
+  const other = await run(`insert into auth.users (email, email_confirmed_at) values ('baska.ogrenci@istanbularel.edu.tr', now())`);
+  check('yasaklama', 'başka e-postalar etkilenmez', other.ok, other.error ?? '');
+}
+
+// Mekan sahibi
+await as('mekan');
+await allow('mekan', '(hazırlık) cevap yazar', reply('Geri bildiriminiz için teşekkürler'));
+await db.exec('reset role');
+await db.exec(`update campaigns set is_active = true where id = '${C1}'`);
+await as('admin');
+await allow('admin', 'mekan sahibini 7 gün askıya alır', mod('mekan', 'aski', 'Müşterilere hakaret eden cevaplar', 7));
+await as('mekan');
+await allow('askıdaki mekan', 'panelini görmeye devam eder', `select * from my_venues()`, (r) => r.rows.length >= 1);
+await deny('askıdaki mekan', 'cevap yazamaz', reply('Askıdayken cevap'));
+await deny('askıdaki mekan', 'saatleri değiştiremez', `select set_venue_hours('${V1}', null)`);
+await deny('askıdaki mekan', 'kampanya açamaz', `insert into campaigns (venue_id, title, discount_text, ends_at) values ('${V1}', 'Askı kampanyası', '%5', now() + interval '2 days') returning id`);
+await deny('askıdaki mekan', 'kampanyayı değiştiremez', `update campaigns set title = 'Değişti' where id = '${C1}' returning id`);
+await as('admin');
+await allow('admin', 'mekan sahibini kalıcı yasaklar', mod('mekan', 'kalici', 'Tekrarlayan ağır ihlal'));
+await db.exec('reset role');
+{
+  const r = await run(`select (select owner_reply from reviews where id = '${RV1}') as rep,
+                              (select is_active from campaigns where id = '${C1}') as act,
+                              (select details from moderation_actions where user_id = '${U.mekan}' and action = 'kalici') as d`);
+  check('yasaklama', 'kalıcı yasakta mekan cevapları kaldırılır (metin kayıtta saklanır)',
+    r.ok && r.rows[0].rep === null && r.rows[0].d.removed_replies.length >= 1, JSON.stringify(r.rows ?? r.error).slice(0, 160));
+  check('yasaklama', 'kalıcı yasakta aktif kampanyalar durur', r.ok && r.rows[0].act === false);
+}
+await as('admin');
+await allow('admin', 'mekan sahibinin yasağını kaldırır', mod('mekan', 'kaldir', 'Mekan el değiştirdi'));
+await as('mekan');
+await allow('mekan', 'yasak kalkınca tekrar cevap yazar', reply('Tekrar buradayız'));
 
 // =====================================================================
 // SON KİLİT: eski bir dosya sonradan tekrar çalıştırılırsa yetkiler bozulur;

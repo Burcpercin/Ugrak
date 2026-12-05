@@ -2,16 +2,18 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { api, errorMessage, isDemo } from '@/lib/api';
 import { CATEGORY_KEYS, inIstanbul, parseLatLng, validateVenue } from '@/lib/rules';
-import type { AdminCampus, AdminReport, AdminReview, AdminVenue, Application, ApplicationStatus, InviteResult, VenueInput } from '@/lib/types';
+import type { AdminCampus, AdminReport, AdminReview, AdminVenue, Application, ApplicationStatus, InviteResult, UsageRow, VenueInput } from '@/lib/types';
 import { UNIVERSITIES, universityById } from '@/lib/universities';
 import { reportReasonLabel } from '@/lib/reports';
 import { DemoInbox } from '@/components/DemoInbox';
-import { PanelShell, SectionTitle } from '@/components/PanelShell';
+import { Kpi, PanelShell, SectionTitle } from '@/components/PanelShell';
+import { SCREEN_LABEL } from '@/lib/usage';
 import { ConfirmButton, Pill, Sheet, fmtDate, fmtDateTime } from '@/components/PanelKit';
 import { RequireRole } from '@/components/RequireRole';
 import { Badge, Banner, Box, Button, Field, H3, Loading, P, Row, Small } from '@/components/ui';
 import { HoursEditor } from '@/components/Hours';
 import { PhotoManager } from '@/components/Photos';
+import { AdminUsers, AuthorButton } from '@/components/AdminUsers';
 import { CATEGORY_LABEL, colors, fonts } from '@/theme';
 
 // =====================================================================
@@ -27,7 +29,9 @@ const NAV = [
   { key: 'mekan', label: 'Mekanlar' },
   { key: 'sikayet', label: 'Şikayetler' },
   { key: 'yorum', label: 'Yorumlar' },
+  { key: 'kullanici', label: 'Kullanıcılar' },
   { key: 'kampus', label: 'Kampüsler' },
+  { key: 'kullanim', label: 'Kullanım' },
 ];
 
 export default function AdminPage() {
@@ -46,7 +50,9 @@ function AdminPaneli() {
       {tab === 'mekan' && <Mekanlar />}
       {tab === 'sikayet' && <Sikayetler />}
       {tab === 'yorum' && <Yorumlar />}
+      {tab === 'kullanici' && <AdminUsers />}
       {tab === 'kampus' && <Kampusler />}
+      {tab === 'kullanim' && <Kullanim />}
     </PanelShell>
   );
 }
@@ -673,7 +679,11 @@ function Sikayetler() {
               <H3 style={{ fontSize: 18 }}>{r.venue_name ?? '—'}</H3>
               {r.open_count > 0 ? <Badge text={`${r.open_count} AÇIK`} bg={colors.yellow} /> : <Badge text="KAPANDI" bg={colors.paper} />}
               {hidden ? (
-                <Badge text={r.hidden_reason === 'sikayet' ? 'OTOMATİK GİZLENDİ' : 'GİZLİ'} bg={colors.red} fg="#fff" />
+                <Badge
+                  text={r.hidden_reason === 'sikayet' ? 'OTOMATİK GİZLENDİ' : r.hidden_reason === 'ban' ? 'YAZAR YASAKLI' : 'GİZLİ'}
+                  bg={colors.red}
+                  fg="#fff"
+                />
               ) : null}
             </Row>
             {isReview ? (
@@ -714,6 +724,7 @@ function Sikayetler() {
                       loading={busy === `${r.target_id}:sorun_yok`}
                       onPress={() => act(r, 'sorun_yok')}
                     />
+                    <AuthorButton reviewId={r.target_id} onDone={async (m) => { setMsg(m); await reload(); }} />
                   </>
                 ) : (
                   <>
@@ -743,6 +754,7 @@ function Yorumlar() {
   const [data, setData] = useState<AdminReview[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -775,6 +787,7 @@ function Yorumlar() {
         <Pill label="Son yorumlar" active={!onlyHidden} onPress={() => setOnlyHidden(false)} />
         <Pill label="Gizlenenler" active={onlyHidden} onPress={() => setOnlyHidden(true)} />
       </Row>
+      {msg ? <Banner kind="ok" text={msg} /> : null}
       <LoadState error={error} loading={!data && !error} onRetry={reload} />
       {data && data.length === 0 ? <Small>Yorum yok.</Small> : null}
       {(data ?? []).map((r) => (
@@ -790,11 +803,14 @@ function Yorumlar() {
               </Small>
               <P style={{ fontSize: 14, marginTop: 4 }}>{r.comment || '(yorum yok, sadece puan)'}</P>
             </View>
-            {r.hidden_at ? (
-              <Button small variant="secondary" title="Geri aç" loading={busy === r.id} onPress={() => toggle(r)} />
-            ) : (
-              <ConfirmButton title="Gizle" confirmTitle="GİZLENSİN Mİ?" loading={busy === r.id} onConfirm={() => toggle(r)} />
-            )}
+            <Row style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+              {r.hidden_at ? (
+                <Button small variant="secondary" title="Geri aç" loading={busy === r.id} onPress={() => toggle(r)} />
+              ) : (
+                <ConfirmButton title="Gizle" confirmTitle="GİZLENSİN Mİ?" loading={busy === r.id} onConfirm={() => toggle(r)} />
+              )}
+              <AuthorButton reviewId={r.id} onDone={async (m) => { setMsg(m); await reload(); }} />
+            </Row>
           </Row>
         </Box>
       ))}
@@ -866,7 +882,7 @@ function Kampusler() {
                   {c.district ? ` · ${c.district}` : ''}
                 </P>
                 {!c.is_active ? <Badge text="KAPALI" bg={colors.grey} /> : null}
-                <Small style={{ color: colors.blue, fontWeight: '700' }}>Düzenle</Small>
+                <Small style={{ color: colors.link, fontWeight: '700' }}>Düzenle</Small>
               </Row>
             </Pressable>
           ))}
@@ -897,5 +913,100 @@ function Kampusler() {
         ) : null}
       </Sheet>
     </>
+  );
+}
+
+// =====================================================================
+// KULLANIM: hangi ekran ne kadar kullanılıyor (kişisel veri yok)
+// =====================================================================
+function Kullanim() {
+  const [days, setDays] = useState(7);
+  const [rows, setRows] = useState<UsageRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async (d: number) => {
+    setRows(null);
+    try {
+      setRows(await api.adminUsage(d));
+      setError(null);
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }, []);
+  useEffect(() => {
+    void load(days);
+  }, [days, load]);
+
+  const byScreen = useMemo(() => {
+    const m = new Map<string, { web: number; mobil: number }>();
+    for (const r of rows ?? []) {
+      const x = m.get(r.screen) ?? { web: 0, mobil: 0 };
+      if (r.platform === 'web') x.web += r.users;
+      else x.mobil += r.users;
+      m.set(r.screen, x);
+    }
+    return [...m.entries()].map(([screen, x]) => ({ screen, ...x, total: x.web + x.mobil })).sort((a, b) => b.total - a.total);
+  }, [rows]);
+  const byDay = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const r of rows ?? []) m.set(r.day, (m.get(r.day) ?? 0) + r.users);
+    return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  }, [rows]);
+  const max = Math.max(1, ...byScreen.map((x) => x.total));
+  const totalWeb = byScreen.reduce((a, x) => a + x.web, 0);
+  const totalMob = byScreen.reduce((a, x) => a + x.mobil, 0);
+
+  return (
+    <View>
+      <P style={{ fontSize: 14, color: colors.muted, marginBottom: 12 }}>
+        Her satır, o ekranı açan farklı kişi sayısının günlük toplamıdır (bir kişi bir ekranı gün içinde kaç kez açarsa açsın 1
+        sayılır). Kimin açtığı tutulmaz; misafirler sayılmaz.
+      </P>
+      <Row style={{ flexWrap: 'wrap', marginBottom: 12 }}>
+        {[7, 30].map((d) => (
+          <Pill key={d} label={`Son ${d} gün`} active={days === d} onPress={() => setDays(d)} />
+        ))}
+      </Row>
+      {error ? <Banner kind="error" text={error} /> : null}
+      {rows === null && !error ? <Loading /> : null}
+      {rows && rows.length === 0 ? (
+        <Box bg={colors.paper}>
+          <P style={{ fontSize: 14 }}>Bu aralıkta kayıt yok. Giriş yapmış kullanıcılar ekran açtıkça burada görünür.</P>
+        </Box>
+      ) : null}
+      {rows && rows.length > 0 ? (
+        <>
+          <Row style={{ gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+            <Kpi label="WEB" value={String(totalWeb)} note="kişi-ekran" />
+            <Kpi label="TELEFON" value={String(totalMob)} note="kişi-ekran" />
+            <Kpi label="EN ÇOK" value={SCREEN_LABEL[byScreen[0].screen] ?? byScreen[0].screen} />
+          </Row>
+          <SectionTitle>Ekranlar</SectionTitle>
+          <Box style={{ marginBottom: 16 }}>
+            {byScreen.map((x) => (
+              <View key={x.screen} style={{ marginBottom: 10 }}>
+                <Row style={{ justifyContent: 'space-between' }}>
+                  <Small style={{ color: colors.ink, fontWeight: '700' }}>{SCREEN_LABEL[x.screen] ?? x.screen}</Small>
+                  <Small>
+                    {x.total} · web {x.web} · telefon {x.mobil}
+                  </Small>
+                </Row>
+                <View style={{ height: 12, backgroundColor: colors.grey, borderWidth: 2, borderColor: colors.ink, marginTop: 4 }}>
+                  <View style={{ width: `${(x.total / max) * 100}%` as any, height: '100%', backgroundColor: colors.blue }} />
+                </View>
+              </View>
+            ))}
+          </Box>
+          <SectionTitle>Günlere göre</SectionTitle>
+          <Box>
+            {byDay.map(([d, n]) => (
+              <Row key={d} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
+                <Small style={{ color: colors.ink }}>{new Date(d + 'T12:00:00').toLocaleDateString('tr-TR', { weekday: 'short', day: 'numeric', month: 'short' })}</Small>
+                <Small style={{ color: colors.ink, fontWeight: '700' }}>{n}</Small>
+              </Row>
+            ))}
+          </Box>
+        </>
+      ) : null}
+    </View>
   );
 }

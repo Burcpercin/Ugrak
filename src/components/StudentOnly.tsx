@@ -23,6 +23,18 @@ export function StudentOnly({ what, children }: { what: string; children: React.
 
   if (access === 'student') return <>{children}</>;
 
+  if (access === 'banned') {
+    return (
+      <Box bg={colors.redSoft} style={{ marginBottom: 12 }}>
+        <IconTitle icon="ban" style={{ marginBottom: 4 }}>Hesabın askıda</IconTitle>
+        <P style={{ fontSize: 14, marginBottom: 10 }}>
+          Askı süresince {what} kapalı. Gerekçeyi ve bitiş tarihini profilinde görebilirsin.
+        </P>
+        <Button small variant="secondary" title="Profile git" onPress={() => router.push('/profil')} style={{ alignSelf: 'flex-start' }} />
+      </Box>
+    );
+  }
+
   if (access === 'owner' || access === 'admin') {
     const owner = access === 'owner';
     return (
@@ -97,6 +109,23 @@ export function AccessStrip() {
     );
   }
   if (access === 'student' || access === 'pending') return null;
+  if (access === 'banned') {
+    return (
+      <Box bg={colors.redSoft} style={{ marginBottom: 16 }} padded={false}>
+        <Row style={{ padding: 12, gap: 12, justifyContent: 'space-between', flexWrap: 'wrap' }}>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink, letterSpacing: 1 }}>
+              HESABIN ASKIDA
+            </Small>
+            <Small style={{ color: colors.ink, marginTop: 2 }}>
+              Gezebilirsin; puan verme, yorum, şikayet ve kampanya kodu bu sürede kapalı.
+            </Small>
+          </View>
+          <Button small variant="secondary" title="AYRINTILAR" onPress={() => router.push('/profil')} />
+        </Row>
+      </Box>
+    );
+  }
   if (access === 'owner' || access === 'admin') {
     const owner = access === 'owner';
     return (

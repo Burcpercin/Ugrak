@@ -45,6 +45,18 @@ grant execute on function public.delete_venue_photo(uuid)                to auth
 grant execute on function public.set_venue_cover(uuid)                   to authenticated;
 grant execute on function public.reply_to_review(uuid, text)             to authenticated;
 grant execute on function public.team_note_review(uuid, text)            to authenticated;
+grant execute on function public.set_notify_campaigns(boolean)           to authenticated;
+grant execute on function public.mark_notifications_read(uuid[])        to authenticated;
+grant execute on function public.track_screen(text, text)              to authenticated;
+grant execute on function public.admin_usage(int)                       to authenticated;
+grant execute on function public.my_badge_stats()                       to authenticated;
+grant execute on function public.admin_blocked_terms()                  to authenticated;
+grant execute on function public.admin_set_blocked_term(text, text, boolean) to authenticated;
+grant execute on function public.admin_users(text, uuid)               to authenticated;
+grant execute on function public.admin_moderate(uuid, text, text, int)  to authenticated;
+grant execute on function public.admin_moderation_log(uuid)             to authenticated;
+grant execute on function public.my_moderation_notices()                to authenticated;
+grant execute on function public.ack_moderation_notices()               to authenticated;
 
 revoke execute on function public.admin_prepare_owner(uuid, text, text)            from service_role;
 revoke execute on function public.admin_attach_venue(uuid, uuid, uuid, uuid, jsonb) from service_role;

@@ -10,12 +10,14 @@ import { LocationBar } from '@/components/LocationBar';
 import { AccessStrip } from '@/components/StudentOnly';
 import { StudentPage } from '@/components/StudentPage';
 import { VenueCard } from '@/components/VenueCard';
+import { WeeklyStrip } from '@/components/WeeklyStrip';
 import { Icon, IconText } from '@/components/Icon';
 import { openState } from '@/lib/hours';
 import { TAGS } from '@/lib/tags';
 import { VenueMap } from '@/components/map/VenueMap';
 import { Banner, Box, Button, Chip, H1, H2, H3, Loading, P, Row, Small } from '@/components/ui';
 import { CATEGORY_LABEL, colors, fonts } from '@/theme';
+import { OfflineBanner } from '@/components/OfflineBanner';
 
 type Sort = 'puan' | 'yakin' | 'ucuz';
 const SORTS: [Sort, string][] = [
@@ -37,7 +39,7 @@ export default function Kesfet() {
   const { profile } = useAuth();
   const { origin } = useLocation();
   const { isWide, gridCols } = useLayout();
-  const { venues, favorites, error, toggleFavorite } = useVenues();
+  const { venues, favorites, error, offlineAt, reload, toggleFavorite } = useVenues();
 
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<string | null>(null);
@@ -199,7 +201,7 @@ export default function Kesfet() {
 
       {filtersActive ? (
         <Pressable onPress={clearFilters}>
-          <Small style={{ color: colors.blue, fontWeight: '700' }}>Filtreleri temizle</Small>
+          <Small style={{ color: colors.link, fontWeight: '700' }}>Filtreleri temizle</Small>
         </Pressable>
       ) : null}
     </View>
@@ -226,7 +228,7 @@ export default function Kesfet() {
             Öğrenci hesabın doğrulandı. Artık puan verebilir, kampanya kodu alabilirsin.
           </P>
           <Pressable onPress={() => setWelcome(false)}>
-            <Small style={{ marginTop: 6, color: colors.blue, fontWeight: '700' }}>Kapat</Small>
+            <Small style={{ marginTop: 6, color: colors.link, fontWeight: '700' }}>Kapat</Small>
           </Pressable>
         </Banner>
       ) : null}
@@ -243,6 +245,7 @@ export default function Kesfet() {
         {/* Sağ: sonuçlar */}
         <View style={column(isWide, 1)}>
           {error ? <Banner kind="error" text={error} /> : null}
+          {offlineAt ? <OfflineBanner at={offlineAt} onRetry={reload} /> : null}
           {!venues ? <Loading /> : null}
 
           {isWide ? map : null}
@@ -270,6 +273,8 @@ export default function Kesfet() {
               </Row>
             </Box>
           ) : null}
+
+          {venues ? <WeeklyStrip venues={venues} origin={origin} /> : null}
 
           {venues && list.length === 0 ? (
             <Box bg={colors.paper}>

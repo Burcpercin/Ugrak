@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isNative } from '@/lib/useLayout';
 import {
@@ -7,7 +7,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -168,12 +167,13 @@ export function Box({
 // Buton
 // ---------------------------------------------------------------------
 
+// Renkler çizim anında okunur (tema değişebilir)
 const BTN = {
-  primary: { bg: colors.blue, fg: '#fff' },
-  accent: { bg: colors.orange, fg: colors.ink },
-  success: { bg: colors.green, fg: '#fff' },
-  secondary: { bg: colors.card, fg: colors.ink },
-  danger: { bg: colors.red, fg: '#fff' },
+  primary: () => ({ bg: colors.blue, fg: '#fff' }),
+  accent: () => ({ bg: colors.orange, fg: colors.ink }),
+  success: () => ({ bg: colors.green, fg: '#fff' }),
+  secondary: () => ({ bg: colors.card, fg: colors.ink }),
+  danger: () => ({ bg: colors.red, fg: '#fff' }),
 };
 
 export function Button({
@@ -186,6 +186,7 @@ export function Button({
   style,
   icon,
   iconRight,
+  accessibilityHint,
 }: {
   title: string;
   onPress?: () => void;
@@ -198,13 +199,16 @@ export function Button({
   icon?: IconName;
   /** Yazının sağındaki ikon (ör. "Kodu al →") */
   iconRight?: IconName;
+  /** Ekran okuyucu için ek açıklama (ör. "Google Maps'te açılır") */
+  accessibilityHint?: string;
 }) {
-  const c = BTN[variant];
+  const c = BTN[variant]();
   const off = disabled || loading;
   return (
     <Pressable
       onPress={off ? undefined : onPress}
       accessibilityRole="button"
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!off }}
       style={[{ marginRight: 3, marginBottom: 3, opacity: off ? 0.55 : 1 }, style]}
     >
@@ -246,15 +250,33 @@ export function Field({
   style,
   ...rest
 }: TextInputProps & { label: string; error?: string | null; hint?: string }) {
+  // Şifre kutularında sağda göz düğmesi: basınca şifre görünür, tekrar basınca gizlenir
+  const secret = !!rest.secureTextEntry;
+  const [show, setShow] = useState(false);
   return (
     <View style={{ marginBottom: 14 }}>
       <Text style={s.label}>{label}</Text>
-      <TextInput
-        placeholderTextColor="#9C9488"
-        autoCorrect={false}
-        style={[s.input, error ? { borderColor: colors.red } : null, style]}
-        {...rest}
-      />
+      <View>
+        <TextInput
+          placeholderTextColor="#9C9488"
+          autoCorrect={false}
+          {...rest}
+          secureTextEntry={secret && !show}
+          style={[s.input, error ? { borderColor: colors.red } : null, secret ? { paddingRight: 48 } : null, style]}
+        />
+        {secret ? (
+          <Pressable
+            onPress={() => setShow((v) => !v)}
+            accessibilityRole="button"
+            accessibilityLabel={show ? 'Şifreyi gizle' : 'Şifreyi göster'}
+            accessibilityState={{ checked: show }}
+            hitSlop={6}
+            style={{ position: 'absolute', right: 6, top: 0, bottom: 0, width: 40, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Icon name={show ? 'eye-off' : 'eye'} size={20} color={colors.muted} />
+          </Pressable>
+        ) : null}
+      </View>
       {error ? <Small style={{ color: colors.red, marginTop: 4 }}>{error}</Small> : null}
       {!error && hint ? <Small style={{ marginTop: 4 }}>{hint}</Small> : null}
     </View>
@@ -283,8 +305,8 @@ export function Chip({
       accessibilityRole="button"
       accessibilityState={{ selected: !!active }}
     >
-      {icon ? <Icon name={icon} size={15} color={active ? '#fff' : colors.ink} /> : null}
-      <Text style={[s.chipText, active && { color: '#fff' }]}>{label}</Text>
+      {icon ? <Icon name={icon} size={15} color={active ? colors.bg : colors.ink} /> : null}
+      <Text style={[s.chipText, active && { color: colors.bg }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -384,12 +406,13 @@ export function Divider() {
 export function Loading() {
   return (
     <View style={{ padding: 40, alignItems: 'center' }}>
-      <ActivityIndicator color={colors.blue} size="large" />
+      <ActivityIndicator color={colors.link} size="large" />
     </View>
   );
 }
 
-const s = StyleSheet.create({
+// Ortak stiller tema değişince yeniden kurulur (rebuildStyles); bu yüzden StyleSheet.create yerine düz nesne.
+const makeStyles = () => ({
   screen: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingBottom: 40 },
   inner: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, paddingTop: 16 },
@@ -462,4 +485,9 @@ const s = StyleSheet.create({
 
   scoreTile: { borderWidth: border, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   scoreTileText: { fontWeight: '900', color: colors.ink },
-});
+} as const);
+let s = makeStyles();
+/** Tema değişince çağrılır. */
+export function rebuildStyles() {
+  s = makeStyles();
+}

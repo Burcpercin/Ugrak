@@ -113,7 +113,7 @@ export function Pill({ label, active, onPress }: { label: string; active?: boole
         marginBottom: 8,
       }}
     >
-      <Text style={{ fontFamily: fonts.pixel, fontSize: 16, color: active ? '#fff' : colors.ink }}>{label}</Text>
+      <Text style={{ fontFamily: fonts.pixel, fontSize: 16, color: active ? colors.bg : colors.ink }}>{label}</Text>
     </Pressable>
   );
 }

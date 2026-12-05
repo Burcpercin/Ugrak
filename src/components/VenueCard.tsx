@@ -7,6 +7,7 @@ import { topTags } from '@/lib/tags';
 import { OpenBadge } from './Hours';
 import { Icon, IconText } from './Icon';
 import { TagList } from './Tags';
+import { openDirections } from '@/lib/directions';
 import { Box, H3, ScoreBar, ScoreTile, Small } from './ui';
 
 export function priceText(level: number) {
@@ -86,6 +87,17 @@ export function VenueCard({
           <IconText icon="message-square">
             {v.stats.review_count > 0 ? `${v.stats.review_count} öğrenci yorumu` : 'Henüz yorum yok'}
           </IconText>
+          <Pressable
+            onPress={() => void openDirections(v.lat, v.lng, distance)}
+            accessibilityRole="link"
+            accessibilityLabel={`${v.name} için yol tarifi`}
+            accessibilityHint="Google Maps'te açılır"
+            hitSlop={8}
+          >
+            <IconText icon="navigation" color={colors.link} textStyle={{ fontWeight: '700' }}>
+              Yol tarifi
+            </IconText>
+          </Pressable>
         </View>
 
         {tags.length > 0 ? <TagList tags={tags} style={{ marginTop: 10 }} /> : null}

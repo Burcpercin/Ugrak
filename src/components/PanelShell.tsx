@@ -10,6 +10,7 @@ import { Avatar } from './Avatar';
 import { useAuth } from '@/lib/auth';
 import { Badge, Box, H3, P, Row, Small } from './ui';
 import { IconText } from './Icon';
+import { BanNotice } from './Moderation';
 
 export type NavItem = { key: string; label: string };
 
@@ -33,7 +34,7 @@ export function PanelShell({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const { profile, avatar } = useAuth();
+  const { profile, avatar, ban } = useAuth();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const wide = width >= 860;
@@ -72,13 +73,13 @@ export function PanelShell({
           </Text>
         </View>
       ) : isNative ? (
-        <View style={{ height: insets.top, backgroundColor: colors.ink }} />
+        <View style={{ height: insets.top, backgroundColor: colors.night }} />
       ) : null}
 
       <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
         <View
           style={{
-            backgroundColor: colors.ink,
+            backgroundColor: colors.night,
             width: wide ? 230 : undefined,
             padding: 16,
           }}
@@ -142,6 +143,7 @@ export function PanelShell({
             <Text style={{ fontFamily: fonts.pixel, fontSize: wide ? 36 : 29, color: colors.ink, marginBottom: 16 }}>
               {title}
             </Text>
+            {ban ? <BanNotice ban={ban} owner={profile?.role === 'venue_owner'} /> : null}
             {children}
           </View>
         </ScrollView>
@@ -173,7 +175,7 @@ export function Table({
     <Box padded={false}>
       <ScrollView horizontal>
         <View style={{ minWidth: total }}>
-          <Row style={{ backgroundColor: colors.ink, paddingVertical: 8 }}>
+          <Row style={{ backgroundColor: colors.night, paddingVertical: 8 }}>
             {columns.map((c) => (
               <Text key={c.key} style={{ width: c.width, paddingHorizontal: 10, color: '#fff', fontFamily: fonts.pixel, fontSize: 16 }}>
                 {c.label}

@@ -10,6 +10,8 @@ import { Button, H3, Row, ScoreTile, Small } from '../ui';
 import { MapFrame } from './MapFrame';
 import type { MapInbound, MapOrigin, MapOutbound } from './mapHtml';
 import { IconText } from '../Icon';
+import { trackScreenOnce } from '@/lib/usage';
+import { openDirections } from '@/lib/directions';
 
 type Item = { v: VenueListItem; d: number | null };
 
@@ -29,7 +31,11 @@ export function VenueMap({
   height?: number;
   onOpenVenue: (id: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenRaw] = useState(false);
+  const setOpen = (v: boolean) => {
+    if (v) trackScreenOnce('harita');
+    setOpenRaw(v);
+  };
   const [selected, setSelected] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const insets = useSafeAreaInsets();
@@ -43,6 +49,11 @@ export function VenueMap({
         lng: v.lng,
         score: v.stats.avg_overall,
         campaign: v.campaigns.length > 0,
+        category: v.category,
+        open: (() => {
+          const st = openState(v.hours);
+          return st.known ? st.open : null;
+        })(),
       })),
     [items],
   );
@@ -138,19 +149,28 @@ export function VenueMap({
                   ) : null}
                 </View>
               </Row>
-              <Button
-                iconRight="arrow-right"
-                title="MEKANA GİT"
-                style={{ marginTop: 10 }}
-                onPress={() => {
-                  setOpen(false);
-                  onOpenVenue(sel.v.id);
-                }}
-              />
+              <Row style={{ gap: 10, marginTop: 10 }}>
+                <Button
+                  iconRight="arrow-right"
+                  title="MEKANA GİT"
+                  style={{ flexGrow: 1 }}
+                  onPress={() => {
+                    setOpen(false);
+                    onOpenVenue(sel.v.id);
+                  }}
+                />
+                <Button
+                  variant="secondary"
+                  icon="navigation"
+                  title="Yol tarifi"
+                  accessibilityHint="Google Maps'te açılır"
+                  onPress={() => void openDirections(sel.v.lat, sel.v.lng, sel.d)}
+                />
+              </Row>
             </View>
           ) : (
             <View style={{ borderTopWidth: 3, borderColor: colors.ink, backgroundColor: colors.card, padding: 12 }}>
-              <Small>Bir pine dokun. Turuncu pinlerde kampanya var; sayılar öğrenci puanı.</Small>
+              <Small>Bir pine dokun: mekanın kartı ve yol tarifi burada açılır.</Small>
             </View>
           )}
         </View>

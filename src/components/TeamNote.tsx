@@ -19,7 +19,7 @@ export function TeamNoteBlock({ text }: { text: string }) {
         paddingVertical: 8,
       }}
     >
-      <IconText icon="shield-check" color={colors.ink} iconColor={colors.blue} textStyle={{ fontWeight: '700' }}>
+      <IconText icon="shield-check" color={colors.ink} iconColor={colors.link} textStyle={{ fontWeight: '700' }}>
         Uğrak ekibi
       </IconText>
       <P style={{ fontSize: 14, marginTop: 4 }}>{text}</P>
@@ -59,7 +59,7 @@ export function TeamNoteEditor({ r, onSaved }: { r: ReviewItem; onSaved: () => P
           style={{ alignSelf: 'flex-start', marginTop: 10 }}
           hitSlop={8}
         >
-          <IconText icon="shield-check" color={colors.blue} textStyle={{ fontWeight: '700' }}>
+          <IconText icon="shield-check" color={colors.link} textStyle={{ fontWeight: '700' }}>
             {r.team_note ? 'Uğrak ekibi notunu düzenle' : 'Uğrak ekibi notu yaz'}
           </IconText>
         </Pressable>

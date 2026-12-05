@@ -6,7 +6,8 @@
 // - Leaflet CDN'den sabit sürümle ve bütünlük kontrolüyle (SRI) yüklenir;
 //   dosya değiştirilmişse tarayıcı çalıştırmaz.
 // - OpenStreetMap atfı haritada her zaman görünür (kullanım şartı).
-// - Mekan adları sayfaya HTML olarak değil, metin olarak yazılır (XSS yok).
+// - Mekan/kampüs adları sayfaya HTML olarak değil, metin olarak yazılır (XSS yok);
+//   pinlerdeki ikonlar sabit SVG listesinden seçilir, dışarıdan gelen veri HTML'e girmez.
 // - Konum sunucuya gitmez; harita sadece cihazda çizilir.
 //
 // Sayfa ile uygulama mesajla konuşur:
@@ -20,6 +21,18 @@ const LEAFLET_CSS = `https://unpkg.com/leaflet@${LEAFLET_VERSION}/dist/leaflet.c
 const LEAFLET_CSS_SRI = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
 export const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
+// Pin ikonları (Lucide, ISC lisansı): uygulamadaki ikonlarla aynı çizimler.
+const PIN_SVG: Record<string, string> = {
+  "kafe": "<path d=\"M10 2v2\"/><path d=\"M14 2v2\"/><path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"/><path d=\"M6 2v2\"/>",
+  "restoran": "<path d=\"M11.248 3c.273.1.808.53.747 1.36-.05.83-.938 1.2-.989 2.02-.06.78.333 1.24.727 1.62\"/><path d=\"M16.252 3c.268.1.794.53.745 1.36-.06.83-.923 1.2-.993 2.02-.05.78.338 1.24.725 1.62\"/><path d=\"M19.5 12 22 6\"/><path d=\"M4 12a1 1 0 00-.99 1.133A9 9 0 0012 21a9 9 0 008.99-7.867A1 1 0 0020 12z\"/><path d=\"M6.252 3c.268.1.794.53.745 1.36-.06.83-.923 1.2-.993 2.02-.05.78.338 1.24.735 1.62\"/><path d=\"M7 21h10\"/>",
+  "fastfood": "<path d=\"m2.37 11.223 8.372-6.777a2 2 0 0 1 2.516 0l8.371 6.777\"/><path d=\"M21 15a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-5.25\"/><path d=\"M3 15a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h9\"/><path d=\"m6.67 15 6.13 4.6a2 2 0 0 0 2.8-.4l3.15-4.2\"/><rect width=\"20\" height=\"4\" x=\"2\" y=\"11\" rx=\"1\"/>",
+  "tatli": "<path d=\"M16 13H3\"/><path d=\"M16 17H3\"/><path d=\"m7.2 7.9-3.388 2.5A2 2 0 0 0 3 12.01V20a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-8.654c0-2-2.44-6.026-6.44-8.026a1 1 0 0 0-1.082.057L10.4 5.6\"/><circle cx=\"9\" cy=\"7\" r=\"2\"/>",
+  "bar": "<path d=\"M17 11h1a3 3 0 0 1 0 6h-1\"/><path d=\"M9 12v6\"/><path d=\"M13 12v6\"/><path d=\"M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5Z\"/><path d=\"M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8\"/>",
+  "kutuphane-kafe": "<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/>",
+  "default": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>",
+  "campus": "<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>"
+};
+
 export type MapPoint = {
   id: string;
   name: string;
@@ -28,6 +41,10 @@ export type MapPoint = {
   /** Genel puan (yoksa null) */
   score: number | null;
   campaign: boolean;
+  /** Kategori anahtarı (ikon seçmek için; sabit listede yoksa genel ikon) */
+  category: string;
+  /** Şu an açık mı (null: saat bilgisi yok) */
+  open: boolean | null;
 };
 
 export type MapOrigin = { lat: number; lng: number; label: string; source: 'gps' | 'campus' | 'default'; accuracy?: number | null };
@@ -74,15 +91,47 @@ export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native') {
   html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #E7E1D6; }
   .leaflet-container { font-family: Arial, Helvetica, sans-serif; }
   .leaflet-control-attribution { font-size: 10px; }
-  .pin { display: flex; align-items: center; justify-content: center; box-sizing: border-box;
-         width: 34px; height: 26px; border: 3px solid #1B1B1B; background: #FFFBF2;
-         font: bold 13px/1 'Courier New', Courier, monospace; color: #1B1B1B;
-         box-shadow: 3px 3px 0 #1B1B1B; }
-  .pin.good { background: #D9F2DF; }
-  .pin.camp { background: #F28C28; }
-  .pin.sel  { background: #2F6FDE; color: #FFFBF2; transform: scale(1.25); }
-  .pin.me   { width: 22px; height: 22px; border-radius: 50%; background: #2F6FDE; box-shadow: 0 0 0 5px rgba(47,111,222,.25); }
-  .pin.campus { width: 26px; height: 26px; background: #1B1B1B; color: #FFFBF2; font-size: 14px; }
+  /* Mekan pini: kategori ikonu + köşede puan, alttaki uç tam yeri gösterir */
+  .vp { position: relative; width: 44px; height: 50px; }
+  .vp-head { position: absolute; left: 0; top: 7px; width: 34px; height: 34px; box-sizing: border-box;
+             border: 3px solid #1B1B1B; background: #FFFBF2; box-shadow: 3px 3px 0 #1B1B1B;
+             display: flex; align-items: center; justify-content: center; }
+  .vp-head svg, .cp-box svg, .lg svg { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .vp-head svg { width: 18px; height: 18px; stroke: #1B1B1B; stroke-width: 2.25; }
+  .vp-tip { position: absolute; left: 11px; top: 40px; width: 0; height: 0;
+            border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 9px solid #1B1B1B; }
+  .vp-score { position: absolute; left: 20px; top: 0; min-width: 24px; height: 17px; padding: 0 3px; box-sizing: border-box;
+              border: 2px solid #1B1B1B; font: bold 11px/13px 'Courier New', Courier, monospace; text-align: center; color: #1B1B1B; }
+  .sc-g { background: #2E9E4F; color: #fff; } .sc-y { background: #F7C548; } .sc-r { background: #D9443A; color: #fff; } .sc-n { background: #E7E1D6; }
+  .vp.camp .vp-head { background: #F28C28; }
+  .vp.closed { opacity: .55; filter: grayscale(.8); }
+  .vp.sel .vp-head { border-color: #2F6FDE; box-shadow: 3px 3px 0 #2F6FDE; transform: scale(1.18); }
+  .vp.sel .vp-tip { border-top-color: #2F6FDE; }
+  /* Kampüs: lacivert, kep ikonlu, adı yanında */
+  .cp { position: relative; width: 36px; height: 36px; }
+  .cp-box { width: 36px; height: 36px; box-sizing: border-box; background: #1E3A8A; border: 3px solid #1B1B1B;
+            box-shadow: 3px 3px 0 #1B1B1B; display: flex; align-items: center; justify-content: center; }
+  .cp-box svg { width: 22px; height: 22px; stroke: #fff; stroke-width: 2; }
+  .cp-label { position: absolute; left: 40px; top: 8px; background: #1E3A8A; color: #fff; border: 2px solid #1B1B1B;
+              font: bold 11px/14px Arial, sans-serif; padding: 1px 6px; white-space: nowrap; max-width: 170px;
+              overflow: hidden; text-overflow: ellipsis; }
+  /* Sen: beyaz kenarlı mavi nokta, nefes alan halka, "Sen" etiketi */
+  .me { position: relative; width: 18px; height: 18px; }
+  .me-pulse { position: absolute; left: -9px; top: -9px; width: 36px; height: 36px; border-radius: 50%;
+              background: rgba(47,111,222,.35); animation: pulse 2s ease-out infinite; }
+  .me-dot { position: absolute; left: 0; top: 0; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%;
+            background: #2F6FDE; border: 3px solid #fff; box-shadow: 0 0 0 2px #1B1B1B; }
+  .me-label { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); background: #2F6FDE; color: #fff;
+              border: 2px solid #1B1B1B; font: bold 11px/14px Arial, sans-serif; padding: 1px 6px; white-space: nowrap; }
+  @keyframes pulse { from { transform: scale(.45); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .me-pulse { animation: none; opacity: .4; } }
+  /* Açıklama kutusu */
+  .lg-btn { background: #FFFBF2; border: 2px solid #1B1B1B; box-shadow: 2px 2px 0 #1B1B1B; font: bold 12px Arial, sans-serif;
+            padding: 4px 8px; cursor: pointer; color: #1B1B1B; }
+  .lg { background: #FFFBF2; border: 2px solid #1B1B1B; box-shadow: 2px 2px 0 #1B1B1B; padding: 8px 10px; margin-top: 6px;
+        font: 12px/1.3 Arial, sans-serif; color: #1B1B1B; }
+  .lg-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+  .lg-sw { width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #1B1B1B; flex: none; }
   #err { display: none; position: absolute; inset: 0; align-items: center; justify-content: center;
          font: 14px Arial, sans-serif; color: #6A6257; text-align: center; padding: 12px; }
 </style>
@@ -126,9 +175,85 @@ export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native') {
     var layer = L.layerGroup().addTo(map);
     map.on('click', function () { if (INTERACTIVE) send({ type: 'select', id: null }); });
 
-    function pinIcon(cls, text, w, h) {
-      // Sadece sayı / sabit işaret yazılır; mekan adı HTML'e girmez.
-      return L.divIcon({ className: '', html: '<div class="pin ' + cls + '">' + text + '</div>', iconSize: [w, h], iconAnchor: [w / 2, h / 2] });
+    var SVG = ${JSON.stringify(PIN_SVG)};
+    function svg(key) {
+      // Sadece sabit listeden: dışarıdan gelen anahtar HTML'e yazılmaz
+      var inner = Object.prototype.hasOwnProperty.call(SVG, key) ? SVG[key] : SVG['default'];
+      return '<svg viewBox="0 0 24 24" aria-hidden="true">' + inner + '</svg>';
+    }
+    function el(tag, cls, text) {
+      var e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text != null) e.textContent = String(text); // metin olarak, HTML değil
+      return e;
+    }
+    function scoreClass(v) {
+      if (typeof v !== 'number') return 'sc-n';
+      return v >= 4 ? 'sc-g' : v >= 3 ? 'sc-y' : 'sc-r';
+    }
+    function venueIcon(p, selected) {
+      var root = el('div', 'vp' + (p.campaign ? ' camp' : '') + (p.open === false ? ' closed' : '') + (selected ? ' sel' : ''));
+      var head = el('div', 'vp-head');
+      head.innerHTML = svg(String(p.category || ''));
+      root.appendChild(head);
+      root.appendChild(el('div', 'vp-tip'));
+      root.appendChild(el('div', 'vp-score ' + scoreClass(p.score), typeof p.score === 'number' ? p.score.toFixed(1) : '–'));
+      return L.divIcon({ className: '', html: root, iconSize: [44, 50], iconAnchor: [17, 49] });
+    }
+    function campusIcon(label) {
+      var root = el('div', 'cp');
+      var box = el('div', 'cp-box');
+      box.innerHTML = svg('campus');
+      root.appendChild(box);
+      if (label) root.appendChild(el('div', 'cp-label', label));
+      return L.divIcon({ className: '', html: root, iconSize: [36, 36], iconAnchor: [18, 18] });
+    }
+    function meIcon() {
+      var root = el('div', 'me');
+      root.appendChild(el('div', 'me-pulse'));
+      root.appendChild(el('div', 'me-dot'));
+      root.appendChild(el('div', 'me-label', 'Sen'));
+      return L.divIcon({ className: '', html: root, iconSize: [18, 18], iconAnchor: [9, 9] });
+    }
+
+    // Açıklama kutusu (sadece büyük haritada)
+    if (INTERACTIVE) {
+      var Legend = L.Control.extend({
+        options: { position: 'bottomleft' },
+        onAdd: function () {
+          var wrap = el('div', '');
+          var btn = el('button', 'lg-btn', 'Pinler ne demek?');
+          btn.type = 'button';
+          btn.setAttribute('aria-expanded', 'false');
+          var box = el('div', 'lg');
+          box.style.display = 'none';
+          function row(swCls, swStyle, text, inner) {
+            var r = el('div', 'lg-row');
+            var sw = el('div', 'lg-sw ' + swCls);
+            if (swStyle) sw.setAttribute('style', swStyle);
+            if (inner) sw.innerHTML = inner;
+            r.appendChild(sw); r.appendChild(el('span', '', text));
+            box.appendChild(r);
+          }
+          row('sc-g', '', 'Puan 4+ (köşedeki sayı)');
+          row('sc-y', '', 'Puan 3–4');
+          row('sc-r', '', 'Puan 3 altı');
+          row('', 'background:#F28C28', 'Kampanya var');
+          row('', 'background:#FFFBF2;opacity:.5', 'Şu an kapalı (soluk)');
+          row('', 'background:#1E3A8A', 'Kampüs');
+          row('', 'background:#2F6FDE;border-radius:50%;border-color:#fff;box-shadow:0 0 0 2px #1B1B1B', 'Sen');
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var open = box.style.display === 'none';
+            box.style.display = open ? 'block' : 'none';
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          });
+          wrap.appendChild(btn); wrap.appendChild(box);
+          L.DomEvent.disableClickPropagation(wrap);
+          return wrap;
+        }
+      });
+      new Legend().addTo(map);
     }
 
     function render(d) {
@@ -136,15 +261,14 @@ export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native') {
       var bounds = [];
       (d.points || []).forEach(function (p) {
         if (typeof p.lat !== 'number' || typeof p.lng !== 'number') return;
-        var score = typeof p.score === 'number' ? p.score.toFixed(1) : '–';
-        var cls = p.id === d.selectedId ? 'sel' : p.campaign ? 'camp' : (p.score || 0) >= 4 ? 'good' : '';
+        var selected = p.id === d.selectedId;
         var m = L.marker([p.lat, p.lng], {
-          icon: pinIcon(cls, score, 34, 26),
+          icon: venueIcon(p, selected),
           title: String(p.name || ''),          // DOM özelliği olarak yazılır, HTML olarak değil
           alt: String(p.name || ''),
           keyboard: INTERACTIVE,
           interactive: INTERACTIVE,
-          zIndexOffset: p.id === d.selectedId ? 1000 : p.campaign ? 500 : 0
+          zIndexOffset: selected ? 1000 : p.campaign ? 500 : p.open === false ? -50 : 0
         }).addTo(layer);
         m.on('click', function (e) { L.DomEvent.stopPropagation(e); send({ type: 'select', id: p.id }); });
         if (!d.focusIds || d.focusIds.indexOf(p.id) >= 0) bounds.push([p.lat, p.lng]);
@@ -156,13 +280,13 @@ export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native') {
           L.circle([d.origin.lat, d.origin.lng], { radius: Math.min(d.origin.accuracy, 5000), color: '#2F6FDE', weight: 1, fillOpacity: 0.08, interactive: false }).addTo(layer);
         }
         L.marker([d.origin.lat, d.origin.lng], {
-          icon: me ? pinIcon('me', '', 22, 22) : pinIcon('campus', '&#9873;', 26, 26),
-          title: String(d.origin.label || ''), interactive: false, zIndexOffset: -100
+          icon: me ? meIcon() : campusIcon(d.origin.label),
+          title: me ? 'Sen' : String(d.origin.label || ''), interactive: false, zIndexOffset: me ? 2000 : 800
         }).addTo(layer);
         bounds.push([d.origin.lat, d.origin.lng]);
       }
       if (d.fit) {
-        if (bounds.length > 1) map.fitBounds(bounds, { padding: [28, 28], maxZoom: 15 });
+        if (bounds.length > 1) map.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
         else if (bounds.length === 1) map.setView(bounds[0], 15);
       }
       if (d.selectedId) {

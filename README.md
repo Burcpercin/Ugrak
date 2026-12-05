@@ -20,9 +20,16 @@
 | Mekan detayı, 4 kriterli puan + yorum (mekan başına tek yorum, düzenle/sil) | ✅ Çalışıyor |
 | Kampanya kodu: QR + 6 haneli kod, 10 dk geçerli, tek kullanımlık | ✅ Çalışıyor |
 | Favoriler, profil, yorumlarım | ✅ Çalışıyor |
-| Mekan paneli (`/panel`) | 🟡 Taslak, örnek veri |
-| Admin paneli (`/admin`) | 🟡 Taslak, örnek veri |
-| Harita, forum, bildirim, misafir/mezun rolleri | ⏭ Sonraki sürümler |
+| Mekan paneli (`/panel`): kampanya, kod doğrulama, saatler, fotoğraflar, yoruma cevap, istatistikler | ✅ Çalışıyor |
+| Admin paneli (`/admin`): başvurular, mekanlar, şikayetler, yorumlar, kampüsler, kullanım | ✅ Çalışıyor |
+| Misafir gezinme, harita (OpenStreetMap), çalışma saatleri, etiketler, faydalı oyu, şikayet | ✅ Çalışıyor |
+| Kampanya bildirimleri (uygulama içi; favori mekanda yeni kampanya, varsayılan kapalı) | ✅ Çalışıyor |
+| Haftanın mekanları, rozetler, koyu tema / büyük yazı, çevrimdışı kayıtlı liste | ✅ Çalışıyor |
+| Kişisel veri tutmayan kullanım istatistiği (admin → Kullanım) | ✅ Çalışıyor |
+| Yeniden tasarlanan harita pinleri (kategori ikonu + puan + açık/kapalı), kampüs ve "Sen" pinleri, Google Maps yol tarifi | ✅ Çalışıyor |
+| Şifreyi göster/gizle, küfür/hakaret filtresi (veritabanında, admin listeyi yönetir) | ✅ Çalışıyor |
+| Kullanıcı moderasyonu: uyarı, 7/30 gün askı, kalıcı yasak (admin → Kullanıcılar) | ✅ Çalışıyor |
+| Telefona anlık bildirim (push), forum, mezun rolü | ⏭ Sonraki sürümler |
 
 ## Çalıştırma
 
@@ -96,7 +103,7 @@ Admin bir başvuruyu onaylayınca sahibine giden "şifreni belirle" maili demo g
    Tablolar, RLS kuralları, edu kontrol tetikleyicisi, fonksiyonlar ve örnek veri kurulur.
    Ardından `supabase/` içindeki tarihli güncelleme dosyalarını **tarih sırasıyla** aynı şekilde çalıştır
    (`2026-11-03-arel-alan-adi.sql`, `2026-11-04-faz1-guvenlik-misafir-kampus.sql`,
-   `2026-11-05-faz2-paneller.sql`, `2026-11-26-faz3-sertlestirme.sql`, `2026-11-26-faz3b-karakter.sql`, `2026-11-26-faz3c-sikayet.sql`, `2026-11-28-faz3d-hatirlatma.sql`, `2026-11-29-faz3e-konum-duzeltme.sql`, `2026-11-30-faz4a-saatler.sql`, `2026-11-30-faz4b-etiketler.sql`, `2026-11-30-faz4c-faydali.sql`, `2026-11-30-faz4d-fotograflar.sql`, `2026-11-30-faz4e-sahip-cevabi.sql`, `2026-12-01-faz4f-admin.sql`). Güncellemeler iki kez çalıştırılsa da sorun çıkarmaz; ama sırayı bozma
+   `2026-11-05-faz2-paneller.sql`, `2026-11-26-faz3-sertlestirme.sql`, `2026-11-26-faz3b-karakter.sql`, `2026-11-26-faz3c-sikayet.sql`, `2026-11-28-faz3d-hatirlatma.sql`, `2026-11-29-faz3e-konum-duzeltme.sql`, `2026-11-30-faz4a-saatler.sql`, `2026-11-30-faz4b-etiketler.sql`, `2026-11-30-faz4c-faydali.sql`, `2026-11-30-faz4d-fotograflar.sql`, `2026-11-30-faz4e-sahip-cevabi.sql`, `2026-12-01-faz4f-admin.sql`, `2026-12-04-faz5a-bildirimler.sql`, `2026-12-04-faz5b-haftanin-mekanlari.sql`, `2026-12-04-faz5c-kullanim.sql`, `2026-12-04-faz5d-rozetler.sql`, `2026-12-04-faz5e-kufur-filtresi.sql`, `2026-12-04-faz5f-yasaklama.sql`). Güncellemeler iki kez çalıştırılsa da sorun çıkarmaz; ama sırayı bozma
    (eski bir dosyayı yenisinden sonra tek başına çalıştırırsan sonrakini yeniden çalıştır).
    Hepsinden sonra **`son-kilit.sql`**'i çalıştır: fonksiyon yetkilerini en güncel listeye getirir. Eski bir dosyayı
    sonradan tekrar çalıştırdıysan ya da uygulamada "Bu işlem için yetkin yok" hatası görürsen yine bunu çalıştırman yeterli.

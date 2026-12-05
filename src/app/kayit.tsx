@@ -66,7 +66,7 @@ export default function Kayit() {
         <Logo size={28} />
         <Link href="/giris" asChild>
           <Pressable accessibilityRole="link" hitSlop={8}>
-            <IconText icon="arrow-left" color={colors.blue} textStyle={{ fontWeight: '700', fontSize: 14 }}>
+            <IconText icon="arrow-left" color={colors.link} textStyle={{ fontWeight: '700', fontSize: 14 }}>
               Girişe dön
             </IconText>
           </Pressable>
@@ -135,7 +135,7 @@ export default function Kayit() {
 
         <Checkbox checked={kvkk} onChange={setKvkk}>
           <P style={{ fontSize: 14 }}>
-            <Link href="/kvkk" style={{ color: colors.blue, fontWeight: '700' }}>
+            <Link href="/kvkk" style={{ color: colors.link, fontWeight: '700' }}>
               KVKK Aydınlatma Metni
             </Link>
             ’ni okudum; e-posta adresimin doğrulama ve hesap işlemleri için işlenmesini kabul ediyorum.

@@ -1,6 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type {
   VenuePhoto,
+  AdminUser,
+  ModerationAction,
+  ModerationLogItem,
+  AppNotification,
+  UsageRow,
+  WeeklyVenue,
   AdminReport,
   ReportKind,
   AdminCampus,
@@ -36,6 +42,7 @@ import { MAX_PHOTOS, preparePhoto } from '../photos';
 import { DEMO_AUTHORS, SEED_REVIEWS, SEED_VENUES, seedCampaigns } from '../seed';
 import { AppError } from './errors';
 import { REPORT_DAILY_LIMIT, REPORT_NOTE_MAX, REVIEW_REPORT_REASONS, VENUE_REPORT_REASONS } from '../reports';
+import { DEFAULT_BLOCKED_TERMS, PROFANITY_MESSAGE, findBlocked, normalizeText, type BlockedTerm } from '../profanity';
 
 // =====================================================================
 // DEMO MODU
@@ -72,7 +79,14 @@ type DemoUser = {
   kvkk_accepted_at: string | null;
   /** Doğrulama hatırlatma maili gönderildiği an (Supabase: profiles.verify_reminder_sent_at) */
   verify_reminder_sent_at?: string | null;
+  /** Kampanya bildirimleri (varsayılan kapalı) */
+  notify_campaigns?: boolean;
+  /** Faz 5f: askı/yasak ('infinity' = kalıcı) */
+  banned_until?: string | null;
+  ban_reason?: string | null;
 };
+
+type DemoModeration = ModerationLogItem & { user_id: string; admin_id: string | null };
 
 type DemoReview = Scores & {
   id: string;
@@ -82,7 +96,7 @@ type DemoReview = Scores & {
   created_at: string;
   updated_at: string;
   hidden_at?: string | null;
-  hidden_reason?: 'admin' | 'sikayet' | null;
+  hidden_reason?: 'admin' | 'sikayet' | 'ban' | null;
   tags?: string[];
   owner_reply?: string | null;
   owner_reply_at?: string | null;
@@ -138,6 +152,16 @@ type Store = {
   votes?: { review_id: string; user_id: string }[];
   /** Fotoğraflar demoda bu cihazda (küçültülmüş, data: bağlantısı olarak) tutulur */
   photos?: { id: string; venue_id: string; url: string; position: number }[];
+  /** Faz 5a: uygulama içi bildirimler */
+  notifications?: (AppNotification & { user_id: string })[];
+  /** Faz 5c: kullanım sayıları (kimlik yok) ve aynı gün çift saymayı önleyen geçici kayıt */
+  usage?: UsageRow[];
+  usage_seen?: { day: string; user_id: string; screen: string }[];
+  /** Faz 5e: yasaklı ifadeler (admin değiştirebilir) */
+  blocked_terms?: BlockedTerm[];
+  /** Faz 5f: yasaklama kayıtları ve yeniden kayıt engeli */
+  moderation?: DemoModeration[];
+  banned_emails?: { email: string; until: string }[];
 };
 
 const uid = () =>
@@ -302,8 +326,22 @@ async function requireRole(role: Role) {
 
 /** Mekan sahibi öğrenci sayılmaz (veritabanındaki is_verified ile aynı). */
 function isVerified(u: DemoUser) {
-  // Sadece öğrenci (admin ve mekan sahibi öğrenci sayılmaz) — Supabase'deki is_verified ile aynı
-  return u.role === 'student' && !!u.verified_at && Date.now() - new Date(u.verified_at).getTime() < YEAR;
+  // Sadece öğrenci (admin ve mekan sahibi öğrenci sayılmaz) — Supabase'deki is_verified ile aynı.
+  // Askıdaki/yasaklı öğrenci "salt okunur"dur (faz5f).
+  return u.role === 'student' && !!u.verified_at && Date.now() - new Date(u.verified_at).getTime() < YEAR && !isBanned(u);
+}
+
+function untilActive(until: string | null | undefined) {
+  return !!until && (until === 'infinity' || new Date(until).getTime() > Date.now());
+}
+function isBanned(u: DemoUser) {
+  return untilActive(u.banned_until);
+}
+/** Supabase'deki owns_venue'nun yasak kısmı: askıdaki mekan sahibi yazamaz (kasada kod onayı açık). */
+function assertOwnerActive(u: DemoUser) {
+  if (u.role === 'venue_owner' && isBanned(u)) {
+    throw new AppError('BANNED', 'Hesabın askıda olduğu için bu işlem şu an yapılamaz.');
+  }
 }
 
 function toProfile(u: DemoUser): Profile {
@@ -316,8 +354,46 @@ function toProfile(u: DemoUser): Profile {
     role: u.role,
     verified_at: u.verified_at,
     kvkk_accepted_at: u.kvkk_accepted_at,
+    notify_campaigns: !!u.notify_campaigns,
+    banned_until: u.banned_until ?? null,
+    ban_reason: u.ban_reason ?? null,
   };
 }
+
+// ---- Bildirimler (Supabase'deki notify_campaign_favoriters tetikleyicisinin aynısı) ----
+function notifyFavoriters(s: Store, c: DemoCampaign) {
+  const v = s.venues.find((x) => x.id === c.venue_id);
+  if (!v || !v.is_active || !c.is_active || new Date(c.ends_at).getTime() <= Date.now()) return;
+  s.notifications ??= [];
+  const since = Date.now() - DAY;
+  for (const f of s.favorites.filter((x) => x.venue_id === c.venue_id)) {
+    const u = s.users.find((x) => x.id === f.user_id);
+    if (!u || u.role !== 'student' || !u.notify_campaigns) continue;
+    if (s.notifications.some((n) => n.user_id === u.id && n.campaign_id === c.id)) continue;
+    if (s.notifications.filter((n) => n.user_id === u.id && new Date(n.created_at).getTime() > since).length >= 5) continue;
+    s.notifications.push({
+      id: uid(),
+      user_id: u.id,
+      kind: 'campaign',
+      venue_id: c.venue_id,
+      campaign_id: c.id,
+      title: `${v.name}: ${c.discount_text}`.slice(0, 120),
+      body: c.title.slice(0, 240),
+      created_at: iso(),
+      read_at: null,
+    });
+  }
+}
+
+// ---- Küfür filtresi (Supabase'deki guard_text tetikleyicisinin aynısı) ----
+function guardText(s: Store, ...texts: (string | null | undefined)[]) {
+  const terms = s.blocked_terms ?? DEFAULT_BLOCKED_TERMS;
+  for (const t of texts) if (findBlocked(t, terms)) throw new AppError('PROFANITY', PROFANITY_MESSAGE);
+}
+
+const TRACKED_SCREENS = ['kesfet', 'kampanyalar', 'profil', 'mekan', 'harita', 'bildirimler', 'avatar', 'panel', 'admin', 'dogrulama', 'kvkk'];
+/** İstanbul saatine göre bugünün tarihi (YYYY-AA-GG) */
+const istanbulDay = (t = Date.now()) => new Date(t + 3 * 3600 * 1000).toISOString().slice(0, 10);
 
 const visible = (r: DemoReview) => !r.hidden_at;
 
@@ -458,6 +534,7 @@ function photoGuard(s: Store, u: DemoUser, venueId: string) {
   const v = s.venues.find((x) => x.id === venueId);
   if (!v) throw new AppError('NOT_FOUND', 'Mekan bulunamadı.');
   if (v.owner_id !== u.id && u.role !== 'admin') throw new AppError('FORBIDDEN', 'Sadece bu mekanın sahibi fotoğraf ekleyip silebilir.');
+  assertOwnerActive(u);
 }
 
 // Demo mekanı (Tepe Çay Ocağı) için son 3 haftaya yayılmış temsili kod hareketleri.
@@ -563,6 +640,9 @@ export const demoApi: Api = {
     if (password.length < 8) throw new AppError('PASSWORD', 'Şifre en az 8 karakter olmalı.');
     const s = await load();
     const mail = email.trim().toLowerCase();
+    if ((s.banned_emails ?? []).some((b) => b.email === mail && untilActive(b.until))) {
+      throw new AppError('BANNED', 'Bu e-posta adresiyle şu an hesap açılamaz. Bir hata olduğunu düşünüyorsan Uğrak ekibine yaz.');
+    }
     if (s.users.some((u) => u.email === mail)) {
       throw new AppError('EXISTS', 'Bu e-posta ile zaten bir hesap var. Giriş yapmayı dene.');
     }
@@ -570,7 +650,7 @@ export const demoApi: Api = {
       id: uid(),
       email: mail,
       password,
-      display_name: displayName.trim().slice(0, 24) || 'Uğrakçı',
+      display_name: findBlocked(displayName, s.blocked_terms ?? DEFAULT_BLOCKED_TERMS) ? 'Uğrakçı' : displayName.trim().slice(0, 24) || 'Uğrakçı',
       university_id: check.university.id,
       avatar: null,
       role: 'student',
@@ -685,6 +765,9 @@ export const demoApi: Api = {
     if (patch.display_name !== undefined) {
       const name = patch.display_name.trim();
       if (name.length < 1 || name.length > 24) throw new AppError('NAME', 'Takma ad 1-24 karakter olmalı.');
+      if (name !== u.display_name && findBlocked(name, s.blocked_terms ?? DEFAULT_BLOCKED_TERMS)) {
+        throw new AppError('PROFANITY', 'Takma adında uygunsuz bir ifade var. Başka bir ad seç.');
+      }
       u.display_name = name;
     }
     if (patch.avatar !== undefined) u.avatar = patch.avatar ? normalizeAvatar(patch.avatar) : null;
@@ -767,6 +850,7 @@ export const demoApi: Api = {
     const text = comment.trim().slice(0, 500) || null;
     const now = iso();
     const existing = s.reviews.find((r) => r.user_id === u.id && r.venue_id === venueId);
+    if (!existing || existing.comment !== text) guardText(s, text);
     if (existing) {
       if (existing.comment !== text) existing.reports_cleared_at = null;
       Object.assign(existing, scores, { comment: text, tags: cleanTags(tags), updated_at: now });
@@ -787,11 +871,213 @@ export const demoApi: Api = {
       if (t) throw new AppError('FORBIDDEN', 'Admin cevap yazamaz, sadece silebilir.');
     } else if (s.venues.find((v) => v.id === r.venue_id)?.owner_id !== u.id) {
       throw new AppError('FORBIDDEN', 'Sadece bu mekanın sahibi cevap yazabilir.');
+    } else {
+      assertOwnerActive(u);
     }
     if (t && (t.length < 2 || t.length > 300)) throw new AppError('REPLY', 'Cevap 2-300 karakter olmalı.');
+    if (t !== r.owner_reply) guardText(s, t);
     r.owner_reply = t;
     r.owner_reply_at = t ? iso() : null;
     await save(s);
+  },
+
+  async listNotifications() {
+    const s = await load();
+    return (s.notifications ?? [])
+      .filter((n) => n.user_id === s.sessionUserId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .slice(0, 50)
+      .map(({ user_id: _u, ...n }) => n);
+  },
+
+  async unreadNotificationCount() {
+    const s = await load();
+    return (s.notifications ?? []).filter((n) => n.user_id === s.sessionUserId && !n.read_at).length;
+  },
+
+  async markNotificationsRead(ids) {
+    const { s, u } = await currentUser();
+    for (const n of s.notifications ?? []) {
+      if (n.user_id === u.id && !n.read_at && (!ids || ids.includes(n.id))) n.read_at = iso();
+    }
+    await save(s);
+  },
+
+  async setNotifyCampaigns(on) {
+    const { s, u } = await currentUser();
+    if (u.role !== 'student') throw new AppError('FORBIDDEN', 'Kampanya bildirimleri öğrencilere özel.');
+    u.notify_campaigns = !!on;
+    await save(s);
+    return !!on;
+  },
+
+  async weeklyVenues() {
+    const s = await load();
+    const since = Date.now() - 7 * DAY;
+    const out: WeeklyVenue[] = [];
+    for (const v of s.venues.filter((x) => x.is_active)) {
+      const reviews_7d = s.reviews.filter((r) => r.venue_id === v.id && visible(r) && new Date(r.created_at).getTime() > since).length;
+      const camp = new Set(s.campaigns.filter((c) => c.venue_id === v.id).map((c) => c.id));
+      const codes_7d = s.redemptions.filter(
+        (d) => camp.has(d.campaign_id) && d.created_at && new Date(d.created_at).getTime() > since,
+      ).length;
+      if (reviews_7d + codes_7d > 0) out.push({ venue_id: v.id, reviews_7d, codes_7d, score: reviews_7d * 3 + codes_7d });
+    }
+    return out;
+  },
+
+  async trackScreen(screen, platform) {
+    const s = await load();
+    if (!s.sessionUserId || !TRACKED_SCREENS.includes(screen)) return;
+    const day = istanbulDay();
+    s.usage ??= [];
+    s.usage_seen = (s.usage_seen ?? []).filter((x) => x.day === day);
+    if (s.usage_seen.some((x) => x.user_id === s.sessionUserId && x.screen === screen)) return;
+    s.usage_seen.push({ day, user_id: s.sessionUserId, screen });
+    const row = s.usage.find((x) => x.day === day && x.screen === screen && x.platform === platform);
+    if (row) row.users += 1;
+    else s.usage.push({ day, screen, platform, users: 1 });
+    await save(s);
+  },
+
+  async adminUsage(days) {
+    const { s, u } = await currentUser();
+    if (u.role !== 'admin') throw new AppError('FORBIDDEN', 'Sadece admin görebilir.');
+    const from = istanbulDay(Date.now() - (Math.min(Math.max(days, 1), 90) - 1) * DAY);
+    return (s.usage ?? []).filter((x) => x.day >= from).sort((a, b) => b.day.localeCompare(a.day) || b.users - a.users);
+  },
+
+  async myBadgeStats() {
+    const { s, u } = await currentUser();
+    const mine = s.reviews.filter((r) => r.user_id === u.id && visible(r));
+    const ids = new Set(mine.map((r) => r.id));
+    return {
+      reviews: mine.length,
+      venues: new Set(mine.map((r) => r.venue_id)).size,
+      codes_used: s.redemptions.filter((d) => d.user_id === u.id && d.used_at).length,
+      helpful_received: (s.votes ?? []).filter((v) => ids.has(v.review_id)).length,
+      tagged_reviews: mine.filter((r) => (r.tags ?? []).length > 0).length,
+    };
+  },
+
+  async adminUsers(query, reviewId) {
+    const { s } = await requireRole('admin');
+    const q = query.trim().toLocaleLowerCase('tr').slice(0, 60);
+    const author = reviewId ? s.reviews.find((r) => r.id === reviewId)?.user_id : undefined;
+    const monthAgo = Date.now() - 30 * DAY;
+    const rows: AdminUser[] = s.users
+      .filter((u) => (reviewId ? u.id === author : !q || u.display_name.toLocaleLowerCase('tr').includes(q) || u.email.includes(q)))
+      .map((u) => {
+        const mine = s.reviews.filter((r) => r.user_id === u.id);
+        const ids = new Set(mine.map((r) => r.id));
+        const banned = isBanned(u);
+        return {
+          id: u.id,
+          display_name: u.display_name,
+          email: u.email,
+          role: u.role,
+          university: universityById(u.university_id)?.name ?? null,
+          created_at: (u as any).created_at ?? u.verified_at ?? iso(),
+          verified_at: u.verified_at,
+          banned_until: banned ? u.banned_until! : null,
+          ban_reason: banned ? u.ban_reason ?? null : null,
+          review_count: mine.length,
+          hidden_count: mine.filter((r) => r.hidden_at).length,
+          auto_hidden_30d: mine.filter((r) => r.hidden_reason === 'sikayet' && r.hidden_at && new Date(r.hidden_at).getTime() > monthAgo).length,
+          open_reports: (s.reports ?? []).filter((x) => x.review_id && ids.has(x.review_id) && x.status === 'acik').length,
+          warning_count: (s.moderation ?? []).filter((m) => m.user_id === u.id && m.action === 'uyari').length,
+          venues: s.venues.filter((v) => v.owner_id === u.id).map((v) => v.name).sort((a, b) => a.localeCompare(b, 'tr')),
+        };
+      });
+    const score = (r: AdminUser) => (r.banned_until ? 4 : 0) + (r.auto_hidden_30d >= 3 ? 2 : 0) + (r.open_reports > 0 ? 1 : 0);
+    return rows.sort((a, b) => score(b) - score(a) || b.open_reports - a.open_reports).slice(0, 50);
+  },
+
+  async adminModerate(userId, action, reason, days) {
+    const { s, u: admin } = await requireRole('admin');
+    if (userId === admin.id) throw new AppError('FORBIDDEN', 'Kendi hesabına işlem yapamazsın.');
+    const t = s.users.find((x) => x.id === userId);
+    if (!t) throw new AppError('NOT_FOUND', 'Kullanıcı bulunamadı.');
+    if (t.role === 'admin') throw new AppError('FORBIDDEN', 'Bir admin yasaklanamaz.');
+    const why = reason.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+    if (why.length < 5 || why.length > 300) throw new AppError('INPUT', 'Gerekçe 5-300 karakter olmalı.');
+    let until: string | null = null;
+    const details: Record<string, unknown> = {};
+    if (action === 'aski') {
+      if (days !== 7 && days !== 30) throw new AppError('INPUT', 'Askı süresi 7 ya da 30 gün olmalı.');
+      if (t.banned_until === 'infinity') throw new AppError('INPUT', 'Kullanıcı zaten kalıcı yasaklı. Önce yasağı kaldır.');
+      until = new Date(Date.now() + days * DAY).toISOString();
+    } else if (action === 'kalici') {
+      until = 'infinity';
+      const mine = s.reviews.filter((r) => r.user_id === userId && !r.hidden_at);
+      for (const r of mine) Object.assign(r, { hidden_at: iso(), hidden_reason: 'ban' });
+      details.hidden_reviews = mine.length;
+      const venueIds = new Set(s.venues.filter((v) => v.owner_id === userId).map((v) => v.id));
+      const replied = s.reviews.filter((r) => venueIds.has(r.venue_id) && r.owner_reply);
+      details.removed_replies = replied.map((r) => ({ review_id: r.id, text: r.owner_reply, at: r.owner_reply_at }));
+      for (const r of replied) Object.assign(r, { owner_reply: null, owner_reply_at: null });
+      const live = s.campaigns.filter((c) => venueIds.has(c.venue_id) && c.is_active);
+      for (const c of live) c.is_active = false;
+      details.stopped_campaigns = live.length;
+    } else if (action === 'kaldir') {
+      if (!isBanned(t)) throw new AppError('INPUT', 'Bu kullanıcının aktif bir askısı ya da yasağı yok.');
+      const back = s.reviews.filter((r) => r.user_id === userId && r.hidden_reason === 'ban');
+      for (const r of back) Object.assign(r, { hidden_at: null, hidden_reason: null });
+      details.restored_reviews = back.length;
+    } else if (action !== 'uyari') {
+      throw new AppError('INPUT', 'Geçersiz işlem.');
+    }
+    s.banned_emails ??= [];
+    s.banned_emails = s.banned_emails.filter((b) => b.email !== t.email);
+    if (action === 'aski' || action === 'kalici') {
+      Object.assign(t, { banned_until: until, ban_reason: why });
+      s.banned_emails.push({ email: t.email, until: until! });
+    } else if (action === 'kaldir') {
+      Object.assign(t, { banned_until: null, ban_reason: null });
+    }
+    (s.moderation ??= []).unshift({
+      id: uid(), user_id: userId, admin_id: admin.id, action, reason: why, until,
+      created_at: iso(), admin_name: admin.display_name, seen_at: null, details,
+    });
+    await save(s);
+    return until;
+  },
+
+  async adminModerationLog(userId) {
+    const { s } = await requireRole('admin');
+    return (s.moderation ?? []).filter((m) => m.user_id === userId).slice(0, 50)
+      .map(({ user_id: _u, admin_id: _a, ...m }) => m);
+  },
+
+  async myModerationNotices() {
+    const { s, u } = await currentUser();
+    return (s.moderation ?? []).filter((m) => m.user_id === u.id && !m.seen_at).slice(0, 10)
+      .map(({ id, action, reason, until, created_at }) => ({ id, action: action as ModerationAction, reason, until, created_at }));
+  },
+
+  async ackModerationNotices() {
+    const { s, u } = await currentUser();
+    for (const m of s.moderation ?? []) if (m.user_id === u.id && !m.seen_at) m.seen_at = iso();
+    await save(s);
+  },
+
+  async adminBlockedTerms() {
+    const { s } = await requireRole('admin');
+    return [...(s.blocked_terms ?? DEFAULT_BLOCKED_TERMS)].sort((a, b) => a.term.localeCompare(b.term));
+  },
+
+  async adminSetBlockedTerm(term, mode, on) {
+    const { s } = await requireRole('admin');
+    const v = normalizeText(term.trim());
+    if (!/^[a-zı]{2,30}$/.test(v)) throw new AppError('INPUT', 'İfade 2-30 harf olmalı, boşluk ve sembol içermemeli.');
+    const list = (s.blocked_terms ??= [...DEFAULT_BLOCKED_TERMS]);
+    const i = list.findIndex((x) => x.term === v);
+    if (on) {
+      if (i >= 0) list[i].mode = mode;
+      else list.push({ term: v, mode });
+    } else if (i >= 0) list.splice(i, 1);
+    await save(s);
+    return v;
   },
 
   async teamNoteReview(reviewId, text) {
@@ -839,6 +1125,7 @@ export const demoApi: Api = {
     const reporter = reportGuard(s, u);
     if (!REVIEW_REPORT_REASONS.some((r) => r.key === reason)) throw new AppError('REPORT', 'Bir şikayet nedeni seç.');
     const text = cleanReportNote(reason, note);
+    guardText(s, text);
     const r = s.reviews.find((x) => x.id === reviewId && visible(x) && s.venues.some((v) => v.id === x.venue_id && v.is_active));
     if (!r) throw new AppError('NOT_FOUND', 'Yorum bulunamadı.');
     if (r.user_id === u.id) throw new AppError('REPORT', 'Kendi yorumunu şikayet edemezsin.');
@@ -859,6 +1146,7 @@ export const demoApi: Api = {
     const reporter = reportGuard(s, u);
     if (!VENUE_REPORT_REASONS.some((r) => r.key === reason)) throw new AppError('REPORT', 'Bir bildirim nedeni seç.');
     const text = cleanReportNote(reason, note);
+    guardText(s, text);
     if (!s.venues.some((v) => v.id === venueId && v.is_active)) throw new AppError('NOT_FOUND', 'Mekan bulunamadı.');
     if (s.reports!.some((x) => x.reporter_id === reporter && x.venue_id === venueId && x.status === 'acik')) {
       throw new AppError('DUPLICATE', 'Bu mekan için bildirimin zaten inceleniyor.');
@@ -940,6 +1228,7 @@ export const demoApi: Api = {
     if ((a.district ?? '').length > 40) throw new AppError('APPLY', 'Semt en fazla 40 karakter.');
     if ((a.note ?? '').length > 500) throw new AppError('APPLY', 'Not en fazla 500 karakter.');
     const s = await load();
+    guardText(s, a.venue_name, a.contact_name, a.note);
     const recent = s.applications.some(
       (x) => (x.phone === a.phone || x.email === a.email) && Date.now() - new Date(x.created_at).getTime() < DAY,
     );
@@ -992,8 +1281,10 @@ export const demoApi: Api = {
     await delay();
     const { s, u } = await currentUser();
     const v = ownedVenue(s, u, venueId);
+    assertOwnerActive(u);
     const problem = validateCampaign(input);
     if (problem) throw new AppError('CAMPAIGN', problem);
+    guardText(s, input.title, input.description, input.discount_text);
     if (!v.is_active) throw new AppError('CAMPAIGN', 'Mekan kapalıyken kampanya açılamaz.');
     if (countLive(s, venueId) >= MAX_LIVE_CAMPAIGNS) {
       throw new AppError('CAMPAIGN', `Aynı anda en fazla ${MAX_LIVE_CAMPAIGNS} kampanya yürürlükte olabilir. Önce birini durdur.`);
@@ -1009,6 +1300,7 @@ export const demoApi: Api = {
       is_active: true,
       created_at: iso(),
     });
+    notifyFavoriters(s, s.campaigns[s.campaigns.length - 1]);
     await save(s);
   },
 
@@ -1018,6 +1310,7 @@ export const demoApi: Api = {
     const c = s.campaigns.find((x) => x.id === id);
     if (!c) throw new AppError('FORBIDDEN', 'Kampanya bulunamadı.');
     const v = ownedVenue(s, u, c.venue_id);
+    assertOwnerActive(u);
     const next = { ...c, ...patch };
     const end = new Date(next.ends_at).getTime();
     if (patch.ends_at !== undefined) {
@@ -1034,7 +1327,9 @@ export const demoApi: Api = {
         throw new AppError('CAMPAIGN', `Aynı anda en fazla ${MAX_LIVE_CAMPAIGNS} kampanya yürürlükte olabilir. Önce birini durdur.`);
       }
     }
+    const restarted = !!patch.is_active && !c.is_active;
     Object.assign(c, patch);
+    if (restarted) notifyFavoriters(s, c);
     await save(s);
   },
 
@@ -1151,6 +1446,7 @@ export const demoApi: Api = {
     const v = s.venues.find((x) => x.id === id);
     if (!v) throw new AppError('NOT_FOUND', 'Mekan bulunamadı.');
     const next = { ...v, ...patch } as DemoVenue;
+    if (patch.name !== undefined || patch.description !== undefined) guardText(s, patch.name, patch.description);
     const problem = validateVenue({ ...next, address: next.address, description: next.description });
     if (problem) throw new AppError('VENUE', problem);
     Object.assign(v, patch);
@@ -1201,6 +1497,7 @@ export const demoApi: Api = {
     if (!v) throw new AppError('NOT_FOUND', 'Mekan bulunamadı.');
     // Supabase ile aynı: sadece kendi mekanı ya da admin
     if (v.owner_id !== u.id && u.role !== 'admin') throw new AppError('FORBIDDEN', 'Sadece bu mekanın sahibi saatleri değiştirebilir.');
+    assertOwnerActive(u);
     const problem = hoursProblem(hours);
     if (problem) throw new AppError('HOURS', problem);
     v.hours = hours ? normalizeHours(hours) : null;

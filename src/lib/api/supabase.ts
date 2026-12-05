@@ -6,11 +6,18 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type {
   AdminCampus,
+  AdminUser,
+  ModerationLogItem,
+  ModerationNotice,
   AdminReport,
   VenuePhoto,
   AdminReview,
   AdminVenue,
   Api,
+  AppNotification,
+  BadgeStats,
+  UsageRow,
+  WeeklyVenue,
   Application,
   InviteResult,
   OwnerVenue,
@@ -245,7 +252,14 @@ export function createSupabaseApi(url: string, key: string): Api {
           emailRedirectTo: redirect,
         },
       });
-      if (error) mapAuthError(error);
+      if (error) {
+        // Adres alan adı kontrolünü zaten geçti; veritabanı yine de reddettiyse
+        // sebep, bu e-postanın askıda/yasaklı listesinde olmasıdır (faz5f).
+        if (/UGRAK_BANNED|database error saving new user/i.test(error.message ?? '')) {
+          throw new AppError('BANNED', 'Bu e-posta adresiyle şu an hesap açılamaz. Bir hata olduğunu düşünüyorsan Uğrak ekibine yaz.');
+        }
+        mapAuthError(error);
+      }
       return { needsVerification: !data.session };
     },
 
@@ -436,6 +450,112 @@ export function createSupabaseApi(url: string, key: string): Api {
     async teamNoteReview(reviewId, text) {
       const { error } = await sb.rpc('team_note_review', { p_review: reviewId, p_text: text?.trim() || null });
       if (error) mapDbError(error);
+    },
+
+    // ---- Bildirimler: tabloyu sadece sunucu yazar; RLS kişiye kendi bildirimlerini gösterir ----
+    async listNotifications() {
+      const { data: s } = await sb.auth.getSession();
+      if (!s.session) return [];
+      const { data, error } = await sb
+        .from('notifications')
+        .select('id,kind,venue_id,campaign_id,title,body,created_at,read_at')
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) mapDbError(error);
+      return (data ?? []) as AppNotification[];
+    },
+
+    async unreadNotificationCount() {
+      const { data: s } = await sb.auth.getSession();
+      if (!s.session) return 0;
+      const { count, error } = await sb
+        .from('notifications')
+        .select('id', { count: 'exact', head: true })
+        .is('read_at', null);
+      if (error) return 0; // zil sayısı için hata göstermeye değmez
+      return count ?? 0;
+    },
+
+    async markNotificationsRead(ids) {
+      const { error } = await sb.rpc('mark_notifications_read', { p_ids: ids });
+      if (error) mapDbError(error);
+    },
+
+    async setNotifyCampaigns(on) {
+      const { data, error } = await sb.rpc('set_notify_campaigns', { p_on: on });
+      if (error) mapDbError(error);
+      return data === true;
+    },
+
+    async weeklyVenues() {
+      const { data, error } = await sb.from('weekly_venues').select('venue_id,reviews_7d,codes_7d,score');
+      if (error) return []; // şerit gösterilmez; asıl liste etkilenmez
+      return (data ?? []) as WeeklyVenue[];
+    },
+
+    async trackScreen(screen, platform) {
+      const { data: s } = await sb.auth.getSession();
+      if (!s.session) return; // misafir sayılmaz
+      await sb.rpc('track_screen', { p_screen: screen, p_platform: platform }); // hata yutulur
+    },
+
+    async adminUsage(days) {
+      const { data, error } = await sb.rpc('admin_usage', { p_days: days });
+      if (error) mapDbError(error);
+      return (data ?? []) as UsageRow[];
+    },
+
+    async adminUsers(query, reviewId) {
+      const { data, error } = await sb.rpc('admin_users', { p_query: query, p_review: reviewId ?? null });
+      if (error) mapDbError(error);
+      return (data ?? []) as AdminUser[];
+    },
+
+    async adminModerate(userId, action, reason, days) {
+      const { data, error } = await sb.rpc('admin_moderate', {
+        p_user: userId,
+        p_action: action,
+        p_reason: reason,
+        p_days: days ?? null,
+      });
+      if (error) mapDbError(error);
+      return (data as string | null) ?? null;
+    },
+
+    async adminModerationLog(userId) {
+      const { data, error } = await sb.rpc('admin_moderation_log', { p_user: userId });
+      if (error) mapDbError(error);
+      return (data ?? []) as ModerationLogItem[];
+    },
+
+    async myModerationNotices() {
+      const { data, error } = await sb.rpc('my_moderation_notices');
+      if (error) mapDbError(error);
+      return (data ?? []) as ModerationNotice[];
+    },
+
+    async ackModerationNotices() {
+      const { error } = await sb.rpc('ack_moderation_notices');
+      if (error) mapDbError(error);
+    },
+
+    async adminBlockedTerms() {
+      const { data, error } = await sb.rpc('admin_blocked_terms');
+      if (error) mapDbError(error);
+      return ((data ?? []) as any[]).map((r) => ({ term: r.term, mode: r.mode }));
+    },
+
+    async adminSetBlockedTerm(term, mode, on) {
+      const { data, error } = await sb.rpc('admin_set_blocked_term', { p_term: term, p_mode: mode, p_on: on });
+      if (error) mapDbError(error);
+      return String(data ?? term);
+    },
+
+    async myBadgeStats() {
+      const { data, error } = await sb.rpc('my_badge_stats');
+      if (error) mapDbError(error);
+      const r = (Array.isArray(data) ? data[0] : data) as BadgeStats | undefined;
+      return r ?? { reviews: 0, venues: 0, codes_used: 0, helpful_received: 0, tagged_reviews: 0 };
     },
 
     async voteReview(reviewId, on) {

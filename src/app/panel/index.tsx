@@ -470,11 +470,11 @@ function stateOf(c: Campaign, now: number): CState {
   if (new Date(c.starts_at).getTime() > now) return 'planned';
   return 'live';
 }
-const STATE_LABEL: Record<CState, { text: string; bg: string }> = {
-  live: { text: 'YÜRÜRLÜKTE', bg: colors.greenSoft },
-  planned: { text: 'PLANLANDI', bg: colors.blueSoft },
-  stopped: { text: 'DURDURULDU', bg: colors.orangeSoft },
-  ended: { text: 'BİTTİ', bg: colors.grey },
+const STATE_LABEL: Record<CState, { text: string; bg: () => string }> = {
+  live: { text: 'YÜRÜRLÜKTE', bg: () => colors.greenSoft },
+  planned: { text: 'PLANLANDI', bg: () => colors.blueSoft },
+  stopped: { text: 'DURDURULDU', bg: () => colors.orangeSoft },
+  ended: { text: 'BİTTİ', bg: () => colors.grey },
 };
 
 function Kampanyalar({ d, reload }: { d: OwnerDashboard; reload: () => Promise<void> }) {
@@ -592,6 +592,9 @@ function Kampanyalar({ d, reload }: { d: OwnerDashboard; reload: () => Promise<v
             <Small style={{ marginTop: 8 }}>
               Başladıktan sonra başlık ve indirim değiştirilemez (kodu alan öğrenci yanıltılmasın); durdurup yenisini açabilirsin.
             </Small>
+            <IconText icon="bell" style={{ marginTop: 6 }}>
+              Mekanını favorilerine ekleyip bildirimi açmış öğrencilere yeni kampanya için bildirim gider.
+            </IconText>
           </>
         )}
       </Box>
@@ -610,7 +613,7 @@ function Kampanyalar({ d, reload }: { d: OwnerDashboard; reload: () => Promise<v
               <View style={{ flex: 1, minWidth: 200 }}>
                 <Row style={{ gap: 8, flexWrap: 'wrap' }}>
                   <H3>{c.title}</H3>
-                  <Badge text={STATE_LABEL[st].text} bg={STATE_LABEL[st].bg} />
+                  <Badge text={STATE_LABEL[st].text} bg={STATE_LABEL[st].bg()} />
                 </Row>
                 <P style={{ fontSize: 15, fontWeight: '700', marginTop: 2 }}>{c.discount_text}</P>
                 {c.description ? <Small style={{ color: colors.ink }}>{c.description}</Small> : null}
@@ -768,7 +771,7 @@ function ReplyEditor({ r, onSaved }: { r: ReviewItem; onSaved: () => Promise<voi
           </View>
         ) : null}
         <Pressable onPress={() => setOpen(true)} accessibilityRole="button" style={{ alignSelf: 'flex-start' }} hitSlop={8}>
-          <IconText icon="reply" color={colors.blue} textStyle={{ fontWeight: '700' }}>
+          <IconText icon="reply" color={colors.link} textStyle={{ fontWeight: '700' }}>
             {r.owner_reply ? 'Cevabı düzenle' : 'Cevap yaz'}
           </IconText>
         </Pressable>

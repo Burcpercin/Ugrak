@@ -12,12 +12,13 @@ import { CampaignCard, CampaignCodeModal } from '@/components/CampaignCode';
 import { Banner, Box, H1, Loading, P, Small } from '@/components/ui';
 import { colors } from '@/theme';
 import { IconText } from '@/components/Icon';
+import { OfflineBanner } from '@/components/OfflineBanner';
 
 export default function Kampanyalar() {
   const router = useRouter();
   const { origin } = useLocation();
   const { isWide, gridCols } = useLayout();
-  const { venues, error } = useVenues();
+  const { venues, error, offlineAt, reload } = useVenues();
   const [open, setOpen] = useState<{ c: Campaign; venueName: string } | null>(null);
 
   const items = useMemo(() => {
@@ -46,6 +47,7 @@ export default function Kampanyalar() {
       <AccessStrip />
 
       {error ? <Banner kind="error" text={error} /> : null}
+      {offlineAt ? <OfflineBanner at={offlineAt} onRetry={reload} /> : null}
       {!venues ? <Loading /> : null}
       {venues && items.length === 0 ? (
         <Box bg={colors.paper}>

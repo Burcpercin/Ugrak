@@ -45,6 +45,27 @@ import VolumeX from 'lucide-react-native/icons/volume-x';
 import Wifi from 'lucide-react-native/icons/wifi';
 import X from 'lucide-react-native/icons/x';
 import Zap from 'lucide-react-native/icons/zap';
+import Award from 'lucide-react-native/icons/award';
+import Bell from 'lucide-react-native/icons/bell';
+import ChartColumn from 'lucide-react-native/icons/chart-column';
+import Flame from 'lucide-react-native/icons/flame';
+import Medal from 'lucide-react-native/icons/medal';
+import Sparkles from 'lucide-react-native/icons/sparkles';
+import Sun from 'lucide-react-native/icons/sun';
+import Trophy from 'lucide-react-native/icons/trophy';
+import Type from 'lucide-react-native/icons/type';
+import WifiOff from 'lucide-react-native/icons/wifi-off';
+import Ban from 'lucide-react-native/icons/ban';
+import Eye from 'lucide-react-native/icons/eye';
+import EyeOff from 'lucide-react-native/icons/eye-off';
+import GraduationCap from 'lucide-react-native/icons/graduation-cap';
+import Info from 'lucide-react-native/icons/info';
+import Navigation from 'lucide-react-native/icons/navigation';
+import Route from 'lucide-react-native/icons/route';
+import Search from 'lucide-react-native/icons/search';
+import ShieldAlert from 'lucide-react-native/icons/shield-alert';
+import TriangleAlert from 'lucide-react-native/icons/triangle-alert';
+import UserX from 'lucide-react-native/icons/user-x';
 import { colors, fonts } from '@/theme';
 
 const ICONS = {
@@ -90,6 +111,27 @@ const ICONS = {
   wifi: Wifi,
   x: X,
   zap: Zap,
+  'award': Award,
+  'bell': Bell,
+  'chart-column': ChartColumn,
+  'flame': Flame,
+  'medal': Medal,
+  'sparkles': Sparkles,
+  'sun': Sun,
+  'trophy': Trophy,
+  'type': Type,
+  'wifi-off': WifiOff,
+  'ban': Ban,
+  'eye': Eye,
+  'eye-off': EyeOff,
+  'graduation-cap': GraduationCap,
+  'info': Info,
+  'navigation': Navigation,
+  'route': Route,
+  'search': Search,
+  'shield-alert': ShieldAlert,
+  'triangle-alert': TriangleAlert,
+  'user-x': UserX,
 } as const;
 
 export type IconName = keyof typeof ICONS;

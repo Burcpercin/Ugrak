@@ -49,7 +49,7 @@ export function DemoInbox({
         <P style={{ fontSize: 14 }}>Henüz mail yok.</P>
       ) : (
         mails.map((m) => (
-          <View key={m.id} style={{ borderWidth: 2, borderColor: colors.ink, backgroundColor: '#fff', padding: 10 }}>
+          <View key={m.id} style={{ borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.card, padding: 10 }}>
             <Small>Kimden: no-reply@ugrak.app → {m.to}</Small>
             <H3 style={{ fontSize: 18, marginVertical: 4 }}>{m.subject}</H3>
             {m.kind === 'reminder' ? (

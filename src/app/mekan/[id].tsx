@@ -24,6 +24,9 @@ import { orderTags, topTags } from '@/lib/tags';
 import { Icon, IconText } from '@/components/Icon';
 import { TagList } from '@/components/Tags';
 import { TeamNoteBlock, TeamNoteEditor } from '@/components/TeamNote';
+import { OfflineBanner } from '@/components/OfflineBanner';
+import { isNetworkError, readCache, saveCache } from '@/lib/offline';
+import { openDirections } from '@/lib/directions';
 import { REVIEW_REPORT_REASONS, VENUE_REPORT_REASONS } from '@/lib/reports';
 import { CATEGORY_LABEL, CRITERIA, colors, fonts, scoreColor } from '@/theme';
 
@@ -58,13 +61,24 @@ function MekanDetay() {
   // Şikayet sadece güncel doğrulaması olan öğrenciye açık (admin yorumu doğrudan gizler)
   const canReport = access === 'student' && !isAdmin;
 
+  const [offlineAt, setOfflineAt] = useState<string | null>(null);
   const load = useCallback(async () => {
     try {
       const [d, favs] = await Promise.all([api.getVenue(id), loadFavorites(guest).catch(() => [] as string[])]);
       setData(d);
       setFav(favs.includes(id));
-    } catch {
-      setData(null);
+      setOfflineAt(null);
+      if (d) void saveCache(`venue.${id}`, d);
+    } catch (e) {
+      // İnternet yoksa bu mekanın son kayıtlı hali (daha önce açıldıysa)
+      const cached = isNetworkError(e) ? await readCache<VenueDetail>(`venue.${id}`) : null;
+      if (cached) {
+        const now = Date.now();
+        setData({ ...cached.data, campaigns: cached.data.campaigns.filter((c) => new Date(c.ends_at).getTime() > now) });
+        setOfflineAt(cached.at);
+      } else {
+        setData(null);
+      }
     }
   }, [id, guest]);
 
@@ -131,10 +145,11 @@ function MekanDetay() {
         accessibilityRole="link"
         style={{ alignSelf: 'flex-start', marginBottom: 12 }}
       >
-        <IconText icon="arrow-left" color={colors.blue} textStyle={{ fontWeight: '700' }}>
+        <IconText icon="arrow-left" color={colors.link} textStyle={{ fontWeight: '700' }}>
           Keşfet
         </IconText>
       </Pressable>
+      {offlineAt ? <OfflineBanner at={offlineAt} onRetry={load} /> : null}
       {/* Ad + favori aynı satırda */}
       <Row style={{ justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
         <H1 style={{ fontSize: isWide ? 46 : 34, flexShrink: 1 }}>{v.name}</H1>
@@ -167,6 +182,14 @@ function MekanDetay() {
       {/* Durum + bildirim */}
       <Row style={{ flexWrap: 'wrap', gap: 14, marginTop: 10 }}>
         <OpenBadge hours={v.hours} />
+        <Button
+          small
+          variant="secondary"
+          icon="navigation"
+          title="Yol tarifi"
+          onPress={() => void openDirections(v.lat, v.lng, dist)}
+          accessibilityHint="Google Maps'te açılır; konumunu Google Maps kendisi kullanır"
+        />
         {canReport ? (
           <Pressable
             onPress={() => {
