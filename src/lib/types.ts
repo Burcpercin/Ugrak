@@ -20,35 +20,45 @@ export type Campus = {
   lng: number;
 };
 
-export type HairStyle = 'kisa' | 'uzun' | 'bere' | 'kivircik' | 'atkuyrugu' | 'topuz' | 'yanayrik' | 'kep' | 'cokkisa';
-export type EyeStyle = 'normal' | 'mutlu' | 'kirpma';
-export type MouthStyle = 'gulumseme' | 'genis' | 'duz' | 'saskin';
+export type HairStyle =
+  | 'kisa' | 'uzun' | 'bere' | 'kivircik' | 'atkuyrugu' | 'topuz' | 'yanayrik' | 'kep' | 'cokkisa'
+  | 'dalgali' | 'kel';
+export type EyeStyle = 'normal' | 'mutlu' | 'kirpma' | 'uykulu';
+export type MouthStyle = 'gulumseme' | 'genis' | 'duz' | 'saskin' | 'dil';
 export type BeardStyle = 'yok' | 'biyik' | 'sakal' | 'keci';
-export type TopStyle = 'tisort' | 'kapusonlu' | 'gomlek' | 'kazak' | 'cizgili';
+export type TopStyle = 'tisort' | 'kapusonlu' | 'gomlek' | 'kazak' | 'cizgili' | 'ceket';
 export type GlassesStyle = 'yok' | 'kare' | 'yuvarlak' | 'gunes';
 
 /**
- * Pixel karakter. İlk beş alan V1'den beri var; diğerleri isteğe bağlı
- * (eski kayıtlarda yoksa varsayılan kullanılır). `glasses`, eski uygulama
- * sürümleri okuyabilsin diye glassesType ile birlikte yazılır.
- * Geçerli değerler veritabanında da kontrol edilir (avatar_is_valid).
+ * Renk: hazır listedeki sıra numarası (eski kayıtlar) ya da serbest "#RRGGBB".
+ * Listeler sadece sona eklenerek büyür; kayıtlı numaralar hep aynı rengi gösterir.
  */
+export type AvatarColor = number | string;
+
 export type AvatarConfig = {
-  skin: number;
+  skin: AvatarColor;
   hairStyle: HairStyle;
-  hairColor: number;
-  shirt: number;
+  hairColor: AvatarColor;
+  shirt: AvatarColor;
   glasses: boolean;
   glassesType?: GlassesStyle;
   eyes?: EyeStyle;
   mouth?: MouthStyle;
   freckles?: boolean;
+  blush?: boolean;
   beard?: BeardStyle;
   top?: TopStyle;
   headphones?: boolean;
   earring?: boolean;
   scarf?: boolean;
-  bg?: number;
+  bg?: AvatarColor;
+  /** Göz rengi (iris) */
+  eyeColor?: AvatarColor;
+  /** Bere / kep rengi (yoksa kıyafetin koyu tonu: eski karakterler aynı kalır) */
+  hatColor?: AvatarColor;
+  scarfColor?: AvatarColor;
+  glassesColor?: AvatarColor;
+  headphoneColor?: AvatarColor;
 };
 
 export type Profile = {

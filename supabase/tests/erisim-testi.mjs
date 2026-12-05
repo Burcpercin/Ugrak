@@ -37,6 +37,7 @@ const SQL_FILES = [
   '2026-12-04-faz5d-rozetler.sql',
   '2026-12-04-faz5e-kufur-filtresi.sql',
   '2026-12-04-faz5f-yasaklama.sql',
+  '2026-12-05-faz5g-karakter.sql',
 ];
 
 const db = new PGlite({ extensions: { pgcrypto } });
@@ -220,7 +221,29 @@ await deny('öğrenci', '25 karakterden uzun takma ad kabul edilmez', `update pr
 await allow('öğrenci', 'yeni karakter seçeneklerini kaydedebilir', `update profiles set avatar = '{"skin":5,"hairStyle":"kivircik","hairColor":7,"shirt":9,"glasses":true,"glassesType":"gunes","eyes":"mutlu","mouth":"genis","freckles":true,"beard":"keci","top":"kapusonlu","headphones":true,"earring":false,"scarf":true,"bg":7}' where id = '${U.ali}' returning id`, ONE);
 await allow('öğrenci', 'eski (V1) karakter biçimi de geçerli', `update profiles set avatar = '{"skin":1,"hairStyle":"bere","hairColor":2,"shirt":3,"glasses":false}' where id = '${U.ali}' returning id`, ONE);
 await deny('öğrenci', 'karaktere bilinmeyen alan yazamaz', `update profiles set avatar = '{"skin":1,"script":"<b>x</b>"}' where id = '${U.ali}' returning id`);
-await deny('öğrenci', 'listede olmayan renk numarası yazamaz', `update profiles set avatar = '{"skin":9}' where id = '${U.ali}' returning id`);
+await deny('öğrenci', 'listede olmayan renk numarası yazamaz', `update profiles set avatar = '{"skin":10}' where id = '${U.ali}' returning id`);
+await allow('öğrenci', 'karakter V3: yeni alanlar ve serbest renkler kaydedilir', `update profiles set avatar = '{"skin":"#A0522D","hairStyle":"dalgali","hairColor":12,"shirt":"#C6F432","glasses":true,"glassesType":"yuvarlak","glassesColor":4,"eyes":"uykulu","eyeColor":"#3E8E5A","mouth":"dil","blush":true,"top":"ceket","hatColor":"#1E3A8A","scarfColor":3,"headphoneColor":"#FFFFFF","bg":11}' where id = '${U.ali}' returning id`, ONE);
+await allow('öğrenci', 'karakter V3: kel saç kaydedilir', `update profiles set avatar = '{"hairStyle":"kel"}' where id = '${U.ali}' returning id`, ONE);
+await deny('öğrenci', 'renk olarak geçersiz metin yazamaz', `update profiles set avatar = '{"eyeColor":"red"}' where id = '${U.ali}' returning id`);
+await deny('öğrenci', 'renk olarak CSS/kod yazamaz', `update profiles set avatar = '{"shirt":"#FFF;background:url(x)"}' where id = '${U.ali}' returning id`);
+await deny('öğrenci', 'kısa hex renk yazamaz', `update profiles set avatar = '{"hatColor":"#FFF"}' where id = '${U.ali}' returning id`);
+await deny('öğrenci', 'negatif renk numarası yazamaz', `update profiles set avatar = '{"bg":-1}' where id = '${U.ali}' returning id`);
+await deny('öğrenci', 'kesirli renk numarası yazamaz (hata vermeden reddedilir)', `update profiles set avatar = '{"eyeColor":1.5}' where id = '${U.ali}' returning id`);
+await deny('öğrenci', 'tanımsız göz rengi numarası yazamaz', `update profiles set avatar = '{"eyeColor":8}' where id = '${U.ali}' returning id`);
+await deny('öğrenci', 'allığa metin yazamaz', `update profiles set avatar = '{"blush":"evet"}' where id = '${U.ali}' returning id`);
+{
+  // Uygulamanın ürettiği her karakter veritabanı kuralından geçmeli (JS ↔ SQL eşliği)
+  const av = await import('../../src/lib/avatar.ts');
+  let ok = true, why = '';
+  for (let k = 0; k < 60 && ok; k++) {
+    const cfg = k === 0 ? av.normalizeAvatar({}) : av.randomAvatar();
+    if (k % 3 === 1) { cfg.shirt = av.EXTRA_COLORS[k % av.EXTRA_COLORS.length]; cfg.eyeColor = av.EXTRA_COLORS[(k * 7) % av.EXTRA_COLORS.length]; }
+    const json = JSON.stringify(av.normalizeAvatar(cfg)).replace(/'/g, "''");
+    const r = await run(`update profiles set avatar = '${json}' where id = '${U.ali}' returning id`);
+    if (!r.ok || r.rows.length !== 1) { ok = false; why = json + ' → ' + (r.error ?? 'satır yok'); }
+  }
+  check('öğrenci', 'uygulamanın ürettiği 60 rastgele karakter kurala uyar', ok, why);
+}
 await deny('öğrenci', 'tam sayı olmayan renk numarası yazamaz', `update profiles set avatar = '{"shirt":1.5}' where id = '${U.ali}' returning id`);
 await deny('öğrenci', 'tanımsız saç modeli yazamaz', `update profiles set avatar = '{"hairStyle":"hack"}' where id = '${U.ali}' returning id`);
 await deny('öğrenci', 'açık/kapalı alana metin yazamaz', `update profiles set avatar = '{"scarf":"evet"}' where id = '${U.ali}' returning id`);

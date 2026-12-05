@@ -70,6 +70,13 @@ import UserPlus from 'lucide-react-native/icons/user-plus';
 import LogOut from 'lucide-react-native/icons/log-out';
 import Pencil from 'lucide-react-native/icons/pencil';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import Smile from 'lucide-react-native/icons/smile';
+import Scissors from 'lucide-react-native/icons/scissors';
+import Shirt from 'lucide-react-native/icons/shirt';
+import Glasses from 'lucide-react-native/icons/glasses';
+import ImageIcon from 'lucide-react-native/icons/image';
+import Undo2 from 'lucide-react-native/icons/undo-2';
+import Palette from 'lucide-react-native/icons/palette';
 import { colors, fonts } from '@/theme';
 
 const ICONS = {
@@ -140,6 +147,13 @@ const ICONS = {
   'log-out': LogOut,
   pencil: Pencil,
   'chevron-right': ChevronRight,
+  smile: Smile,
+  scissors: Scissors,
+  shirt: Shirt,
+  glasses: Glasses,
+  image: ImageIcon,
+  'undo-2': Undo2,
+  palette: Palette,
 } as const;
 
 export type IconName = keyof typeof ICONS;
