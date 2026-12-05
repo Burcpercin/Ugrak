@@ -8,8 +8,8 @@
 //   amberSoft   → uyarı kutuları (süresi dolan doğrulama, uyarı bildirimi…)
 
 const LIGHT = {
-  bg: '#F4F5FA',
-  paper: '#FAFBFF',
+  bg: '#E6EAF5',
+  paper: '#F3F5FB',
   card: '#FFFFFF',
   ink: '#14182B',
   muted: '#5B6178',
@@ -28,9 +28,9 @@ const LIGHT = {
   /** Demo/sunum kutuları */
   yellowSoft: '#EEFAC8',
   amberSoft: '#FFF0D1',
-  grey: '#E4E6EF',
+  grey: '#DCE1EE',
   /** İnce ayraç çizgileri */
-  divider: '#DFE2EC',
+  divider: '#D8DDEA',
   /** Her iki temada da koyu kalan yüzey (panel kenar çubuğu, tablo başlığı) */
   night: '#14182B',
   /** Bağlantı / tıklanabilir yazı rengi */
@@ -41,9 +41,9 @@ const LIGHT = {
 // olduğu için açık; vurgu (limon) koyu zeytine çekildi ki üstündeki açık yazı okunsun.
 // Yazı/zemin karşıtlığı en az 4.5:1.
 const DARK: typeof LIGHT = {
-  bg: '#0F1424',
-  paper: '#161C30',
-  card: '#1C2338',
+  bg: '#151C31',
+  paper: '#1B233A',
+  card: '#222B46',
   ink: '#EEF1FA',
   muted: '#A3A9C2',
   line: '#EEF1FA',
@@ -59,8 +59,8 @@ const DARK: typeof LIGHT = {
   yellow: '#8A6410',
   yellowSoft: '#243114',
   amberSoft: '#3D2F12',
-  grey: '#2A3149',
-  divider: '#2C3450',
+  grey: '#2F3854',
+  divider: '#343E5C',
   night: '#0A0E1A',
   link: '#9DB4FF',
 };

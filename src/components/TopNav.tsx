@@ -51,7 +51,7 @@ export function TopNav() {
     return (
       <View
         style={{
-          backgroundColor: colors.paper,
+          backgroundColor: colors.card,
           borderBottomWidth: 3,
           borderColor: colors.ink,
           paddingTop: insets.top + 8,
@@ -156,7 +156,7 @@ export function TopNav() {
   // Dar ekran (telefon tarayıcısı): üstte logo + avatar, altında eşit genişlikte üç sekme.
   if (!isWide) {
     return (
-      <View style={{ backgroundColor: colors.paper, borderBottomWidth: 3, borderColor: colors.ink }}>
+      <View style={{ backgroundColor: colors.card, borderBottomWidth: 3, borderColor: colors.ink }}>
         <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -175,7 +175,7 @@ export function TopNav() {
   }
 
   return (
-    <View style={{ backgroundColor: colors.paper, borderBottomWidth: 3, borderColor: colors.ink }}>
+    <View style={{ backgroundColor: colors.card, borderBottomWidth: 3, borderColor: colors.ink }}>
       <View
         style={{
           width: '100%',
