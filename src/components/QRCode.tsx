@@ -18,7 +18,7 @@ export function QRCode({ value, size = 180 }: { value: string; size?: number }) 
     <Svg width={size} height={size} viewBox={`0 0 ${n + q * 2} ${n + q * 2}`}>
       <Rect x={0} y={0} width={n + q * 2} height={n + q * 2} fill="#fff" />
       {cells.map((c) => (
-        <Rect key={`${c.x}-${c.y}`} x={c.x + q} y={c.y + q} width={1.02} height={1.02} fill="#1B1B1B" />
+        <Rect key={`${c.x}-${c.y}`} x={c.x + q} y={c.y + q} width={1.02} height={1.02} fill="#14182B" />
       ))}
     </Svg>
   );

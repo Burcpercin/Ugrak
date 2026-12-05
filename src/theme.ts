@@ -1,57 +1,72 @@
-// Uğrak görsel dili: retro-pixel. Kalın siyah çerçeve, sert gölge, mavi + turuncu.
+// Uğrak görsel dili: retro-pixel. Kalın çerçeve, sert gölge; lacivert + limon.
+//
+// Renk adları eski paletten kaldı (blue/orange…), anlamları:
+//   blue        → ana renk (lacivert): düğmeler, seçili öğeler
+//   orange      → vurgu (limon): kampanyalar, "Kayıt ol", seçili sekme ZEMİNİ
+//                 (üstüne her zaman ink yazılır; yazı/ikon rengi olarak accentText kullan)
+//   yellow      → puan ve durum için amber (3-4 arası puan, "beklemede" vb.)
+//   amberSoft   → uyarı kutuları (süresi dolan doğrulama, uyarı bildirimi…)
 
 const LIGHT = {
-  bg: '#FFF4DE',
-  paper: '#FFFBF2',
+  bg: '#F4F5FA',
+  paper: '#FAFBFF',
   card: '#FFFFFF',
-  ink: '#1B1B1B',
-  muted: '#6A6257',
-  line: '#1B1B1B',
-  blue: '#2F6FDE',
-  blueSoft: '#DCE8FF',
-  orange: '#F28C28',
-  orangeSoft: '#FFE6CC',
+  ink: '#14182B',
+  muted: '#5B6178',
+  line: '#14182B',
+  blue: '#1E3A8A',
+  blueSoft: '#E0E7FF',
+  orange: '#C6F432',
+  orangeSoft: '#EEFAC8',
+  /** Vurgu rengi yazı/ikon olarak (açık zeminde okunur zeytin yeşili) */
+  accentText: '#4D7C0F',
   green: '#2E9E4F',
   greenSoft: '#D9F2DF',
   red: '#D9443A',
   redSoft: '#FBDCD9',
-  yellow: '#F7C548',
+  yellow: '#F0B429',
   /** Demo/sunum kutuları */
-  yellowSoft: '#FFF0A8',
+  yellowSoft: '#EEFAC8',
+  amberSoft: '#FFF0D1',
+  grey: '#E4E6EF',
   /** İnce ayraç çizgileri */
-  divider: '#E2DACB',
-  grey: '#E7E1D6',
+  divider: '#DFE2EC',
   /** Her iki temada da koyu kalan yüzey (panel kenar çubuğu, tablo başlığı) */
-  night: '#1B1B1B',
-  /** Bağlantı / tıklanabilir yazı rengi (koyu temada daha açık mavi) */
-  link: '#2F6FDE',
+  night: '#14182B',
+  /** Bağlantı / tıklanabilir yazı rengi */
+  link: '#2846A8',
 };
 
 // Koyu tema: aynı pixel dili, ters çevrilmiş. "ink" hem yazı hem çerçeve/gölge rengi
-// olduğu için açık krem; yumuşak renkler (Soft) koyulaştırıldı. Yazı/zemin karşıtlığı
-// en az 4.5:1 olacak şekilde seçildi (turuncu üstüne krem yazı dahil).
+// olduğu için açık; vurgu (limon) koyu zeytine çekildi ki üstündeki açık yazı okunsun.
+// Yazı/zemin karşıtlığı en az 4.5:1.
 const DARK: typeof LIGHT = {
-  bg: '#15151C',
-  paper: '#1E1E28',
-  card: '#262632',
-  ink: '#F3EEE4',
-  muted: '#B4ACA2',
-  line: '#F3EEE4',
-  blue: '#2F62C9',
-  blueSoft: '#22304F',
-  orange: '#B4500E',
-  orangeSoft: '#40291A',
+  bg: '#0F1424',
+  paper: '#161C30',
+  card: '#1C2338',
+  ink: '#EEF1FA',
+  muted: '#A3A9C2',
+  line: '#EEF1FA',
+  blue: '#3451B2',
+  blueSoft: '#1D2A52',
+  orange: '#4F6E0C',
+  orangeSoft: '#243114',
+  accentText: '#C6F432',
   green: '#23793C',
   greenSoft: '#1C3A26',
   red: '#B8362D',
   redSoft: '#47201D',
-  yellow: '#6E5714',
-  yellowSoft: '#3A3216',
-  divider: '#3A3A48',
-  grey: '#34343F',
-  night: '#0B0B10',
-  link: '#8DB3FF',
+  yellow: '#8A6410',
+  yellowSoft: '#243114',
+  amberSoft: '#3D2F12',
+  grey: '#2A3149',
+  divider: '#2C3450',
+  night: '#0A0E1A',
+  link: '#9DB4FF',
 };
+
+/** Her iki temada aynı kalan parlak limon (koyu yüzeylerde yazı/ikon için) */
+export const LIME = '#C6F432';
 
 export type ThemeName = 'acik' | 'koyu';
 

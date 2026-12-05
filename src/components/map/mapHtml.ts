@@ -88,31 +88,31 @@ export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native') {
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="stylesheet" href="${LEAFLET_CSS}" integrity="${LEAFLET_CSS_SRI}" crossorigin="">
 <style>
-  html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #E7E1D6; }
+  html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #E4E6EF; }
   .leaflet-container { font-family: Arial, Helvetica, sans-serif; }
   .leaflet-control-attribution { font-size: 10px; }
   /* Mekan pini: kategori ikonu + köşede puan, alttaki uç tam yeri gösterir */
   .vp { position: relative; width: 44px; height: 50px; }
   .vp-head { position: absolute; left: 0; top: 7px; width: 34px; height: 34px; box-sizing: border-box;
-             border: 3px solid #1B1B1B; background: #FFFBF2; box-shadow: 3px 3px 0 #1B1B1B;
+             border: 3px solid #14182B; background: #FAFBFF; box-shadow: 3px 3px 0 #14182B;
              display: flex; align-items: center; justify-content: center; }
   .vp-head svg, .cp-box svg, .lg svg { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-  .vp-head svg { width: 18px; height: 18px; stroke: #1B1B1B; stroke-width: 2.25; }
+  .vp-head svg { width: 18px; height: 18px; stroke: #14182B; stroke-width: 2.25; }
   .vp-tip { position: absolute; left: 11px; top: 40px; width: 0; height: 0;
-            border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 9px solid #1B1B1B; }
+            border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 9px solid #14182B; }
   .vp-score { position: absolute; left: 20px; top: 0; min-width: 24px; height: 17px; padding: 0 3px; box-sizing: border-box;
-              border: 2px solid #1B1B1B; font: bold 11px/13px 'Courier New', Courier, monospace; text-align: center; color: #1B1B1B; }
-  .sc-g { background: #2E9E4F; color: #fff; } .sc-y { background: #F7C548; } .sc-r { background: #D9443A; color: #fff; } .sc-n { background: #E7E1D6; }
-  .vp.camp .vp-head { background: #F28C28; }
+              border: 2px solid #14182B; font: bold 11px/13px 'Courier New', Courier, monospace; text-align: center; color: #14182B; }
+  .sc-g { background: #2E9E4F; color: #fff; } .sc-y { background: #F0B429; } .sc-r { background: #D9443A; color: #fff; } .sc-n { background: #E4E6EF; }
+  .vp.camp .vp-head { background: #C6F432; }
   .vp.closed { opacity: .55; filter: grayscale(.8); }
-  .vp.sel .vp-head { border-color: #2F6FDE; box-shadow: 3px 3px 0 #2F6FDE; transform: scale(1.18); }
-  .vp.sel .vp-tip { border-top-color: #2F6FDE; }
+  .vp.sel .vp-head { border-color: #1E3A8A; box-shadow: 3px 3px 0 #1E3A8A; transform: scale(1.18); }
+  .vp.sel .vp-tip { border-top-color: #1E3A8A; }
   /* Kampüs: lacivert, kep ikonlu, adı yanında */
   .cp { position: relative; width: 36px; height: 36px; }
-  .cp-box { width: 36px; height: 36px; box-sizing: border-box; background: #1E3A8A; border: 3px solid #1B1B1B;
-            box-shadow: 3px 3px 0 #1B1B1B; display: flex; align-items: center; justify-content: center; }
-  .cp-box svg { width: 22px; height: 22px; stroke: #fff; stroke-width: 2; }
-  .cp-label { position: absolute; left: 40px; top: 8px; background: #1E3A8A; color: #fff; border: 2px solid #1B1B1B;
+  .cp-box { width: 36px; height: 36px; box-sizing: border-box; background: #14182B; border: 3px solid #14182B;
+            box-shadow: 3px 3px 0 #C6F432; display: flex; align-items: center; justify-content: center; }
+  .cp-box svg { width: 22px; height: 22px; stroke: #C6F432; stroke-width: 2; }
+  .cp-label { position: absolute; left: 40px; top: 8px; background: #14182B; color: #fff; border: 2px solid #14182B;
               font: bold 11px/14px Arial, sans-serif; padding: 1px 6px; white-space: nowrap; max-width: 170px;
               overflow: hidden; text-overflow: ellipsis; }
   /* Sen: beyaz kenarlı mavi nokta, nefes alan halka, "Sen" etiketi */
@@ -120,20 +120,20 @@ export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native') {
   .me-pulse { position: absolute; left: -9px; top: -9px; width: 36px; height: 36px; border-radius: 50%;
               background: rgba(47,111,222,.35); animation: pulse 2s ease-out infinite; }
   .me-dot { position: absolute; left: 0; top: 0; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%;
-            background: #2F6FDE; border: 3px solid #fff; box-shadow: 0 0 0 2px #1B1B1B; }
-  .me-label { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); background: #2F6FDE; color: #fff;
-              border: 2px solid #1B1B1B; font: bold 11px/14px Arial, sans-serif; padding: 1px 6px; white-space: nowrap; }
+            background: #2F80ED; border: 3px solid #fff; box-shadow: 0 0 0 2px #14182B; }
+  .me-label { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); background: #2F80ED; color: #fff;
+              border: 2px solid #14182B; font: bold 11px/14px Arial, sans-serif; padding: 1px 6px; white-space: nowrap; }
   @keyframes pulse { from { transform: scale(.45); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .me-pulse { animation: none; opacity: .4; } }
   /* Açıklama kutusu */
-  .lg-btn { background: #FFFBF2; border: 2px solid #1B1B1B; box-shadow: 2px 2px 0 #1B1B1B; font: bold 12px Arial, sans-serif;
-            padding: 4px 8px; cursor: pointer; color: #1B1B1B; }
-  .lg { background: #FFFBF2; border: 2px solid #1B1B1B; box-shadow: 2px 2px 0 #1B1B1B; padding: 8px 10px; margin-top: 6px;
-        font: 12px/1.3 Arial, sans-serif; color: #1B1B1B; }
+  .lg-btn { background: #FAFBFF; border: 2px solid #14182B; box-shadow: 2px 2px 0 #14182B; font: bold 12px Arial, sans-serif;
+            padding: 4px 8px; cursor: pointer; color: #14182B; }
+  .lg { background: #FAFBFF; border: 2px solid #14182B; box-shadow: 2px 2px 0 #14182B; padding: 8px 10px; margin-top: 6px;
+        font: 12px/1.3 Arial, sans-serif; color: #14182B; }
   .lg-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
-  .lg-sw { width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #1B1B1B; flex: none; }
+  .lg-sw { width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #14182B; flex: none; }
   #err { display: none; position: absolute; inset: 0; align-items: center; justify-content: center;
-         font: 14px Arial, sans-serif; color: #6A6257; text-align: center; padding: 12px; }
+         font: 14px Arial, sans-serif; color: #5B6178; text-align: center; padding: 12px; }
 </style>
 </head>
 <body>
@@ -238,10 +238,10 @@ export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native') {
           row('sc-g', '', 'Puan 4+ (köşedeki sayı)');
           row('sc-y', '', 'Puan 3–4');
           row('sc-r', '', 'Puan 3 altı');
-          row('', 'background:#F28C28', 'Kampanya var');
-          row('', 'background:#FFFBF2;opacity:.5', 'Şu an kapalı (soluk)');
-          row('', 'background:#1E3A8A', 'Kampüs');
-          row('', 'background:#2F6FDE;border-radius:50%;border-color:#fff;box-shadow:0 0 0 2px #1B1B1B', 'Sen');
+          row('', 'background:#C6F432', 'Kampanya var');
+          row('', 'background:#FAFBFF;opacity:.5', 'Şu an kapalı (soluk)');
+          row('', 'background:#14182B', 'Kampüs');
+          row('', 'background:#2F80ED;border-radius:50%;border-color:#fff;box-shadow:0 0 0 2px #14182B', 'Sen');
           btn.addEventListener('click', function (e) {
             e.stopPropagation();
             var open = box.style.display === 'none';
@@ -277,7 +277,7 @@ export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native') {
         var me = d.origin.source === 'gps';
         // GPS hata payı: konumun bu daire içinde bir yerde
         if (me && typeof d.origin.accuracy === 'number' && d.origin.accuracy > 25) {
-          L.circle([d.origin.lat, d.origin.lng], { radius: Math.min(d.origin.accuracy, 5000), color: '#2F6FDE', weight: 1, fillOpacity: 0.08, interactive: false }).addTo(layer);
+          L.circle([d.origin.lat, d.origin.lng], { radius: Math.min(d.origin.accuracy, 5000), color: '#2F80ED', weight: 1, fillOpacity: 0.08, interactive: false }).addTo(layer);
         }
         L.marker([d.origin.lat, d.origin.lng], {
           icon: me ? meIcon() : campusIcon(d.origin.label),

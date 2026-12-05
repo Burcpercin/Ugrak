@@ -3,7 +3,7 @@ import { Linking, Modal, Pressable, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { normalizeCode } from '@/lib/rules';
-import { colors, fonts } from '@/theme';
+import { colors, fonts, LIME } from '@/theme';
 import { Box, Button, H2, P, Small } from './ui';
 import { Icon } from './Icon';
 
@@ -62,9 +62,9 @@ export function QrScanner({ visible, onCode, onClose }: { visible: boolean; onCo
           }}
         />
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 230, height: 230, borderWidth: 4, borderColor: colors.orange }} />
+          <View style={{ width: 230, height: 230, borderWidth: 4, borderColor: LIME }} />
           <Text style={{ fontFamily: fonts.pixel, color: '#fff', marginTop: 14, fontSize: 18 }}>QR kodu kareye getir</Text>
-          {hint ? <Small style={{ color: colors.orangeSoft, marginTop: 6 }}>{hint}</Small> : null}
+          {hint ? <Small style={{ color: LIME, marginTop: 6 }}>{hint}</Small> : null}
         </View>
       </View>
     );

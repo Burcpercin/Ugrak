@@ -66,7 +66,7 @@ export function PhotoGallery({
               onPress={() => setI(k)}
               accessibilityRole="button"
               accessibilityLabel={`Fotoğraf ${k + 1}`}
-              style={{ borderWidth: 3, borderColor: k === i ? colors.orange : colors.ink }}
+              style={{ borderWidth: 3, borderColor: k === i ? colors.accentText : colors.ink }}
             >
               <Image source={{ uri: p.url }} style={{ width: 64, height: 48 }} resizeMode="cover" />
             </Pressable>
@@ -121,13 +121,13 @@ export function PhotoManager({ venueId, onChanged }: { venueId: string; onChange
       </Small>
       <Row style={{ flexWrap: 'wrap', gap: 10 }}>
         {(photos ?? []).map((p, k) => (
-          <View key={p.id} style={{ width: 150, borderWidth: 3, borderColor: k === 0 ? colors.orange : colors.ink, backgroundColor: colors.card }}>
+          <View key={p.id} style={{ width: 150, borderWidth: 3, borderColor: k === 0 ? colors.accentText : colors.ink, backgroundColor: colors.card }}>
             <Image source={{ uri: p.url }} style={{ width: '100%', height: 100 }} resizeMode="cover" accessibilityLabel={`Fotoğraf ${k + 1}`} />
             <View style={{ padding: 6, gap: 4 }}>
               {k === 0 ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Icon name="star" size={14} color={colors.orange} fill={colors.orange} />
-                  <Text style={{ fontFamily: fonts.pixel, fontSize: 15, color: colors.orange }}>KAPAK</Text>
+                  <Icon name="star" size={14} color={colors.accentText} fill={colors.accentText} />
+                  <Text style={{ fontFamily: fonts.pixel, fontSize: 15, color: colors.accentText }}>KAPAK</Text>
                 </View>
               ) : (
                 <Pressable

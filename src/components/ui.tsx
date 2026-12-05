@@ -313,7 +313,7 @@ export function Chip({
 
 export function Badge({
   text,
-  bg = colors.yellow,
+  bg = colors.orange,
   fg = colors.ink,
   icon,
 }: {
@@ -343,7 +343,7 @@ export function Banner({
 }) {
   const bg = {
     info: colors.blueSoft,
-    warn: colors.orangeSoft,
+    warn: colors.amberSoft,
     error: colors.redSoft,
     ok: colors.greenSoft,
     demo: colors.yellowSoft,

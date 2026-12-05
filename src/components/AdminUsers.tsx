@@ -148,7 +148,7 @@ function UserRow({ u, onOpen }: { u: AdminUser; onOpen: () => void }) {
   const ban = banLabel(u);
   const flag = u.auto_hidden_30d >= 3;
   return (
-    <Box style={{ marginBottom: 10 }} bg={ban ? colors.redSoft : flag ? colors.orangeSoft : colors.card}>
+    <Box style={{ marginBottom: 10 }} bg={ban ? colors.redSoft : flag ? colors.amberSoft : colors.card}>
       <Row style={{ justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
         <View style={{ flex: 1, minWidth: 220 }}>
           <Row style={{ gap: 8, flexWrap: 'wrap' }}>

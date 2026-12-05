@@ -143,7 +143,7 @@ export function VenueMap({
                     </IconText>
                   ) : null}
                   {sel.v.campaigns.length > 0 ? (
-                    <IconText icon="ticket" color={colors.orange} textStyle={{ fontWeight: '700' }} numberOfLines={1}>
+                    <IconText icon="ticket" color={colors.accentText} textStyle={{ fontWeight: '700' }} numberOfLines={1}>
                       {sel.v.campaigns[0].discount_text} · {sel.v.campaigns[0].title}
                     </IconText>
                   ) : null}

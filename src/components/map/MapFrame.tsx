@@ -42,7 +42,7 @@ export function MapFrame({
       setSupportMultipleWindows={false}
       allowFileAccess={false}
       scrollEnabled={false}
-      style={{ backgroundColor: '#E7E1D6' }}
+      style={{ backgroundColor: '#E4E6EF' }}
       onMessage={(e: WebViewMessageEvent): void => {
         const m = parseMapMessage(e.nativeEvent.data);
         if (!m) return;

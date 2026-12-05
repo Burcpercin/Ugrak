@@ -126,7 +126,7 @@ export function CampaignCodeModal({
                     paddingVertical: 4,
                     borderWidth: 2,
                     borderColor: colors.ink,
-                    backgroundColor: expired ? colors.redSoft : left < 60000 ? colors.orangeSoft : colors.greenSoft,
+                    backgroundColor: expired ? colors.redSoft : left < 60000 ? colors.amberSoft : colors.greenSoft,
                   }}
                 >
                   <Text style={{ fontFamily: fonts.pixel, fontSize: 18, color: colors.ink }}>

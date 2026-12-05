@@ -162,7 +162,7 @@ function YillikDogrulama() {
       <View style={{ marginBottom: 14 }}>
         <Logo size={28} />
       </View>
-      <Box bg={colors.orangeSoft}>
+      <Box bg={colors.amberSoft}>
         <H2>Yıllık doğrulama</H2>
         <P style={{ marginTop: 6 }}>
           Uğrak’ta öğrencilik her yıl yeniden doğrulanır. Böylece mezun olan ya da okulu bırakan hesaplar puan veremez

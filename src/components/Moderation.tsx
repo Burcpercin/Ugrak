@@ -38,7 +38,7 @@ export function BanNotice({ ban, owner, style }: { ban: BanInfo; owner?: boolean
 }
 
 const NOTICE: Record<ModerationAction, { icon: IconName; title: string; bg: () => string }> = {
-  uyari: { icon: 'triangle-alert', title: 'Uğrak ekibinden uyarı', bg: () => colors.orangeSoft },
+  uyari: { icon: 'triangle-alert', title: 'Uğrak ekibinden uyarı', bg: () => colors.amberSoft },
   aski: { icon: 'ban', title: 'Hesabın askıya alındı', bg: () => colors.redSoft },
   kalici: { icon: 'ban', title: 'Hesabın kalıcı olarak yasaklandı', bg: () => colors.redSoft },
   kaldir: { icon: 'shield-check', title: 'Askın kaldırıldı', bg: () => colors.greenSoft },

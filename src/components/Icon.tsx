@@ -67,6 +67,9 @@ import ShieldAlert from 'lucide-react-native/icons/shield-alert';
 import TriangleAlert from 'lucide-react-native/icons/triangle-alert';
 import UserX from 'lucide-react-native/icons/user-x';
 import UserPlus from 'lucide-react-native/icons/user-plus';
+import LogOut from 'lucide-react-native/icons/log-out';
+import Pencil from 'lucide-react-native/icons/pencil';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import { colors, fonts } from '@/theme';
 
 const ICONS = {
@@ -134,6 +137,9 @@ const ICONS = {
   'triangle-alert': TriangleAlert,
   'user-x': UserX,
   'user-plus': UserPlus,
+  'log-out': LogOut,
+  pencil: Pencil,
+  'chevron-right': ChevronRight,
 } as const;
 
 export type IconName = keyof typeof ICONS;

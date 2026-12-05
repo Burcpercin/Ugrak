@@ -140,26 +140,54 @@ function MekanDetay() {
   // ----- Başlık alanı -----
   const header = (
     <View style={{ marginBottom: 20 }}>
-      <Pressable
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/kesfet'))}
-        accessibilityRole="link"
-        style={{ alignSelf: 'flex-start', marginBottom: 12 }}
-      >
-        <IconText icon="arrow-left" color={colors.link} textStyle={{ fontWeight: '700' }}>
-          Keşfet
-        </IconText>
-      </Pressable>
+      {/* Geri: çerçeveli ok + yol (Keşfet / mekan adı) */}
+      <Row style={{ gap: 10, marginBottom: 14, alignSelf: 'flex-start', maxWidth: '100%' }}>
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/kesfet'))}
+          accessibilityRole="link"
+          accessibilityLabel="Keşfet'e dön"
+          hitSlop={6}
+          style={({ hovered, pressed }: any) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            paddingVertical: 5,
+            paddingLeft: 8,
+            paddingRight: 12,
+            borderWidth: 2,
+            borderColor: colors.ink,
+            backgroundColor: hovered || pressed ? colors.orange : colors.card,
+          })}
+        >
+          <Icon name="arrow-left" size={16} color={colors.ink} />
+          <Text style={{ fontFamily: fonts.pixel, fontSize: 17, lineHeight: 19, color: colors.ink }}>Keşfet</Text>
+        </Pressable>
+        <Small numberOfLines={1} style={{ flexShrink: 1 }}>
+          / {CATEGORY_LABEL[v.category] ?? v.category} / {v.name}
+        </Small>
+      </Row>
       {offlineAt ? <OfflineBanner at={offlineAt} onRetry={load} /> : null}
       {/* Ad + favori aynı satırda */}
-      <Row style={{ justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+      {/* Ad solda; sağda favori ve hemen altında yol tarifi (aynı genişlikte) */}
+      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
         <H1 style={{ fontSize: isWide ? 46 : 34, flexShrink: 1 }}>{v.name}</H1>
-        <Button
-          small
-          variant={fav ? 'danger' : 'secondary'}
-          icon="heart"
-          title={fav ? 'Favorilerde' : 'Favorilere ekle'}
-          onPress={toggleFav}
-        />
+        <View style={{ gap: 8, minWidth: 176, flexDirection: isWide ? 'column' : 'row', flexWrap: 'wrap' }}>
+          <Button
+            small
+            variant={fav ? 'danger' : 'secondary'}
+            icon="heart"
+            title={fav ? 'Favorilerde' : 'Favorilere ekle'}
+            onPress={toggleFav}
+          />
+          <Button
+            small
+            variant="secondary"
+            icon="navigation"
+            title="Yol tarifi"
+            onPress={() => void openDirections(v.lat, v.lng, dist)}
+            accessibilityHint="Google Maps'te açılır; konumunu Google Maps kendisi kullanır"
+          />
+        </View>
       </Row>
 
       {/* Bilgi satırı: her bilgi kendi ikonuyla, sığmazsa alt satıra geçer */}
@@ -182,16 +210,6 @@ function MekanDetay() {
       {/* Durum + bildirim */}
       <Row style={{ flexWrap: 'wrap', columnGap: 18, rowGap: 8, marginTop: 12 }}>
         <OpenBadge hours={v.hours} />
-        <Pressable
-          onPress={() => void openDirections(v.lat, v.lng, dist)}
-          accessibilityRole="link"
-          accessibilityHint="Google Maps'te açılır; konumunu Google Maps kendisi kullanır"
-          hitSlop={8}
-        >
-          <IconText icon="navigation" color={colors.link} size={15} textStyle={{ fontWeight: '700', fontSize: 15, lineHeight: 20 }}>
-            Yol tarifi
-          </IconText>
-        </Pressable>
         {canReport ? (
           <Pressable
             onPress={() => {
@@ -312,7 +330,7 @@ function MekanDetay() {
                     style={{
                       marginTop: 12,
                       borderLeftWidth: 4,
-                      borderColor: colors.orange,
+                      borderColor: colors.accentText,
                       backgroundColor: colors.orangeSoft,
                       paddingHorizontal: 10,
                       paddingVertical: 8,

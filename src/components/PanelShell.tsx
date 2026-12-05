@@ -4,12 +4,12 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, isDemo } from '@/lib/api';
 import { isNative } from '@/lib/useLayout';
-import { colors, fonts } from '@/theme';
+import { colors, fonts, LIME } from '@/theme';
 import { Logo } from './Brand';
 import { Avatar } from './Avatar';
 import { useAuth } from '@/lib/auth';
 import { Badge, Box, H3, P, Row, Small } from './ui';
-import { IconText } from './Icon';
+import { Icon, IconText, type IconName } from './Icon';
 import { BanNotice } from './Moderation';
 
 export type NavItem = { key: string; label: string };
@@ -53,13 +53,14 @@ export function PanelShell({
           paddingVertical: 10,
           paddingHorizontal: 12,
           borderWidth: 3,
-          borderColor: on ? colors.ink : 'transparent',
-          backgroundColor: on ? colors.orange : 'transparent',
-          marginBottom: wide ? 6 : 0,
+          // Kenar çubuğu iki temada da koyu: seçili sekme her zaman parlak limon
+          borderColor: on ? LIME : 'transparent',
+          backgroundColor: on ? LIME : 'transparent',
+          marginBottom: wide ? 4 : 0,
           marginRight: wide ? 0 : 8,
         }}
       >
-        <Text style={{ fontFamily: fonts.pixel, fontSize: 18, color: on ? colors.ink : '#fff' }}>{n.label}</Text>
+        <Text style={{ fontFamily: fonts.pixel, fontSize: 18, color: on ? NIGHT_INK : '#fff' }}>{n.label}</Text>
       </Pressable>
     );
   });
@@ -67,7 +68,7 @@ export function PanelShell({
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       {isDemo ? (
-        <View style={{ backgroundColor: colors.yellow, borderBottomWidth: 3, borderColor: colors.ink, paddingTop: 6 + (isNative ? insets.top : 0), paddingBottom: 6, paddingHorizontal: 16 }}>
+        <View style={{ backgroundColor: colors.orange, borderBottomWidth: 3, borderColor: colors.ink, paddingTop: 6 + (isNative ? insets.top : 0), paddingBottom: 6, paddingHorizontal: 16 }}>
           <Text style={{ fontFamily: fonts.pixel, fontSize: 16, color: colors.ink, textAlign: 'center' }}>
             DEMO MODU · Veriler bu cihazda tutulur, mailler demo gelen kutusuna düşer
           </Text>
@@ -80,27 +81,22 @@ export function PanelShell({
         <View
           style={{
             backgroundColor: colors.night,
-            width: wide ? 230 : undefined,
+            width: wide ? 236 : undefined,
             padding: 16,
           }}
         >
+          <View style={wide ? { flex: 1 } : undefined}>
           <Row style={{ justifyContent: 'space-between', marginBottom: wide ? 18 : 10 }}>
             <View>
-              <View style={{ backgroundColor: colors.bg, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start' }}>
-                <Logo size={22} />
-              </View>
-              <Text style={{ fontFamily: fonts.pixel, color: colors.orange, marginTop: 6, fontSize: 17 }}>{roleLabel}</Text>
+              <Logo size={22} onDark />
+              <Text style={{ fontFamily: fonts.pixel, color: LIME, marginTop: 6, fontSize: 17 }}>{roleLabel}</Text>
             </View>
             {!wide ? (
               // Dar ekranda (telefon) kenar menüsü yok: uygulamaya dönüş ve çıkış burada.
-              <View style={{ alignItems: 'flex-end', gap: 10 }}>
-                <Pressable onPress={() => router.replace('/kesfet')} accessibilityRole="link" hitSlop={8}>
-                  <IconText icon="arrow-left" color="#fff">Uygulama</IconText>
-                </Pressable>
-                <Pressable onPress={signOut} accessibilityRole="button" hitSlop={8}>
-                  <Small style={{ color: '#bbb' }}>Çıkış</Small>
-                </Pressable>
-              </View>
+              <Row style={{ gap: 8 }}>
+                <SideButton icon="arrow-left" label="Uygulama" onPress={() => router.replace('/kesfet')} role="link" />
+                <SideButton icon="log-out" label="Çıkış" onPress={signOut} />
+              </Row>
             ) : null}
           </Row>
           {header ? <View style={{ marginBottom: wide ? 16 : 10 }}>{header}</View> : null}
@@ -111,29 +107,37 @@ export function PanelShell({
               {navList}
             </ScrollView>
           )}
+          </View>
           {wide ? (
-            <View style={{ marginTop: 24, gap: 10 }}>
-              {/* Hesap: karakter ve düzenleme (mekan sahibi / admin de karakterini değiştirebilir) */}
+            // Hesap kısmı kenar çubuğunun en altına sabit
+            <View style={{ borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.18)', paddingTop: 14, gap: 12 }}>
+              {/* Mekan sahibi / admin de karakterini değiştirebilir */}
               <Pressable
                 onPress={() => router.push('/avatar')}
                 accessibilityRole="link"
                 accessibilityLabel="Karakterimi düzenle"
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}
+                style={({ hovered }: any) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: 6,
+                  marginHorizontal: -6,
+                  backgroundColor: hovered ? 'rgba(255,255,255,0.07)' : 'transparent',
+                })}
               >
                 <Avatar config={avatar} size={36} framed bg={colors.orangeSoft} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text numberOfLines={1} style={{ fontFamily: fonts.pixel, fontSize: 17, color: '#fff' }}>
                     {profile?.display_name ?? ''}
                   </Text>
-                  <Small style={{ color: '#bbb' }}>Karakterimi düzenle</Small>
+                  <Small style={{ color: 'rgba(255,255,255,0.65)' }}>Karakterimi düzenle</Small>
                 </View>
+                <Icon name="pencil" size={15} color="rgba(255,255,255,0.65)" />
               </Pressable>
-              <Pressable onPress={() => router.replace('/kesfet')} accessibilityRole="link">
-                <IconText icon="arrow-left" color="#bbb">Uygulamaya dön</IconText>
-              </Pressable>
-              <Pressable onPress={signOut} accessibilityRole="button">
-                <Small style={{ color: '#bbb' }}>Çıkış yap</Small>
-              </Pressable>
+              <Row style={{ gap: 8 }}>
+                <SideButton icon="arrow-left" label="Uygulama" onPress={() => router.replace('/kesfet')} role="link" grow />
+                <SideButton icon="log-out" label="Çıkış" onPress={signOut} grow />
+              </Row>
             </View>
           ) : null}
         </View>
@@ -149,6 +153,50 @@ export function PanelShell({
         </ScrollView>
       </View>
     </View>
+  );
+}
+
+const NIGHT_INK = '#14182B';
+
+/** Koyu kenar çubuğundaki küçük çerçeveli düğme (Uygulama / Çıkış) */
+function SideButton({
+  icon,
+  label,
+  onPress,
+  role = 'button',
+  grow,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  role?: 'button' | 'link';
+  grow?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole={role}
+      accessibilityLabel={label}
+      hitSlop={6}
+      style={({ hovered, pressed }: any) => ({
+        flexGrow: grow ? 1 : 0,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
+        paddingVertical: 7,
+        paddingHorizontal: 10,
+        borderWidth: 2,
+        borderColor: hovered || pressed ? LIME : 'rgba(255,255,255,0.35)',
+      })}
+    >
+      {({ hovered, pressed }: any) => (
+        <>
+          <Icon name={icon} size={15} color={hovered || pressed ? LIME : '#fff'} />
+          <Text style={{ fontFamily: fonts.pixel, fontSize: 16, color: hovered || pressed ? LIME : '#fff' }}>{label}</Text>
+        </>
+      )}
+    </Pressable>
   );
 }
 

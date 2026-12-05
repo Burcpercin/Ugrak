@@ -72,7 +72,7 @@ export default function Profil() {
               ) : access === 'student' ? (
                 <Badge icon="badge-check" bg={colors.green} fg="#fff" text="DOĞRULANMIŞ ÖĞRENCİ" />
               ) : (
-                <Badge icon="lock" bg={colors.orange} text="DOĞRULAMA SÜRESİ DOLDU" />
+                <Badge icon="lock" bg={colors.yellow} text="DOĞRULAMA SÜRESİ DOLDU" />
               )}
             </View>
           </View>

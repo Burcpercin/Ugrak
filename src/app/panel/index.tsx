@@ -14,7 +14,7 @@ import { priceText } from '@/components/VenueCard';
 import { Badge, Banner, Box, Button, Field, H2, H3, Loading, P, Row, ScoreBar, Small } from '@/components/ui';
 import { HoursEditor } from '@/components/Hours';
 import { PhotoManager } from '@/components/Photos';
-import { CATEGORY_LABEL, CRITERIA, colors, fonts } from '@/theme';
+import { CATEGORY_LABEL, CRITERIA, LIME, colors, fonts } from '@/theme';
 import { Icon, IconText } from '@/components/Icon';
 import { TagList } from '@/components/Tags';
 import { TeamNoteBlock } from '@/components/TeamNote';
@@ -83,12 +83,38 @@ function MekanPaneli() {
   const header =
     venues && venues.length > 1 ? (
       <View>
-        <Small style={{ color: '#bbb', marginBottom: 6 }}>Mekan seç</Small>
-        <Row style={{ flexWrap: 'wrap' }}>
-          {venues.map((v) => (
-            <Pill key={v.id} label={v.name + (v.is_active ? '' : ' (kapalı)')} active={v.id === venueId} onPress={() => setVenueId(v.id)} />
-          ))}
-        </Row>
+        <Small style={{ color: 'rgba(255,255,255,0.65)', marginBottom: 6 }}>Mekan seç</Small>
+        {/* Koyu kenar çubuğuna uygun liste: seçili mekan limon çerçeveli */}
+        <View style={{ gap: 6 }}>
+          {venues.map((v) => {
+            const on = v.id === venueId;
+            return (
+              <Pressable
+                key={v.id}
+                onPress={() => setVenueId(v.id)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                style={({ hovered }: any) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                  paddingVertical: 7,
+                  paddingHorizontal: 10,
+                  borderWidth: 2,
+                  borderColor: on ? LIME : hovered ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.2)',
+                  backgroundColor: on ? 'rgba(198,244,50,0.12)' : 'transparent',
+                })}
+              >
+                <Icon name="store" size={15} color={on ? LIME : '#fff'} />
+                <Text numberOfLines={1} style={{ flex: 1, color: '#fff', fontWeight: on ? '700' : '400', fontSize: 14 }}>
+                  {v.name}
+                  {v.is_active ? '' : ' (kapalı)'}
+                </Text>
+                {on ? <Icon name="check" size={15} color={LIME} /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
     ) : null;
 
@@ -448,7 +474,7 @@ function Ozet({ d }: { d: OwnerDashboard }) {
               ) : expired ? (
                 <Badge text="SÜRESİ DOLDU" bg={colors.grey} />
               ) : (
-                <Badge text="BEKLİYOR" bg={colors.orangeSoft} />
+                <Badge text="BEKLİYOR" bg={colors.amberSoft} />
               ),
             };
           })}
@@ -473,7 +499,7 @@ function stateOf(c: Campaign, now: number): CState {
 const STATE_LABEL: Record<CState, { text: string; bg: () => string }> = {
   live: { text: 'YÜRÜRLÜKTE', bg: () => colors.greenSoft },
   planned: { text: 'PLANLANDI', bg: () => colors.blueSoft },
-  stopped: { text: 'DURDURULDU', bg: () => colors.orangeSoft },
+  stopped: { text: 'DURDURULDU', bg: () => colors.amberSoft },
   ended: { text: 'BİTTİ', bg: () => colors.grey },
 };
 

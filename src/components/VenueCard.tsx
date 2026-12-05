@@ -55,7 +55,7 @@ export function VenueCard({
         />
       ) : null}
 
-      <View style={{ padding: 14 }}>
+      <View style={{ padding: 14, flexGrow: 1 }}>
         {/* Başlık satırı: puan · ad + bilgi · favori */}
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
           <ScoreTile value={v.stats.avg_overall} size={52} />
@@ -97,17 +97,40 @@ export function VenueCard({
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
           <OpenBadge hours={v.hours} />
           <IconText icon="message-square">
-            {v.stats.review_count > 0 ? `${v.stats.review_count} öğrenci yorumu` : 'Henüz yorum yok'}
+            {v.stats.review_count > 0 ? `${v.stats.review_count} öğrenci yorumu` : 'Yeni mekan'}
           </IconText>
         </View>
 
         {tags.length > 0 ? <TagList tags={tags} style={{ marginTop: 10 }} /> : null}
 
-        <View style={{ marginTop: 12 }}>
-          {CRITERIA.map((c) => (
-            <ScoreBar key={c.key} compact label={c.label} value={statKey(c.key)} />
-          ))}
-        </View>
+        {v.stats.review_count > 0 ? (
+          <View style={{ marginTop: 12 }}>
+            {CRITERIA.map((c) => (
+              <ScoreBar key={c.key} compact label={c.label} value={statKey(c.key)} />
+            ))}
+          </View>
+        ) : (
+          // Puan yokken boş çubuklar yerine: kartın kalan boşluğunu dolduran davet kutusu
+          <View
+            style={{
+              marginTop: 12,
+              flexGrow: 1,
+              minHeight: 84,
+              borderWidth: 2,
+              borderStyle: 'dashed',
+              borderColor: colors.muted,
+              backgroundColor: colors.paper,
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 12,
+              gap: 4,
+            }}
+          >
+            <Icon name="star" size={20} color={colors.muted} />
+            <Text style={{ fontFamily: fonts.pixel, fontSize: 18, color: colors.ink }}>Henüz puan yok</Text>
+            <Small style={{ textAlign: 'center' }}>İlk puanı veren sen ol: fiyat, ders, porsiyon, ortam.</Small>
+          </View>
+        )}
       </View>
 
       {/* Kampanya şeridi kartın en altına yapışır; yoksa boşluk kalır, kart boyu yine eşit olur. */}

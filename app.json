@@ -13,7 +13,7 @@
     "android": {
       "package": "com.ugrak.app",
       "adaptiveIcon": {
-        "backgroundColor": "#2F6FDE",
+        "backgroundColor": "#1E3A8A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -46,7 +46,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#2F6FDE"
+          "backgroundColor": "#1E3A8A"
         }
       ],
       [

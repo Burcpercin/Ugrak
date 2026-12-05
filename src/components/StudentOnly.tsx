@@ -61,7 +61,7 @@ export function StudentOnly({ what, children }: { what: string; children: React.
 
   if (access === 'expired') {
     return (
-      <Box bg={colors.orangeSoft} style={{ marginBottom: 12 }}>
+      <Box bg={colors.amberSoft} style={{ marginBottom: 12 }}>
         <IconTitle icon="lock" style={{ marginBottom: 4 }}>Doğrulaman yenilenmeli</IconTitle>
         <P style={{ fontSize: 14, marginBottom: 10 }}>
           {what[0].toLocaleUpperCase('tr') + what.slice(1)} için yıllık öğrenci doğrulamanı yenilemen gerekiyor. Okul
@@ -93,7 +93,7 @@ export function AccessStrip() {
   const pathname = usePathname();
   if (access === 'student' && daysLeft <= REVERIFY_WINDOW_DAYS) {
     return (
-      <Box bg={colors.orangeSoft} style={{ marginBottom: 16 }} padded={false}>
+      <Box bg={colors.amberSoft} style={{ marginBottom: 16 }} padded={false}>
         <Row style={{ padding: 12, gap: 12, justifyContent: 'space-between', flexWrap: 'wrap' }}>
           <View style={{ flex: 1, minWidth: 200 }}>
             <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink, letterSpacing: 1 }}>
@@ -148,7 +148,7 @@ export function AccessStrip() {
   }
   const expired = access === 'expired';
   return (
-    <Box bg={expired ? colors.orangeSoft : colors.blueSoft} style={{ marginBottom: 16 }} padded={false}>
+    <Box bg={expired ? colors.amberSoft : colors.blueSoft} style={{ marginBottom: 16 }} padded={false}>
       <Row style={{ padding: 12, gap: 12, justifyContent: 'space-between', flexWrap: 'wrap' }}>
         <View style={{ flex: 1, minWidth: 200 }}>
           <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink, letterSpacing: 1 }}>
