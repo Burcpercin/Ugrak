@@ -41,9 +41,9 @@ const LIGHT = {
 // olduğu için açık; vurgu (limon) koyu zeytine çekildi ki üstündeki açık yazı okunsun.
 // Yazı/zemin karşıtlığı en az 4.5:1.
 const DARK: typeof LIGHT = {
-  bg: '#151C31',
-  paper: '#1B233A',
-  card: '#222B46',
+  bg: '#252F4C',
+  paper: '#1A2139',
+  card: '#151B2E',
   ink: '#EEF1FA',
   muted: '#A3A9C2',
   line: '#EEF1FA',
