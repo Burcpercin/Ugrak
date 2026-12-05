@@ -80,7 +80,28 @@ export function parseMapMessage(raw: unknown): MapOutbound | null {
  * @param interactive false: küçük harita (kaydırma/yakınlaştırma kapalı, dokununca büyür)
  * @param bridge 'web' (iframe, window.parent) | 'native' (ReactNativeWebView)
  */
-export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native') {
+/**
+ * Harita karolarını Uğrak temasına uydurmak için CSS filtresi. Karolar OpenStreetMap'ten
+ * aynen gelir (ek servis/izleme yok); sadece tarayıcıda renkleri dönüştürülür.
+ *  - Açık tema: soluk, hafif lacivert tonlu harita → pinler ve limon kampanyalar öne çıkar
+ *  - Koyu tema: renkleri ters çevrilmiş gece laciverti harita
+ * Pinler (marker pane) filtrelenmez, kendi renklerinde kalır.
+ */
+const TILE_FILTER = {
+  light: 'grayscale(1) sepia(0.22) hue-rotate(185deg) saturate(1.5) brightness(1.04) contrast(0.9)',
+  dark: 'invert(0.92) grayscale(1) sepia(0.8) hue-rotate(190deg) saturate(3) brightness(0.6) contrast(1.1)',
+};
+
+export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native', dark = false) {
+  const bg = dark ? '#151B2E' : '#E6EAF5';
+  const themeCss = dark
+    ? `.leaflet-control-attribution { background: rgba(21,27,46,.85) !important; color: #A3A9C2; }
+  .leaflet-control-attribution a { color: #9DB4FF; }
+  .leaflet-bar a, .leaflet-bar a:hover { background: #151B2E; color: #EEF1FA; border-bottom-color: #343E5C; }
+  .leaflet-bar { border: 2px solid #EEF1FA !important; box-shadow: 2px 2px 0 #EEF1FA !important; border-radius: 0 !important; }
+  .lg-btn, .lg { background: #151B2E; color: #EEF1FA; border-color: #EEF1FA; box-shadow: 2px 2px 0 #EEF1FA; }`
+    : `.leaflet-bar { border: 2px solid #14182B !important; box-shadow: 2px 2px 0 #14182B !important; border-radius: 0 !important; }
+  .leaflet-bar a { color: #14182B; }`;
   return `<!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -88,7 +109,10 @@ export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native') {
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="stylesheet" href="${LEAFLET_CSS}" integrity="${LEAFLET_CSS_SRI}" crossorigin="">
 <style>
-  html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #E4E6EF; }
+  html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: ${bg}; }
+  .leaflet-container { background: ${bg}; }
+  .leaflet-tile-pane { filter: ${dark ? TILE_FILTER.dark : TILE_FILTER.light}; }
+  .leaflet-bar a { border-radius: 0 !important; }
   .leaflet-container { font-family: Arial, Helvetica, sans-serif; }
   .leaflet-control-attribution { font-size: 10px; }
   /* Mekan pini: kategori ikonu + köşede puan, alttaki uç tam yeri gösterir */
@@ -134,6 +158,7 @@ export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native') {
   .lg-sw { width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #14182B; flex: none; }
   #err { display: none; position: absolute; inset: 0; align-items: center; justify-content: center;
          font: 14px Arial, sans-serif; color: #5B6178; text-align: center; padding: 12px; }
+  ${themeCss}
 </style>
 </head>
 <body>

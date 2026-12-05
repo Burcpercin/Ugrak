@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
+import { activeTheme } from '@/theme';
 import { buildMapHtml, parseMapMessage, type MapInbound, type MapOutbound } from './mapHtml';
 
 // OpenStreetMap kuralı: uygulama kendini tanıtmalı (User-Agent'a eklenir).
@@ -22,7 +23,9 @@ export function MapFrame({
   // Kütüphanenin tip tanımı ref'i doğrudan kabul etmiyor; sadece injectJavaScript kullanılıyor.
   const ref = useRef<{ injectJavaScript: (js: string) => void } | null>(null);
   const [ready, setReady] = useState(false);
-  const html = useMemo(() => buildMapHtml(interactive, 'native'), [interactive]);
+  // Tema değişince ekran yeniden kurulur (Stack key), harita da yeni renklerle açılır
+  const dark = activeTheme === 'koyu';
+  const html = useMemo(() => buildMapHtml(interactive, 'native', dark), [interactive, dark]);
 
   useEffect(() => {
     if (!ready) return;

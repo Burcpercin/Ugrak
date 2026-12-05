@@ -5,7 +5,7 @@
 //   orange      → vurgu (limon): kampanyalar, "Kayıt ol", seçili sekme ZEMİNİ
 //                 (üstüne her zaman ink yazılır; yazı/ikon rengi olarak accentText kullan)
 //   yellow      → puan ve durum için amber (3-4 arası puan, "beklemede" vb.)
-//   amberSoft   → uyarı kutuları (süresi dolan doğrulama, uyarı bildirimi…)
+//   amberSoft   → uyarı kutuları (süresi dolan doğrulama, uyarı bildirimi…); paletle uyumlu açık limon
 
 const LIGHT = {
   bg: '#E6EAF5',
@@ -27,7 +27,7 @@ const LIGHT = {
   yellow: '#F0B429',
   /** Demo/sunum kutuları */
   yellowSoft: '#EEFAC8',
-  amberSoft: '#FFF0D1',
+  amberSoft: '#EDF9C9',
   grey: '#DCE1EE',
   /** İnce ayraç çizgileri */
   divider: '#D8DDEA',
@@ -58,7 +58,7 @@ const DARK: typeof LIGHT = {
   redSoft: '#47201D',
   yellow: '#8A6410',
   yellowSoft: '#243114',
-  amberSoft: '#3D2F12',
+  amberSoft: '#2F3D14',
   grey: '#2F3854',
   divider: '#343E5C',
   night: '#0A0E1A',

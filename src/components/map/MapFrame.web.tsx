@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { activeTheme } from '@/theme';
 import { buildMapHtml, parseMapMessage, type MapInbound, type MapOutbound } from './mapHtml';
 
 /** Web: harita sayfası iframe içinde. Tarayıcı OpenStreetMap'e site adresini (Referer) kendisi gönderir. */
@@ -15,7 +16,9 @@ export function MapFrame({
 }) {
   const ref = useRef<HTMLIFrameElement | null>(null);
   const [ready, setReady] = useState(false);
-  const html = useMemo(() => buildMapHtml(interactive, 'web'), [interactive]);
+  // Tema değişince ekran yeniden kurulur (Stack key), harita da yeni renklerle açılır
+  const dark = activeTheme === 'koyu';
+  const html = useMemo(() => buildMapHtml(interactive, 'web', dark), [interactive, dark]);
   const onMsg = useRef(onMessage);
   onMsg.current = onMessage;
 
