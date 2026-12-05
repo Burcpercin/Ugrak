@@ -335,7 +335,7 @@ function Ozet({ d }: { d: OwnerDashboard }) {
 
   return (
     <>
-      <Row style={{ flexWrap: 'wrap', gap: 12 }}>
+      <Row style={{ alignItems: 'stretch', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
         <Kpi label="Bugün kullanılan kod" value={String(today)} bg={colors.orangeSoft} />
         <Kpi label="Son 7 gün" value={String(week)} note={`son 30 gün: ${used.length}`} />
         <Kpi label="Yürürlükteki kampanya" value={`${live.length}/${MAX_LIVE_CAMPAIGNS}`} />
@@ -704,7 +704,7 @@ function Bilgiler({ v, onSaved }: { v: OwnerVenue; onSaved: () => Promise<void> 
     <>
       <Box>
         {rows.map(([k, val]) => (
-          <Row key={k} style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: '#e2dacb', gap: 12, alignItems: 'flex-start' }}>
+          <Row key={k} style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.divider, gap: 12, alignItems: 'flex-start' }}>
             <Small style={{ width: 120, fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink }}>{k}</Small>
             <P style={{ fontSize: 14, flex: 1 }}>{val}</P>
           </Row>

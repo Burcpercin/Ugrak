@@ -18,9 +18,14 @@ export const CATEGORY_ICON: Record<string, IconName> = {
 };
 
 /** Fotoğraf yoksa kategoriye göre sade bir kapak. */
-export function PhotoPlaceholder({ category, height }: { category: string; height: number }) {
+export function PhotoPlaceholder({ category, height, fill }: { category: string; height: number; fill?: boolean }) {
   return (
-    <View style={{ height, backgroundColor: colors.grey, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+    <View
+      style={[
+        { height, backgroundColor: colors.grey, alignItems: 'center', justifyContent: 'center', gap: 8 },
+        fill && { height: undefined, minHeight: height, flex: 1 },
+      ]}
+    >
       <Icon name={CATEGORY_ICON[category] ?? 'map-pin'} size={Math.round(height / 3.5)} color={colors.muted} strokeWidth={1.5} />
       <Small>{CATEGORY_LABEL[category] ?? ''} · fotoğraf yok</Small>
     </View>
@@ -28,19 +33,30 @@ export function PhotoPlaceholder({ category, height }: { category: string; heigh
 }
 
 /** Mekan sayfası: büyük fotoğraf + küçük resimler. */
-export function PhotoGallery({ photos, category, name }: { photos: VenuePhoto[] | undefined; category: string; name: string }) {
+/** fill: bulunduğu kutunun boş yüksekliğini doldur (masaüstünde yan kutuyla aynı boy). */
+export function PhotoGallery({
+  photos,
+  category,
+  name,
+  fill,
+}: {
+  photos: VenuePhoto[] | undefined;
+  category: string;
+  name: string;
+  fill?: boolean;
+}) {
   const [i, setI] = useState(0);
   const list = photos ?? [];
   useEffect(() => setI(0), [list.length]);
-  if (list.length === 0) return <PhotoPlaceholder category={category} height={220} />;
+  if (list.length === 0) return <PhotoPlaceholder category={category} height={fill ? 220 : 150} fill={fill} />;
   const cur = list[Math.min(i, list.length - 1)];
   return (
-    <View>
+    <View style={fill ? { flex: 1 } : undefined}>
       <Image
         source={{ uri: cur.url }}
         accessibilityLabel={`${name} fotoğrafı ${i + 1}/${list.length}`}
         resizeMode="cover"
-        style={{ width: '100%', height: 260, backgroundColor: colors.grey }}
+        style={[{ width: '100%', height: 260, backgroundColor: colors.grey }, fill && { height: undefined, minHeight: 260, flex: 1 }]}
       />
       {list.length > 1 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }} contentContainerStyle={{ gap: 8 }}>

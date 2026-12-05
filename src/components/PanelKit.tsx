@@ -38,7 +38,7 @@ export function Sheet({
             overflow: 'hidden',
           }}
         >
-          <Row style={{ justifyContent: 'space-between', padding: 16, paddingBottom: 8, borderBottomWidth: 2, borderColor: '#e2dacb' }}>
+          <Row style={{ justifyContent: 'space-between', padding: 16, paddingBottom: 8, borderBottomWidth: 2, borderColor: colors.divider }}>
             <Text style={{ fontFamily: fonts.pixel, fontSize: 24, color: colors.ink, flex: 1 }}>{title}</Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Kapat" hitSlop={10}>
               <Icon name="x" size={22} color={colors.ink} strokeWidth={2.5} />

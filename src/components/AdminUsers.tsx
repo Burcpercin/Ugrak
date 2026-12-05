@@ -286,7 +286,7 @@ export function ModerateSheet({
       {!log ? <Loading /> : null}
       {log && log.length === 0 ? <Small>Bu kullanıcıya daha önce işlem yapılmamış.</Small> : null}
       {(log ?? []).map((m) => (
-        <View key={m.id} style={{ borderTopWidth: 2, borderColor: colors.line, paddingVertical: 6 }}>
+        <View key={m.id} style={{ borderTopWidth: 1, borderColor: colors.divider, paddingVertical: 6 }}>
           <Small style={{ color: colors.ink }}>
             {LOG_LABEL[m.action]}
             {m.action === 'aski' && m.until ? ` (bitiş ${untilText(m.until)})` : ''} · {fmtDateTime(m.created_at)} ·{' '}

@@ -346,7 +346,7 @@ export function Banner({
     warn: colors.orangeSoft,
     error: colors.redSoft,
     ok: colors.greenSoft,
-    demo: '#FFF0A8',
+    demo: colors.yellowSoft,
   }[kind];
   return (
     <View style={[s.banner, { backgroundColor: bg }]}>

@@ -108,13 +108,27 @@ export default function Profil() {
           style={{ marginTop: 12, alignSelf: isWide ? 'stretch' : 'flex-start' }}
         />
       </Box>
+    </View>
+  );
 
+  // ----- Rozetler + ayarlar (masaüstünde sağ sütunda, geniş alanda) -----
+  const settings = (
+    <View style={{ gap: 18 }}>
       <BadgeShelf />
+      <View style={{ flexDirection: isWide ? 'row' : 'column', gap: 18, alignItems: isWide ? 'stretch' : undefined }}>
+        <View style={{ flex: isWide ? 1 : undefined }}>
+          <NotifySettings />
+        </View>
+        <View style={{ flex: isWide ? 1 : undefined }}>
+          <AppearanceSettings />
+        </View>
+      </View>
+    </View>
+  );
 
-      <NotifySettings />
-
-      <AppearanceSettings />
-
+  // ----- Hesap + demo araçları -----
+  const account = (
+    <View style={{ gap: 18 }}>
       <Box bg={colors.paper}>
         <H3 style={{ marginBottom: 6 }}>Hesap</H3>
         <Pressable onPress={() => router.push('/kvkk')}>
@@ -259,10 +273,26 @@ export default function Profil() {
 
   return (
     <StudentPage hasTabBar>
-      <View style={{ flexDirection: isWide ? 'row' : 'column', gap: 28, alignItems: 'flex-start' }}>
-        <View style={{ width: isWide ? 320 : '100%' }}>{left}</View>
-        <View style={column(isWide, 1)}>{right}</View>
-      </View>
+      {isWide ? (
+        <View style={{ flexDirection: 'row', gap: 28, alignItems: 'flex-start' }}>
+          <View style={{ width: 320, gap: 18 }}>
+            {left}
+            {account}
+          </View>
+          <View style={[column(isWide, 1), { gap: 26 }]}>
+            {right}
+            {settings}
+          </View>
+        </View>
+      ) : (
+        // Telefonda: kimlik → favoriler/yorumlar → rozetler/ayarlar → hesap
+        <View style={{ gap: 22 }}>
+          {left}
+          {right}
+          {settings}
+          {account}
+        </View>
+      )}
     </StudentPage>
   );
 }

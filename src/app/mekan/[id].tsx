@@ -180,16 +180,18 @@ function MekanDetay() {
       </Row>
 
       {/* Durum + bildirim */}
-      <Row style={{ flexWrap: 'wrap', gap: 14, marginTop: 10 }}>
+      <Row style={{ flexWrap: 'wrap', columnGap: 18, rowGap: 8, marginTop: 12 }}>
         <OpenBadge hours={v.hours} />
-        <Button
-          small
-          variant="secondary"
-          icon="navigation"
-          title="Yol tarifi"
+        <Pressable
           onPress={() => void openDirections(v.lat, v.lng, dist)}
+          accessibilityRole="link"
           accessibilityHint="Google Maps'te açılır; konumunu Google Maps kendisi kullanır"
-        />
+          hitSlop={8}
+        >
+          <IconText icon="navigation" color={colors.link} size={15} textStyle={{ fontWeight: '700', fontSize: 15, lineHeight: 20 }}>
+            Yol tarifi
+          </IconText>
+        </Pressable>
         {canReport ? (
           <Pressable
             onPress={() => {
@@ -213,14 +215,13 @@ function MekanDetay() {
     </View>
   );
 
-  // ----- Sol sütun: bilgi, puanlar, yorumlar -----
-  const left = (
-    <View style={{ gap: 20 }}>
+  // ----- Bilgi: fotoğraf, puanlar, saatler -----
+  const info = (
       <View style={{ flexDirection: isWide ? 'row' : 'column', gap: 20, alignItems: 'stretch' }}>
-        <View style={{ ...column(isWide, 1), borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.card }}>
-          <PhotoGallery photos={v.photos} category={v.category} name={v.name} />
+        <Box padded={false} fill={isWide} style={isWide ? column(isWide, 1) : undefined}>
+          <PhotoGallery photos={v.photos} category={v.category} name={v.name} fill={isWide} />
           {v.description ? <P style={{ padding: 12, fontSize: 14 }}>{v.description}</P> : null}
-        </View>
+        </Box>
         <View style={column(isWide, 1.2)}>
           <Box style={isWide ? { height: '100%' } : undefined}>
             <Row style={{ gap: 14, marginBottom: 12 }}>
@@ -246,7 +247,10 @@ function MekanDetay() {
           </Box>
         </View>
       </View>
+  );
 
+  // ----- Yorumlar -----
+  const reviewList = (
       <View>
         <H2 style={{ marginBottom: 12 }}>Yorumlar ({reviews.length})</H2>
         {modMsg ? <Banner kind={modMsg.kind} text={modMsg.text} /> : null}
@@ -415,7 +419,6 @@ function MekanDetay() {
           );
         })}
       </View>
-    </View>
   );
 
   // ----- Sağ sütun: kampanyalar ve puan formu -----
@@ -448,10 +451,22 @@ function MekanDetay() {
   return (
     <>
       {header}
-      <View style={{ flexDirection: isWide ? 'row' : 'column', gap: 28, alignItems: 'flex-start' }}>
-        <View style={column(isWide, 1.6)}>{isWide ? left : right}</View>
-        <View style={column(isWide, 1)}>{isWide ? right : left}</View>
-      </View>
+      {isWide ? (
+        <View style={{ flexDirection: 'row', gap: 28, alignItems: 'flex-start' }}>
+          <View style={[column(isWide, 1.6), { gap: 20 }]}>
+            {info}
+            {reviewList}
+          </View>
+          <View style={column(isWide, 1)}>{right}</View>
+        </View>
+      ) : (
+        // Telefonda: önce mekanın bilgisi, sonra kampanya + puan formu, en son yorumlar
+        <View style={{ gap: 20 }}>
+          {info}
+          {right}
+          {reviewList}
+        </View>
+      )}
       <CampaignCodeModal campaign={codeFor} venueName={v.name} onClose={() => setCodeFor(null)} />
       <ReportSheet
         visible={!!reportReview}

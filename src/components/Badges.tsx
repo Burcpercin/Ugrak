@@ -39,7 +39,9 @@ export function BadgeShelf() {
             accessible
             accessibilityLabel={`${b.label}: ${b.earned ? 'kazanıldı' : `${b.have}/${b.goal}, ${b.hint}`}`}
             style={{
-              width: 104,
+              flexGrow: 1,
+              flexBasis: 92,
+              maxWidth: 160,
               alignItems: 'center',
               padding: 8,
               borderWidth: 3,

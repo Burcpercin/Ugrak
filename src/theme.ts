@@ -16,6 +16,10 @@ const LIGHT = {
   red: '#D9443A',
   redSoft: '#FBDCD9',
   yellow: '#F7C548',
+  /** Demo/sunum kutuları */
+  yellowSoft: '#FFF0A8',
+  /** İnce ayraç çizgileri */
+  divider: '#E2DACB',
   grey: '#E7E1D6',
   /** Her iki temada da koyu kalan yüzey (panel kenar çubuğu, tablo başlığı) */
   night: '#1B1B1B',
@@ -42,6 +46,8 @@ const DARK: typeof LIGHT = {
   red: '#B8362D',
   redSoft: '#47201D',
   yellow: '#6E5714',
+  yellowSoft: '#3A3216',
+  divider: '#3A3A48',
   grey: '#34343F',
   night: '#0B0B10',
   link: '#8DB3FF',

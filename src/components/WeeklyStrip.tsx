@@ -7,6 +7,7 @@ import { distanceMeters } from '@/lib/universities';
 import { colors, fonts } from '@/theme';
 import { Icon, IconText } from './Icon';
 import { Small } from './ui';
+import { useLayout } from '@/lib/useLayout';
 
 /** Kampüse "yakın" sayılan mesafe: bu çevredeki mekanlar sıralanır. */
 export const WEEKLY_RADIUS_M = 5000;
@@ -23,6 +24,8 @@ export function WeeklyStrip({
   origin: { lat: number; lng: number; label: string } | null;
 }) {
   const router = useRouter();
+  const { width } = useLayout();
+  const isWide = width >= 1100;
   const [rows, setRows] = useState<WeeklyVenue[] | null>(null);
   useEffect(() => {
     let alive = true;
@@ -61,7 +64,8 @@ export function WeeklyStrip({
       <Small style={{ marginBottom: 8 }}>
         Son 7 günün yorum ve kampanya kodu sayısına göre{origin ? ` · ${origin.label} çevresi (5 km)` : ''}
       </Small>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 10, paddingBottom: 6 }}>
+      {/* Masaüstünde satıra sığar (kesik kart görünmez); telefonda yana kayar */}
+      <Wrap wide={isWide}>
         {top.map(({ r, v }, i) => (
           <Pressable
             key={v.id}
@@ -69,7 +73,7 @@ export function WeeklyStrip({
             accessibilityRole="link"
             accessibilityLabel={`${i + 1}. ${v.name}, bu hafta ${r.reviews_7d} yorum, ${r.codes_7d} kod`}
             style={{
-              width: 200,
+              ...(isWide ? { flex: 1, minWidth: 0 } : { width: 200 }),
               flexDirection: 'row',
               gap: 10,
               alignItems: 'center',
@@ -104,7 +108,16 @@ export function WeeklyStrip({
             </View>
           </Pressable>
         ))}
-      </ScrollView>
+      </Wrap>
     </View>
+  );
+}
+
+function Wrap({ wide, children }: { wide: boolean; children: React.ReactNode }) {
+  if (wide) return <View style={{ flexDirection: 'row', gap: 12, paddingBottom: 6 }}>{children}</View>;
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 10, paddingBottom: 6 }}>
+      {children}
+    </ScrollView>
   );
 }

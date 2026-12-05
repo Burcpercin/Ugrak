@@ -65,6 +65,18 @@ export function VenueCard({
               {meta}
             </Small>
           </View>
+          {/* Yol tarifi: Google Maps'i açar (sadece mekanın konumu gider) */}
+          <Pressable
+            onPress={() => void openDirections(v.lat, v.lng, distance)}
+            hitSlop={8}
+            accessibilityRole="link"
+            accessibilityLabel={`${v.name} için yol tarifi`}
+            accessibilityHint="Google Maps'te açılır"
+            {...({ title: 'Yol tarifi (Google Maps)' } as object)}
+            style={{ paddingTop: 2 }}
+          >
+            <Icon name="navigation" size={21} color={colors.link} />
+          </Pressable>
           <Pressable
             onPress={onToggleFavorite}
             hitSlop={10}
@@ -87,17 +99,6 @@ export function VenueCard({
           <IconText icon="message-square">
             {v.stats.review_count > 0 ? `${v.stats.review_count} öğrenci yorumu` : 'Henüz yorum yok'}
           </IconText>
-          <Pressable
-            onPress={() => void openDirections(v.lat, v.lng, distance)}
-            accessibilityRole="link"
-            accessibilityLabel={`${v.name} için yol tarifi`}
-            accessibilityHint="Google Maps'te açılır"
-            hitSlop={8}
-          >
-            <IconText icon="navigation" color={colors.link} textStyle={{ fontWeight: '700' }}>
-              Yol tarifi
-            </IconText>
-          </Pressable>
         </View>
 
         {tags.length > 0 ? <TagList tags={tags} style={{ marginTop: 10 }} /> : null}

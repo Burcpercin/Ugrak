@@ -430,9 +430,12 @@ function Mekanlar() {
       <LoadState error={error} loading={!data} onRetry={reload} />
       {data ? <Small style={{ marginBottom: 8 }}>{list.length} mekan</Small> : null}
       {list.map((v) => (
-        <Box key={v.id} style={{ marginBottom: 12 }} bg={v.is_active ? colors.card : colors.paper}>
+        <Box key={v.id} style={{ marginBottom: 10 }} bg={v.is_active ? colors.card : colors.paper}>
+          {/* Geniş ekranda bilgi solda, işlemler sağda; dar ekranda alt alta */}
+          <Row style={{ gap: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 320 }}>
           <Row style={{ gap: 8, flexWrap: 'wrap' }}>
-            <H3>{v.name}</H3>
+            <H3 style={{ fontSize: 19 }}>{v.name}</H3>
             <Badge text={v.is_active ? 'AÇIK' : 'KAPALI'} bg={v.is_active ? colors.greenSoft : colors.grey} />
           </Row>
           <Small style={{ color: colors.ink }}>
@@ -444,10 +447,12 @@ function Mekanlar() {
               ? `${v.owner_name} (${v.owner_email}) · ${v.owner_joined ? 'giriş yaptı' : 'şifresini henüz belirlemedi'}`
               : 'yok'}
           </Small>
-          <Row style={{ gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+          </View>
+          <Row style={{ gap: 8, flexWrap: 'wrap' }}>
             <Button small variant="secondary" title="Düzenle" onPress={() => setEdit(v)} />
             {v.is_active ? (
               <ConfirmButton
+                variant="secondary"
                 title="Kapat"
                 confirmTitle="KAPATILSIN MI?"
                 loading={busy === v.id + 'a'}
@@ -474,8 +479,9 @@ function Mekanlar() {
                 />
               </>
             ) : (
-              <Button small variant="accent" title="Sahip ata" onPress={() => setOwner(v)} />
+              <Button small variant="secondary" icon="user-plus" title="Sahip ata" onPress={() => setOwner(v)} />
             )}
+          </Row>
           </Row>
         </Box>
       ))}
@@ -876,7 +882,7 @@ function Kampusler() {
           <SectionTitle>{universityById(uid)?.name ?? `Üniversite ${uid}`}</SectionTitle>
           {list.map((c) => (
             <Pressable key={c.id} onPress={() => setEdit({ ...c, coords: `${c.lat}, ${c.lng}` })} accessibilityRole="button">
-              <Row style={{ gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderColor: '#e2dacb' }}>
+              <Row style={{ gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.divider }}>
                 <P style={{ flex: 1, fontSize: 14 }}>
                   {c.name}
                   {c.district ? ` · ${c.district}` : ''}
@@ -975,7 +981,7 @@ function Kullanim() {
       ) : null}
       {rows && rows.length > 0 ? (
         <>
-          <Row style={{ gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+          <Row style={{ alignItems: 'stretch', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
             <Kpi label="WEB" value={String(totalWeb)} note="kişi-ekran" />
             <Kpi label="TELEFON" value={String(totalMob)} note="kişi-ekran" />
             <Kpi label="EN ÇOK" value={SCREEN_LABEL[byScreen[0].screen] ?? byScreen[0].screen} />

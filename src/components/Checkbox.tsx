@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { colors, fonts } from '@/theme';
+import { Pressable, View } from 'react-native';
+import { colors } from '@/theme';
 import { Icon } from './Icon';
+import { P } from './ui';
 
 export function Checkbox({
   checked,
@@ -33,7 +34,14 @@ export function Checkbox({
       >
         {checked ? <Icon name="check" size={16} color="#fff" strokeWidth={3} /> : null}
       </View>
-      <View style={{ flex: 1 }}>{children}</View>
+      <View style={{ flex: 1 }}>
+        {/* Düz metin verilirse uygulamanın yazı tipiyle yaz (yoksa web'de serif çıkıyor) */}
+        {typeof children === 'string' ? (
+          <P style={{ fontSize: 15 }}>{children}</P>
+        ) : (
+          children
+        )}
+      </View>
     </Pressable>
   );
 }

@@ -154,7 +154,8 @@ export function PanelShell({
 
 export function Kpi({ label, value, note, bg = colors.card }: { label: string; value: string; note?: string; bg?: string }) {
   return (
-    <Box bg={bg} style={{ flexGrow: 1, flexBasis: 150, minWidth: 140, maxWidth: 320, marginBottom: 12 }}>
+    // Satırda eşit genişlik: masaüstünde 3'lü, telefonda 2'li ızgara (Row alignItems: stretch ile eşit yükseklik)
+    <Box bg={bg} fill style={{ flexGrow: 1, flexBasis: '30%', minWidth: 140 }}>
       <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink }}>{label}</Small>
       <Text style={{ fontWeight: '900', fontSize: 32, color: colors.ink, marginTop: 4 }}>{value}</Text>
       {note ? <Small>{note}</Small> : null}
@@ -173,11 +174,11 @@ export function Table({
   const total = columns.reduce((a, c) => a + c.width, 0);
   return (
     <Box padded={false}>
-      <ScrollView horizontal>
-        <View style={{ minWidth: total }}>
+      <ScrollView horizontal contentContainerStyle={{ flexGrow: 1 }}>
+        <View style={{ minWidth: total, flexGrow: 1 }}>
           <Row style={{ backgroundColor: colors.night, paddingVertical: 8 }}>
             {columns.map((c) => (
-              <Text key={c.key} style={{ width: c.width, paddingHorizontal: 10, color: '#fff', fontFamily: fonts.pixel, fontSize: 16 }}>
+              <Text key={c.key} style={{ flexGrow: c.width, flexBasis: c.width, paddingHorizontal: 10, color: '#fff', fontFamily: fonts.pixel, fontSize: 16 }}>
                 {c.label}
               </Text>
             ))}
@@ -189,11 +190,11 @@ export function Table({
                 paddingVertical: 9,
                 backgroundColor: i % 2 ? colors.paper : colors.card,
                 borderTopWidth: i ? 1 : 0,
-                borderColor: '#d8d0c2',
+                borderColor: colors.divider,
               }}
             >
               {columns.map((c) => (
-                <View key={c.key} style={{ width: c.width, paddingHorizontal: 10 }}>
+                <View key={c.key} style={{ flexGrow: c.width, flexBasis: c.width, paddingHorizontal: 10 }}>
                   {typeof r[c.key] === 'string' || typeof r[c.key] === 'number' ? (
                     <P style={{ fontSize: 14 }}>{r[c.key]}</P>
                   ) : (
