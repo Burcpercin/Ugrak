@@ -167,10 +167,46 @@ function MekanDetay() {
         </Small>
       </Row>
       {offlineAt ? <OfflineBanner at={offlineAt} onRetry={load} /> : null}
-      {/* Ad + favori aynı satırda */}
-      {/* Ad solda; sağda favori ve hemen altında yol tarifi (aynı genişlikte) */}
+      {/* Solda ad + bilgiler + durum (arada boşluk yok); sağda favori ve altında yol tarifi */}
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
-        <H1 style={{ fontSize: isWide ? 46 : 34, flexShrink: 1 }}>{v.name}</H1>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 420 }}>
+          <H1 style={{ fontSize: isWide ? 46 : 34 }}>{v.name}</H1>
+          {/* Bilgi satırı: her bilgi kendi ikonuyla, sığmazsa alt satıra geçer */}
+          <Row style={{ flexWrap: 'wrap', columnGap: 18, rowGap: 6, marginTop: 8 }}>
+            <IconText icon={CATEGORY_ICON[v.category] ?? 'store'} style={{ maxWidth: '100%' }} textStyle={{ fontSize: 14, lineHeight: 19 }}>
+              {`${CATEGORY_LABEL[v.category] ?? v.category} · ${priceText(v.price_level)}`}
+            </IconText>
+            <IconText icon="map-pin" style={{ maxWidth: '100%' }} textStyle={{ fontSize: 14, lineHeight: 19 }}>
+              {`${v.district}${v.address ? `, ${v.address}` : ''}`}
+            </IconText>
+            {dist != null ? (
+              <IconText icon="footprints" style={{ maxWidth: '100%' }} textStyle={{ fontSize: 14, lineHeight: 19 }}>
+                {`${formatDistance(dist)}${dist < 3000 ? ` · ~${Math.max(1, Math.round(dist / 80))} dk yürüyüş` : ''} · ${
+                  origin?.source === 'gps' ? 'sana göre' : `${origin?.label} konumuna göre`
+                }`}
+              </IconText>
+            ) : null}
+          </Row>
+
+          {/* Durum + bildirim */}
+          <Row style={{ flexWrap: 'wrap', columnGap: 18, rowGap: 8, marginTop: 12 }}>
+            <OpenBadge hours={v.hours} />
+            {canReport ? (
+              <Pressable
+                onPress={() => {
+                  setReportMsg(null);
+                  setReportVenue(true);
+                }}
+                accessibilityRole="button"
+                hitSlop={8}
+              >
+                <IconText icon="flag" textStyle={{ textDecorationLine: 'underline' }}>
+                  Bilgi yanlış mı? Bildir
+                </IconText>
+              </Pressable>
+            ) : null}
+          </Row>
+        </View>
         <View style={{ gap: 8, minWidth: 176, flexDirection: isWide ? 'column' : 'row', flexWrap: 'wrap' }}>
           <Button
             small
@@ -188,42 +224,6 @@ function MekanDetay() {
             accessibilityHint="Google Maps'te açılır; konumunu Google Maps kendisi kullanır"
           />
         </View>
-      </Row>
-
-      {/* Bilgi satırı: her bilgi kendi ikonuyla, sığmazsa alt satıra geçer */}
-      <Row style={{ flexWrap: 'wrap', columnGap: 18, rowGap: 6, marginTop: 8 }}>
-        <IconText icon={CATEGORY_ICON[v.category] ?? 'store'} style={{ maxWidth: '100%' }} textStyle={{ fontSize: 14, lineHeight: 19 }}>
-          {`${CATEGORY_LABEL[v.category] ?? v.category} · ${priceText(v.price_level)}`}
-        </IconText>
-        <IconText icon="map-pin" style={{ maxWidth: '100%' }} textStyle={{ fontSize: 14, lineHeight: 19 }}>
-          {`${v.district}${v.address ? `, ${v.address}` : ''}`}
-        </IconText>
-        {dist != null ? (
-          <IconText icon="footprints" style={{ maxWidth: '100%' }} textStyle={{ fontSize: 14, lineHeight: 19 }}>
-            {`${formatDistance(dist)}${dist < 3000 ? ` · ~${Math.max(1, Math.round(dist / 80))} dk yürüyüş` : ''} · ${
-              origin?.source === 'gps' ? 'sana göre' : `${origin?.label} konumuna göre`
-            }`}
-          </IconText>
-        ) : null}
-      </Row>
-
-      {/* Durum + bildirim */}
-      <Row style={{ flexWrap: 'wrap', columnGap: 18, rowGap: 8, marginTop: 12 }}>
-        <OpenBadge hours={v.hours} />
-        {canReport ? (
-          <Pressable
-            onPress={() => {
-              setReportMsg(null);
-              setReportVenue(true);
-            }}
-            accessibilityRole="button"
-            hitSlop={8}
-          >
-            <IconText icon="flag" textStyle={{ textDecorationLine: 'underline' }}>
-              Bilgi yanlış mı? Bildir
-            </IconText>
-          </Pressable>
-        ) : null}
       </Row>
       {reportMsg?.where === 'venue' ? (
         <View style={{ marginTop: 10 }}>
