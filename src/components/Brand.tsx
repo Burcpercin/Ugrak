@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
-import { LIME, colors, fonts } from '@/theme';
+import { colors, fonts } from '@/theme';
 import { Avatar } from './Avatar';
 import { Badge, Row } from './ui';
 import { isDemo } from '@/lib/api';
@@ -60,7 +60,7 @@ export function Logo({ size = 44, onDark }: { size?: number; onDark?: boolean })
     >
       <CupMark size={Math.round(size * 1.15)} onDark={onDark} />
       <Text style={{ fontFamily: fonts.pixel, fontSize: size * 1.1, lineHeight: size * 1.2, color: onDark ? '#FFFFFF' : colors.ink, letterSpacing: 1 }}>
-        u<Text style={{ color: onDark ? LIME : colors.link }}>ğ</Text>rak
+        uğrak
       </Text>
     </View>
   );
