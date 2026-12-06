@@ -3,6 +3,8 @@
 // dile çevrilir (src/i18n). Kullanıcının yazdığı metinler için <Text raw> kullanılır.
 import React, { forwardRef } from 'react';
 import {
+  Platform,
+  StyleSheet,
   Pressable as RNPressable,
   Text as RNText,
   TextInput as RNTextInput,
@@ -11,6 +13,7 @@ import {
   type TextProps,
 } from 'react-native';
 import { getLang, tr } from '@/i18n';
+import { fonts } from '@/theme';
 
 function translateChildren(children: React.ReactNode): React.ReactNode {
   if (getLang() === 'tr') return children;
@@ -23,10 +26,37 @@ const trOpt = (s: unknown) => (typeof s === 'string' ? tr(s) : (s as undefined))
 
 export type AppTextProps = TextProps & { /** Kullanıcı içeriği: çevrilmez */ raw?: boolean };
 
+// Pixel yazı tipinde (Jersey 10) bazı işaretler yok; tarayıcı/telefon başka bir yazı tipinden
+// alınca bozuk görünür (ör. ₺). Bu karakterler pixel metnin içinde sade bir yazı tipiyle çizilir.
+const MISSING_IN_PIXEL = /([₺€])/;
+const FALLBACK_FONT = Platform.select({ web: 'Arial, Helvetica, sans-serif', ios: 'System', default: 'sans-serif' });
+
+function fixPixelGlyphs(children: React.ReactNode): React.ReactNode {
+  const fix = (c: React.ReactNode, key?: number): React.ReactNode => {
+    if (typeof c !== 'string' || !MISSING_IN_PIXEL.test(c)) return c;
+    return (
+      <React.Fragment key={key}>
+        {c.split(MISSING_IN_PIXEL).map((part, i) =>
+          MISSING_IN_PIXEL.test(part) ? (
+            <RNText key={i} style={{ fontFamily: FALLBACK_FONT, fontWeight: '700' }}>
+              {part}
+            </RNText>
+          ) : (
+            part
+          ),
+        )}
+      </React.Fragment>
+    );
+  };
+  return Array.isArray(children) ? children.map((c, i) => fix(c, i)) : fix(children);
+}
+
 export const Text = forwardRef<React.ComponentRef<typeof RNText>, AppTextProps>(function Text({ children, raw, accessibilityLabel, ...rest }, ref) {
+  let content = raw ? children : translateChildren(children);
+  if (StyleSheet.flatten(rest.style)?.fontFamily === fonts.pixel) content = fixPixelGlyphs(content);
   return (
     <RNText ref={ref} accessibilityLabel={raw ? accessibilityLabel : trOpt(accessibilityLabel)} {...rest}>
-      {raw ? children : translateChildren(children)}
+      {content}
     </RNText>
   );
 });

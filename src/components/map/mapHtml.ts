@@ -115,7 +115,13 @@ export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native', dar
   .me-dot { box-shadow: 0 0 0 2px #9DB4FF; }
   .lg-sw { border-color: #9DB4FF; }`
     : `.leaflet-bar { border: 2px solid #14182B !important; box-shadow: 2px 2px 0 #14182B !important; border-radius: 0 !important; }
-  .leaflet-bar a { color: #14182B; }`;
+  .leaflet-bar a { color: #14182B; }
+  /* Açık temada pin çerçeveleri paletin koyu mavisi (koyu temadaki açık maviyle eş); seçili pin siyah + limon gölge */
+  .vp-head { border-color: #1E3A8A; box-shadow: 3px 3px 0 #1E3A8A; }
+  .vp-tip { border-top-color: #1E3A8A; }
+  .vp-score { border-color: #1E3A8A; }
+  .vp.sel .vp-head { border-color: #14182B; box-shadow: 3px 3px 0 #C6F432; }
+  .vp.sel .vp-tip { border-top-color: #14182B; }`;
   return `<!DOCTYPE html>
 <html lang="tr">
 <head>
