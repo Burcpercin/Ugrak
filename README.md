@@ -245,4 +245,4 @@ docs/                     Gereksinim analizi
 - Harita (Keşfet): Leaflet + OpenStreetMap; API anahtarı yok. Leaflet sabit sürümle ve bütünlük kontrolüyle (SRI) yüklenir,
   mekan adları haritaya metin olarak yazılır (HTML çalışmaz), konum cihazdan çıkmaz. Telefonda harita içinde başka sayfaya
   gidilemez; OpenStreetMap kuralı gereği uygulama kendini tanıtır (User-Agent) ve atıf her zaman görünür.
-- Bilinen kısıt: personel e-postaları da `.edu.tr` olduğundan, öğrenci alt alan adı kullanmayan üniversitelerde personel ayırt edilemez. Bkz. gereksinim analizi, Riskler.
+- Bilinen kısıt: personel e-postaları da `.edu.tr` olduğundan, öğrenci alt alan adı kullanmayan üniversitelerde personel ayırt edilemez. Bkz. gereksinim analizi, Riskler...
