@@ -178,6 +178,19 @@ Mail şablonu fonksiyonun içinde; önizlemesi `supabase/email-templates/7-dogru
 4. Sahip linke dokunur, şifresini belirler ve **Mekan paneli**ne düşer: kod doğrulama (telefonda QR), kampanyalar,
    puanlar, yorumlar.
 
+## Testler
+
+```
+npm test             # hepsi: tip kontrolü + birim testleri + veritabanı testi
+npm run test:unit    # sadece birim testleri
+```
+
+Birim testleri (`tests/unit/`) ek paket kurmadan Node'un kendi test aracıyla TypeScript kodunu doğrudan çalıştırır:
+saatler (açık/kapalı, gece yarısını geçen saatler), konum yapıştırma, kampanya/mekan kuralları, edu e-posta kontrolü,
+küfür filtresi, etiketler, karakter, base64, arama ve Supabase hata mesajları. `sql-uyum.test.mjs` iki yerde yazılı
+kuralların (TS ve SQL) aynı kaldığını denetler: küfür normalleştirmesi ve listesi, saat kuralı, etiketler, şikayet
+nedenleri, ekran adları. Birini değiştirip diğerini unutursan bu test kırmızı olur.
+
 ## Veritabanı erişim testi
 
 ```

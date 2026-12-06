@@ -52,7 +52,7 @@ export function istanbulNow(now = new Date()) {
 export type OpenState =
   | { known: false }
   | { known: true; open: true; until: string | null } // until null = 24 saat
-  | { known: true; open: false; next: { day: DayKey; at: string } | null };
+  | { known: true; open: false; next: { day: DayKey; at: string; /** kaç gün sonra (0 = bugün, 7 = gelecek hafta aynı gün) */ inDays: number } | null };
 
 /** Şu an açık mı? Kapalıysa bir sonraki açılış. */
 export function openState(hours: WeekHours | null | undefined, now = new Date()): OpenState {
@@ -70,12 +70,12 @@ export function openState(hours: WeekHours | null | undefined, now = new Date())
     const [o, c] = today.map(toMin);
     if (o === 0 && c === 24 * 60) return { known: true, open: true, until: null };
     if (c > o ? minute >= o && minute < c : minute >= o) return { known: true, open: true, until: today[1] };
-    if (minute < o) return { known: true, open: false, next: { day: DAYS[day], at: today[0] } };
+    if (minute < o) return { known: true, open: false, next: { day: DAYS[day], at: today[0], inDays: 0 } };
   }
   for (let i = 1; i <= 7; i++) {
     const d = DAYS[(day + i) % 7];
     const h = hours[d];
-    if (h) return { known: true, open: false, next: { day: d, at: h[0] } };
+    if (h) return { known: true, open: false, next: { day: d, at: h[0], inDays: i } };
   }
   return { known: true, open: false, next: null };
 }
@@ -84,13 +84,14 @@ export function openState(hours: WeekHours | null | undefined, now = new Date())
  * Kısa durum metni: "Açık · kapanış 23:00", "Kapalı · açılış yarın 09:00".
  * (Saatten sonra ek kullanılmaz: "23:00'e / 02:00'ye" gibi ekler saate göre değişir.)
  */
-export function openLabel(s: OpenState, now = new Date()): string | null {
+export function openLabel(s: OpenState): string | null {
   if (!s.known) return null;
   if (s.open) return s.until ? `Açık · kapanış ${s.until}` : 'Açık · 24 saat';
   if (!s.next) return 'Kapalı';
-  const today = DAYS[istanbulNow(now).day];
-  const tomorrow = DAYS[(istanbulNow(now).day + 1) % 7];
-  const when = s.next.day === today ? 'bugün' : s.next.day === tomorrow ? 'yarın' : DAY_LABEL[s.next.day];
+  // inDays kullanılır: haftada tek gün açık bir mekan kapandıktan sonra "bugün" değil
+  // "gelecek Pazartesi" yazmalı.
+  const { inDays, day } = s.next;
+  const when = inDays === 0 ? 'bugün' : inDays === 1 ? 'yarın' : inDays === 7 ? `gelecek ${DAY_LABEL[day]}` : DAY_LABEL[day];
   return `Kapalı · açılış ${when} ${s.next.at}`;
 }
 

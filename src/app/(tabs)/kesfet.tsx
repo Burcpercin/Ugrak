@@ -13,6 +13,7 @@ import { VenueCard } from '@/components/VenueCard';
 import { WeeklyStrip } from '@/components/WeeklyStrip';
 import { Icon, IconText } from '@/components/Icon';
 import { openState } from '@/lib/hours';
+import { matchesSearch } from '@/lib/search';
 import { TAGS } from '@/lib/tags';
 import { VenueMap } from '@/components/map/VenueMap';
 import { Banner, Box, Button, Chip, H1, H2, H3, Loading, P, Row, Small } from '@/components/ui';
@@ -54,7 +55,6 @@ export default function Kesfet() {
 
   const list = useMemo(() => {
     if (!venues) return [];
-    const needle = q.trim().toLocaleLowerCase('tr');
     const items = venues
       .filter((v) => !cat || v.category === cat)
       // Seçilen her özelliği en az bir öğrencinin işaretlediği mekanlar
@@ -64,12 +64,7 @@ export default function Kesfet() {
         const st = openState(v.hours);
         return st.known && st.open;
       })())
-      .filter(
-        (v) =>
-          !needle ||
-          v.name.toLocaleLowerCase('tr').includes(needle) ||
-          v.district.toLocaleLowerCase('tr').includes(needle),
-      )
+      .filter((v) => matchesSearch(q, v.name, v.district))
       .map((v) => ({ v, d: origin ? distanceMeters(origin.lat, origin.lng, v.lat, v.lng) : null }))
       .filter((x) => radius == null || x.d == null || x.d <= radius);
     items.sort((a, b) => {

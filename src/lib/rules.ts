@@ -29,6 +29,10 @@ export function inIstanbul(lat: number, lng: number) {
  */
 export function parseLatLng(text: string): { lat: number; lng: number } | null {
   const t = text.trim();
+  // Mekan bağlantısında asıl pin "!3d<lat>!4d<lng>" kısmındadır; "@lat,lng" sadece haritanın
+  // ekran merkezidir ve yakınlaştırmaya göre pinden yüzlerce metre kayabilir.
+  const pin = t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  if (pin) return { lat: Number(pin[1]), lng: Number(pin[2]) };
   const at = t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
   if (at) return { lat: Number(at[1]), lng: Number(at[2]) };
   const q = t.match(/[?&](?:q|query|ll)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/);

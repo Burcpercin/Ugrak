@@ -31,7 +31,8 @@ export function useVenues() {
       if (cached) {
         const now = Date.now();
         setVenues(cached.data.map((v) => ({ ...v, campaigns: v.campaigns.filter((c) => new Date(c.ends_at).getTime() > now) })));
-        if (!guest) setFavorites((await readCache<string[]>('favorites'))?.data ?? []);
+        // Misafirin favorileri zaten cihazda; hesabınkiler son kayıtlı kopyadan
+        setFavorites(guest ? await loadFavorites(true).catch(() => []) : ((await readCache<string[]>('favorites'))?.data ?? []));
         setOfflineAt(cached.at);
         setError(null);
       } else {

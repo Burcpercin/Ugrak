@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { api, errorMessage, isDemo } from '@/lib/api';
 import { CATEGORY_KEYS, inIstanbul, parseLatLng, validateVenue } from '@/lib/rules';
+import { matchesSearch } from '@/lib/search';
 import type { AdminCampus, AdminReport, AdminReview, AdminVenue, Application, ApplicationStatus, InviteResult, UsageRow, VenueInput } from '@/lib/types';
 import { UNIVERSITIES, universityById } from '@/lib/universities';
 import { reportReasonLabel } from '@/lib/reports';
@@ -397,10 +398,7 @@ function Mekanlar() {
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   const list = useMemo(() => {
-    const n = q.trim().toLocaleLowerCase('tr');
-    return (data ?? []).filter(
-      (v) => !n || `${v.name} ${v.district} ${v.owner_email ?? ''}`.toLocaleLowerCase('tr').includes(n),
-    );
+    return (data ?? []).filter((v) => matchesSearch(q, v.name, v.district, v.owner_email));
   }, [data, q]);
 
   async function run(key: string, fn: () => Promise<unknown>, ok: string) {

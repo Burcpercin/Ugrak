@@ -73,14 +73,20 @@ export function CampaignCodeModal({
     setRed(null);
     setError(null);
     if (!campaign) return;
+    // Pencere kapanıp başka kampanya açılırsa eski isteğin cevabı yeni pencereye yazılmasın
+    let alive = true;
     api
       .createRedemption(campaign.id)
-      .then(setRed)
-      .catch((e) => setError(errorMessage(e)));
+      .then((r) => alive && setRed(r))
+      .catch((e) => alive && setError(errorMessage(e)));
+    return () => {
+      alive = false;
+    };
   }, [campaign?.id]);
 
   useEffect(() => {
     if (!red) return;
+    setNow(Date.now()); // pencere önceden açılmışsa sayaç eski saatle başlamasın
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, [red?.id]);

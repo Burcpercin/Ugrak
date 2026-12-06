@@ -38,6 +38,7 @@ import { hoursProblem, normalizeHours } from '../hours';
 import { cleanTags } from '../tags';
 import { preparePhoto, randomId } from '../photos';
 import { AppError } from './errors';
+import { linkErrorText, mapAuthError, mapDbError, parseLinkParams } from './supabaseErrors';
 
 // =====================================================================
 // SUPABASE MODU
@@ -45,66 +46,6 @@ import { AppError } from './errors';
 // tanımlıysa bu katman çalışır. Kurallar (edu kontrolü, yıllık doğrulama,
 // tek yorum, kod süresi) veritabanında da uygulanır: supabase/schema.sql
 // =====================================================================
-
-function mapAuthError(e: { message?: string } | null): never {
-  const msg = e?.message ?? '';
-  if (/database error saving new user/i.test(msg) || /UGRAK_DOMAIN/.test(msg)) {
-    throw new AppError('DOMAIN', 'Bu adres desteklenen bir İstanbul üniversitesine ait değil.');
-  }
-  if (/email not confirmed/i.test(msg)) {
-    throw new AppError('NOT_CONFIRMED', 'E-posta adresin henüz doğrulanmamış. Gelen kutundaki linke tıkla.');
-  }
-  if (/invalid login credentials/i.test(msg)) throw new AppError('CREDENTIALS', 'E-posta ya da şifre hatalı.');
-  if (/already registered/i.test(msg)) throw new AppError('EXISTS', 'Bu e-posta ile zaten bir hesap var.');
-  if (/rate limit|security purposes/i.test(msg)) {
-    throw new AppError('RATE', 'Çok sık deneme yapıldı. Biraz bekleyip tekrar dene.');
-  }
-  if (/token has expired|invalid/i.test(msg)) throw new AppError('OTP', 'Kod hatalı ya da süresi dolmuş.');
-  throw new AppError('UNKNOWN', msg || 'Sunucuya ulaşılamadı.');
-}
-
-function mapDbError(e: { message?: string } | null): never {
-  const msg = e?.message ?? '';
-  const m = msg.match(/UGRAK_[A-Z_]+:\s*(.*)$/);
-  if (m) throw new AppError('DB', m[1]);
-  if (/row-level security/i.test(msg)) {
-    throw new AppError('VERIFY', 'Bu işlem için yetkin yok ya da öğrenci doğrulaman güncel değil.');
-  }
-  if (/permission denied/i.test(msg)) throw new AppError('FORBIDDEN', 'Bu işlem için yetkin yok.');
-  if (/venue_applications_len/.test(msg)) {
-    throw new AppError('DB', 'Başvuru bilgileri çok kısa ya da çok uzun. Alanları kontrol et.');
-  }
-  if (/venues_fields/.test(msg)) {
-    throw new AppError('DB', 'Mekan bilgileri geçersiz: ad 2-80, semt 2-40 karakter ve konum İstanbul içinde olmalı.');
-  }
-  if (/venues_hours_valid/.test(msg)) throw new AppError('DB', 'Saatler geçersiz. Her gün için SS:DD biçiminde açılış ve kapanış gir.');
-  if (/reviews_tags_valid/.test(msg)) throw new AppError('DB', 'En fazla 5 etiket seçebilirsin.');
-  if (/campaigns_fields/.test(msg)) throw new AppError('DB', 'Kampanya başlığı ya da indirim metni geçersiz.');
-  if (/failed to fetch|network/i.test(msg)) throw new AppError('NETWORK', 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.');
-  throw new AppError('DB', msg || 'Veritabanı hatası.');
-}
-
-/** Bir linkin hem ?sorgu hem #parça parametrelerini tek nesnede toplar. */
-function parseLinkParams(link: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  const parts: string[] = [];
-  const q = link.indexOf('?');
-  const h = link.indexOf('#');
-  if (q >= 0) parts.push(link.slice(q + 1, h > q ? h : undefined));
-  if (h >= 0) parts.push(link.slice(h + 1));
-  for (const part of parts) {
-    for (const pair of part.split('&')) {
-      if (!pair) continue;
-      const [k, v = ''] = pair.split('=');
-      try {
-        out[decodeURIComponent(k)] = decodeURIComponent(v.replace(/\+/g, ' '));
-      } catch {
-        out[k] = v;
-      }
-    }
-  }
-  return out;
-}
 
 // Okunacak sütunlar açıkça yazılır: veritabanı owner_id gibi gizli sütunları
 // zaten vermez, select('*') bu yüzden hata döner.
@@ -130,16 +71,6 @@ function normStats(row: any, venueId: string): VenueStats {
     avg_overall: num(row?.avg_overall),
     tag_counts: row?.tag_counts && typeof row.tag_counts === 'object' ? row.tag_counts : {},
   };
-}
-
-/** Mail linkinin hata parametrelerini Türkçe mesaja çevirir. */
-function linkErrorText(p: Record<string, string>): string | null {
-  if (!p.error && !p.error_description && !p.error_code) return null;
-  const all = `${p.error_code ?? ''} ${p.error_description ?? ''}`;
-  if (/expired|otp_expired/i.test(all)) {
-    return 'Linkin süresi dolmuş ya da daha önce kullanılmış. Yeni bir link iste (şifre için: Giriş → Şifremi unuttum).';
-  }
-  return 'Link geçersiz. Yeni bir link isteyebilir ya da giriş yapmayı deneyebilirsin.';
 }
 
 export function createSupabaseApi(url: string, key: string): Api {
