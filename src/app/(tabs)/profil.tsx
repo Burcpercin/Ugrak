@@ -5,7 +5,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { api, demoTools, errorMessage, isDemo } from '@/lib/api';
 import { REVERIFY_WINDOW_DAYS, useAuth } from '@/lib/auth';
 import type { AvatarConfig, ReviewItem, VenueListItem } from '@/lib/types';
-import { universityById } from '@/lib/universities';
+import { universityById, useUniversities } from '@/lib/universities';
 import { column, useLayout } from '@/lib/useLayout';
 import { useVenues } from '@/lib/useVenues';
 import { Avatar } from '@/components/Avatar';
@@ -27,6 +27,7 @@ export default function Profil() {
   const { venues, favorites } = useVenues();
   const [reviews, setReviews] = useState<(ReviewItem & { venue_name: string; is_hidden?: boolean })[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
+  useUniversities();
   const uni = universityById(profile?.university_id);
 
   useFocusEffect(

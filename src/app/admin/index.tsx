@@ -5,7 +5,9 @@ import { api, errorMessage, isDemo } from '@/lib/api';
 import { CATEGORY_KEYS, inIstanbul, parseLatLng, validateVenue } from '@/lib/rules';
 import { matchesSearch } from '@/lib/search';
 import type { AdminCampus, AdminReport, AdminReview, AdminVenue, Application, ApplicationStatus, InviteResult, UsageRow, VenueInput } from '@/lib/types';
-import { UNIVERSITIES, universityById } from '@/lib/universities';
+import { universityById, useUniversities } from '@/lib/universities';
+import { Universities } from '@/components/admin/Universities';
+import { Stats } from '@/components/admin/Stats';
 import { reportReasonLabel } from '@/lib/reports';
 import { DemoInbox } from '@/components/DemoInbox';
 import { Kpi, PanelShell, SectionTitle } from '@/components/PanelShell';
@@ -33,8 +35,9 @@ const NAV = [
   { key: 'sikayet', label: 'Şikayetler' },
   { key: 'yorum', label: 'Yorumlar' },
   { key: 'kullanici', label: 'Kullanıcılar' },
+  { key: 'universite', label: 'Üniversiteler' },
   { key: 'kampus', label: 'Kampüsler' },
-  { key: 'kullanim', label: 'Kullanım' },
+  { key: 'istatistik', label: 'İstatistikler' },
 ];
 
 export default function AdminPage() {
@@ -54,8 +57,9 @@ function AdminPaneli() {
       {tab === 'sikayet' && <Sikayetler />}
       {tab === 'yorum' && <Yorumlar />}
       {tab === 'kullanici' && <AdminUsers />}
+      {tab === 'universite' && <Universities />}
       {tab === 'kampus' && <Kampusler />}
-      {tab === 'kullanim' && <Kullanim />}
+      {tab === 'istatistik' && <Stats details={<Kullanim />} />}
     </PanelShell>
   );
 }
@@ -837,6 +841,8 @@ function Yorumlar() {
 // ---------------------------------------------------------------------
 
 function Kampusler() {
+  const unis = useUniversities();
+  const [uniQ, setUniQ] = useState('');
   const { data, error, reload } = useLoad(() => api.adminCampuses());
   const [edit, setEdit] = useState<(Partial<AdminCampus> & { coords: string }) | null>(null);
   const [busy, setBusy] = useState(false);
@@ -903,10 +909,23 @@ function Kampusler() {
         {edit ? (
           <>
             <Label>Üniversite</Label>
+            {edit.university_id ? (
+              <Small style={{ color: colors.ink, fontWeight: '700', marginBottom: 6 }}>{universityById(edit.university_id)?.name ?? ''}</Small>
+            ) : null}
+            <TextInput
+              value={uniQ}
+              onChangeText={setUniQ}
+              placeholder="Üniversite ara"
+              accessibilityLabel="Üniversite ara"
+              style={{ borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.card, color: colors.ink, paddingHorizontal: 10, paddingVertical: 7, marginBottom: 8, fontSize: 15 }}
+            />
             <Row style={{ flexWrap: 'wrap' }}>
-              {UNIVERSITIES.map((u) => (
-                <Pill key={u.id} label={u.short_name} active={edit.university_id === u.id} onPress={() => setEdit({ ...edit, university_id: u.id })} />
-              ))}
+              {unis
+                .filter((u) => u.id === edit.university_id || matchesSearch(uniQ, u.name, u.short_name))
+                .slice(0, uniQ ? 30 : 12)
+                .map((u) => (
+                  <Pill key={u.id} label={u.short_name} active={edit.university_id === u.id} onPress={() => setEdit({ ...edit, university_id: u.id })} />
+                ))}
             </Row>
             <Field label="Kampüs adı" value={edit.name ?? ''} onChangeText={(v) => setEdit({ ...edit, name: v })} maxLength={60} />
             <Field label="Semt (isteğe bağlı)" value={edit.district ?? ''} onChangeText={(v) => setEdit({ ...edit, district: v })} maxLength={40} />

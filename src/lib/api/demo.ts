@@ -1,5 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type {
+  AdminStats,
+  AdminUniversity,
+  University,
   VenuePhoto,
   AdminUser,
   ModerationAction,
@@ -34,7 +37,7 @@ import {
   validateCampaign,
   validateVenue,
 } from '../rules';
-import { STATIC_CAMPUSES, checkStudentEmail, universityById } from '../universities';
+import { STATIC_CAMPUSES, STATIC_UNIVERSITIES, checkStudentEmail, normalizeDomains, universityById, universityProblem } from '../universities';
 import { normalizeAvatar } from '../avatar';
 import { hoursProblem, normalizeHours } from '../hours';
 import { cleanTags, tagsProblem } from '../tags';
@@ -78,6 +81,8 @@ type DemoUser = {
   verified_at: string | null;
   email_confirmed: boolean;
   kvkk_accepted_at: string | null;
+  /** Hesabın açıldığı an (istatistik için; eski demo verisinde yok) */
+  created_at?: string;
   /** Doğrulama hatırlatma maili gönderildiği an (Supabase: profiles.verify_reminder_sent_at) */
   verify_reminder_sent_at?: string | null;
   /** Kampanya bildirimleri (varsayılan kapalı) */
@@ -164,6 +169,8 @@ type Store = {
   /** 21_bans_suspensions: yasaklama kayıtları ve yeniden kayıt engeli */
   moderation?: DemoModeration[];
   banned_emails?: { email: string; until: string }[];
+  /** 24_universities_stats: admin üniversite ekleyip kapatabilir (eski demo verisinde yok) */
+  universities?: (University & { is_active: boolean })[];
 };
 
 const uid = () =>
@@ -515,6 +522,86 @@ function liveCampaigns(s: Store) {
   );
 }
 
+function demoUniversities(s: Store): (University & { is_active: boolean })[] {
+  return s.universities ?? STATIC_UNIVERSITIES.map(({ id, name, short_name, domains }) => ({ id, name, short_name, domains, is_active: true }));
+}
+
+/** admin_stats'ın demo eşi (24_universities_stats.sql ile aynı tanımlar) */
+function demoStats(s: Store, rawDays: number): AdminStats {
+  const days = Math.min(Math.max(Math.round(rawDays) || 7, 1), 90);
+  const today = istanbulDay();
+  const dayOf = (t: string | null | undefined) => (t ? istanbulDay(new Date(t).getTime()) : null);
+  const shift = (n: number) => istanbulDay(Date.now() - n * DAY);
+  const from = shift(days - 1);
+  const pto = shift(days);
+  const pfrom = shift(2 * days - 1);
+  const inCur = (d: string | null) => !!d && d >= from && d <= today;
+  const inPrev = (d: string | null) => !!d && d >= pfrom && d <= pto;
+  const usage = s.usage ?? [];
+  const activeOn = (d: string) => {
+    const app = usage.filter((x) => x.day === d && x.screen === '_app');
+    if (app.length) return app.reduce((a, x) => a + x.users, 0);
+    const per = new Map<string, number>();
+    for (const x of usage) if (x.day === d) per.set(x.screen, (per.get(x.screen) ?? 0) + x.users);
+    return Math.max(0, ...per.values());
+  };
+  const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => shift(b - i));
+  const cur = range(0, days - 1);
+  const prev = range(days, 2 * days - 1);
+  const avg = (list: string[]) => Math.round((list.reduce((a, d) => a + activeOn(d), 0) / list.length) * 10) / 10;
+  const students = s.users.filter((u) => u.role === 'student');
+  const signupDay = (u: DemoUser) => dayOf(u.created_at ?? null);
+  const reds = s.redemptions.map((r) => ({ r, venue: s.campaigns.find((c) => c.id === r.campaign_id)?.venue_id, d: dayOf(r.created_at), u: dayOf(r.used_at) }));
+  const count = <T,>(list: T[], f: (x: T) => boolean) => list.filter(f).length;
+  const top = (ids: (string | undefined)[]) => {
+    const m = new Map<string, number>();
+    for (const id of ids) if (id) m.set(id, (m.get(id) ?? 0) + 1);
+    return [...m.entries()]
+      .map(([id, n]) => ({ id, name: s.venues.find((v) => v.id === id)?.name ?? '?', n }))
+      .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'tr'))
+      .slice(0, 5);
+  };
+  const now = Date.now();
+  const unis = new Map<number, number>();
+  for (const u of students) if (u.university_id) unis.set(u.university_id, (unis.get(u.university_id) ?? 0) + 1);
+  const appRows = usage.filter((x) => x.screen === '_app' && inCur(x.day));
+  return {
+    days,
+    from,
+    to: today,
+    kpi: {
+      dau: avg(cur),
+      dau_prev: avg(prev),
+      signups: count(students, (u) => inCur(signupDay(u))),
+      signups_prev: count(students, (u) => inPrev(signupDay(u))),
+      reviews: count(s.reviews, (r) => inCur(dayOf(r.created_at))),
+      reviews_prev: count(s.reviews, (r) => inPrev(dayOf(r.created_at))),
+      codes: count(reds, (x) => inCur(x.d)),
+      codes_prev: count(reds, (x) => inPrev(x.d)),
+      used: count(reds, (x) => inCur(x.u)),
+      used_prev: count(reds, (x) => inPrev(x.u)),
+      taken_used: count(reds, (x) => inCur(x.d) && !!x.u),
+      taken_used_prev: count(reds, (x) => inPrev(x.d) && !!x.u),
+      live_campaigns: count(s.campaigns, (c) => c.is_active && new Date(c.starts_at).getTime() <= now && new Date(c.ends_at).getTime() > now && !!s.venues.find((v) => v.id === c.venue_id)?.is_active),
+      pending_applications: count(s.applications, (a) => a.status === 'beklemede'),
+      open_reports: count(s.reports ?? [], (r) => r.status === 'acik'),
+      students: students.length,
+    },
+    series: cur.map((d) => ({ day: d, active: activeOn(d), signups: count(students, (u) => signupDay(u) === d) })),
+    top_reviews: top(s.reviews.filter((r) => inCur(dayOf(r.created_at))).map((r) => r.venue_id)),
+    top_codes: top(reds.filter((x) => inCur(x.d)).map((x) => x.venue)),
+    top_favorites: top(s.favorites.map((f) => f.venue_id)),
+    universities: [...unis.entries()]
+      .map(([id, n]) => ({ id, name: demoUniversities(s).find((u) => u.id === id)?.short_name ?? String(id), n }))
+      .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'tr'))
+      .slice(0, 12),
+    platforms: {
+      web: appRows.filter((x) => x.platform === 'web').reduce((a, x) => a + x.users, 0),
+      mobile: appRows.filter((x) => x.platform !== 'web').reduce((a, x) => a + x.users, 0),
+    },
+  };
+}
+
 const publicCampaign = ({ created_at: _c, ...c }: DemoCampaign): Campaign => c;
 
 const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
@@ -674,6 +761,7 @@ export const demoApi: Api = {
       verified_at: null,
       email_confirmed: false,
       kvkk_accepted_at: iso(),
+      created_at: iso(),
     });
     sendMail(s, { to: mail, kind: 'signup', subject: 'Uğrak — Öğrenci adresini doğrula' });
     await save(s);
@@ -953,19 +1041,31 @@ export const demoApi: Api = {
     const day = istanbulDay();
     s.usage ??= [];
     s.usage_seen = (s.usage_seen ?? []).filter((x) => x.day === day);
-    if (s.usage_seen.some((x) => x.user_id === s.sessionUserId && x.screen === screen)) return;
-    s.usage_seen.push({ day, user_id: s.sessionUserId, screen });
-    const row = s.usage.find((x) => x.day === day && x.screen === screen && x.platform === platform);
-    if (row) row.users += 1;
-    else s.usage.push({ day, screen, platform, users: 1 });
-    await save(s);
+    // ekran + "_app" (uygulamayı bugün açan farklı kişi)
+    let changed = false;
+    for (const key of [screen, '_app']) {
+      if (s.usage_seen.some((x) => x.user_id === s.sessionUserId && x.screen === key)) continue;
+      s.usage_seen.push({ day, user_id: s.sessionUserId, screen: key });
+      const row = s.usage.find((x) => x.day === day && x.screen === key && x.platform === platform);
+      if (row) row.users += 1;
+      else s.usage.push({ day, screen: key, platform, users: 1 });
+      changed = true;
+    }
+    if (changed) await save(s);
   },
 
   async adminUsage(days) {
     const { s, u } = await currentUser();
     if (u.role !== 'admin') throw new AppError('FORBIDDEN', 'Sadece admin görebilir.');
     const from = istanbulDay(Date.now() - (Math.min(Math.max(days, 1), 90) - 1) * DAY);
-    return (s.usage ?? []).filter((x) => x.day >= from).sort((a, b) => b.day.localeCompare(a.day) || b.users - a.users);
+    return (s.usage ?? [])
+      .filter((x) => x.day >= from && x.screen !== '_app')
+      .sort((a, b) => b.day.localeCompare(a.day) || b.users - a.users);
+  },
+
+  async adminStats(days) {
+    const { s } = await requireRole('admin');
+    return demoStats(s, days);
   },
 
   async myBadgeStats() {
@@ -1624,6 +1724,46 @@ export const demoApi: Api = {
     const { s } = await requireRole('admin');
     resolveReports(s, kind, targetId, action);
     await save(s);
+  },
+
+  async listUniversities() {
+    const s = await load();
+    return demoUniversities(s).filter((u) => u.is_active).map(({ is_active: _a, ...u }) => u);
+  },
+
+  async adminUniversities() {
+    const { s } = await requireRole('admin');
+    return demoUniversities(s)
+      .map((u): AdminUniversity => ({
+        ...u,
+        students: s.users.filter((x) => x.role === 'student' && x.university_id === u.id).length,
+        campuses: s.campuses.filter((c) => c.university_id === u.id).length,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+  },
+
+  async adminSaveUniversity(input) {
+    const { s } = await requireRole('admin');
+    const list = (s.universities = demoUniversities(s));
+    const problem = universityProblem(input, list);
+    if (problem) throw new AppError('INPUT', problem);
+    const row = {
+      name: input.name.trim().replace(/\s+/g, ' '),
+      short_name: input.short_name.trim().replace(/\s+/g, ' '),
+      domains: normalizeDomains(input.domains),
+      is_active: input.is_active,
+    };
+    let id = input.id;
+    if (id) {
+      const x = list.find((u) => u.id === id);
+      if (!x) throw new AppError('NOT_FOUND', 'Üniversite bulunamadı.');
+      Object.assign(x, row);
+    } else {
+      id = Math.max(0, ...list.map((u) => u.id)) + 1;
+      list.push({ id, ...row });
+    }
+    await save(s);
+    return id;
   },
 
   async adminCampuses() {

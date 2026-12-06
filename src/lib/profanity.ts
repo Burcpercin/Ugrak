@@ -32,6 +32,26 @@ export function findBlocked(text: string | null | undefined, terms: BlockedTerm[
   return null;
 }
 
+/** Admin listesinde maskeli gösterim; ilk ve son harf görünür: "salak" → "s***k" */
+export function maskTerm(term: string) {
+  if (term.length <= 2) return term[0] + '*';
+  return term[0] + '*'.repeat(term.length - 2) + term[term.length - 1];
+}
+
+/** Toplu ekleme: "a, b; c" → geçerli (normalleştirilmiş, tekrarsız) ve geçersiz parçalar */
+export function parseTerms(raw: string) {
+  const ok: string[] = [];
+  const bad: string[] = [];
+  for (const part of raw.split(/[,;\n]+/)) {
+    const v = normalizeText(part.trim());
+    if (!v) continue;
+    if (/^[a-zı]{2,30}$/.test(v)) {
+      if (!ok.includes(v)) ok.push(v);
+    } else bad.push(part.trim());
+  }
+  return { ok, bad };
+}
+
 export const PROFANITY_MESSAGE = 'Metinde uygunsuz bir ifade var. Lütfen düzeltip tekrar dene.';
 
 // Başlangıç listesi (normalleştirilmiş hâlde). Veritabanındaki tohum listesiyle aynı.

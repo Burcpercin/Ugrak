@@ -14,7 +14,7 @@ const SKIP_FILES = [/lib\/avatarArt\.ts$/, /components\/Icon\.tsx$/, /theme\.ts$
 // Bilerek çevrilmeyenler: marka, örnek veri, teknik dizgeler, geliştirici hataları
 const KEEP = new Set([
   'Uğrak', 'uğrak', 'Uğrakçı', 'Türkçe', 'English', 'Panel', 'Admin', '1 km', '3 km', '10 km', '· web', '· Admin:',
-  'Arial, Helvetica, sans-serif', 'System', 'DEMO', 'USED', 'FORMAT', 'DELETE', 'ADMIN', 'TR', 'EN', 'WEB', 'LINK', 'NETWORK', 'UNKNOWN', 'UGRAK', 'NFD', '05xx xxx xx xx', 'K7MQ2X', 'Menlo', 'ui-monospace, Menlo, Consolas, monospace', 'V2 · {0}', 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
+  'Arial, Helvetica, sans-serif', 'System', 'DEMO', 'USED', 'FORMAT', 'DELETE', 'ADMIN', 'TR', 'EN', 'WEB', 'Web', 'LINK', 'NETWORK', 'UNKNOWN', 'UGRAK', 'NFD', '05xx xxx xx xx', 'K7MQ2X', 'Menlo', 'ui-monospace, Menlo, Consolas, monospace', 'V2 · {0}', 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
   'useAuth, AuthProvider içinde kullanılmalı', 'useLocation, LocationProvider içinde kullanılmalı', '[Uğrak] Oturum okunamadı:',
   'Ugrak/1.0 (+https://github.com/Burcpercin/Ugrak)', 'window.UGRAK_MAP && window.UGRAK_MAP.receive({0}); true;',
   // demo örnek başvuru notları (kullanıcı içeriği gibi)

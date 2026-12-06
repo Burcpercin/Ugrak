@@ -28,7 +28,7 @@ study-friendliness, portion, vibe), and venues offer student-only deals.
 ## Features
 
 **Students**
-- Sign-up with a school email (.edu.tr); the university is derived from the domain, Istanbul universities only.
+- Sign-up with a school email; the university is derived from the domain. 55 Istanbul universities are preloaded and admins can add more.
 - Verification email, yearly re-verification (link and code to the school address), a reminder 14 days before expiry.
 - Discover venues: search (ignores Turkish characters), category, distance, "open now", student tags, map.
 - Four-criteria rating and review; positive and negative tags (e.g. "Outlets", "Noisy"). Opposite tags cannot be combined.
@@ -43,9 +43,11 @@ study-friendliness, portion, vibe), and venues offer student-only deals.
 - Reply to reviews, code redemption stats, busiest hours, how students describe the venue.
 
 **Admins** (`/admin`)
-- Venue applications, venues, reports, review moderation, campuses, usage statistics without personal data.
+- Venue applications, venues, reports, review moderation, universities and their email domains, campuses.
+- Statistics for 7/30/90 days compared with the previous period: daily active users, sign-ups, reviews, deal code
+  redemption rate, top venues, students per university, web/phone share. Aggregates only, no personal data.
 - User moderation: warning, 7 or 30-day suspension, permanent ban. A permanently banned account cannot sign in.
-- Banned word list (the profanity filter runs in the database).
+- Banned word list with search, bulk add, a "try a sentence" box and undo; words are masked until tapped (the filter runs in the database).
 
 **Planned:** push notifications, forum, alumni role.
 
@@ -157,6 +159,7 @@ supabase/
 | `21_bans_suspensions.sql` | Warnings, suspensions and permanent bans |
 | `22_avatar_v3.sql` | Character V3 (new options, free colors) |
 | `23_votes_negative_tags_login_ban.sql` | "Not helpful" votes, negative tags, sign-in block for permanent bans |
+| `24_universities_stats.sql` | Admin-managed universities (domain rules), Istanbul universities, statistics |
 
 **Function permissions (`function_grants.sql`):** in PostgreSQL a new function is executable by everyone by
 default. The "FONKSİYON YETKİLERİ" (function permissions) section at the end of every migration first revokes all

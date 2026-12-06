@@ -35,3 +35,11 @@ test('bilinen boşluk: noktalı yazım kelimeyi böler (belgelenmiş davranış)
   // Noktalama kelimeyi parçaladığı için "s.i.k.t.i.r" yakalanmaz; filtre kelime bazında çalışır.
   assert.equal(findBlocked('s.i.k.t.i.r', T), null);
 });
+
+test('admin listesi: maskeleme ve toplu ekleme', async () => {
+  const { maskTerm, parseTerms } = await import('../../src/lib/profanity.ts');
+  assert.equal(maskTerm('salak'), 's***k');
+  assert.equal(maskTerm('aq'), 'a*');
+  assert.deepEqual(parseTerms('Salak, APTAL; salak ,, '), { ok: ['salak', 'aptal'], bad: [] });
+  assert.deepEqual(parseTerms('iki kelime, x').bad, ['iki kelime', 'x']);
+});

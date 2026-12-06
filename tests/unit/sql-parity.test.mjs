@@ -73,7 +73,7 @@ test('etiketler, şikayet nedenleri ve ekran adları SQL ile aynı', () => {
   assert.deepEqual(REVIEW_REPORT_REASONS.map((r) => r.key), reasons[0]);
   assert.deepEqual(VENUE_REPORT_REASONS.map((r) => r.key), reasons[1]);
 
-  const screens = sql('migrations/18_usage_stats.sql').match(/p_screen not in \(([^)]+)\)/)[1].match(/'([^']+)'/g).map((x) => x.slice(1, -1));
+  const screens = sql('migrations/24_universities_stats.sql').match(/p_screen not in \(([^)]+)\)/)[1].match(/'([^']+)'/g).map((x) => x.slice(1, -1));
   assert.deepEqual(Object.keys(SCREEN_LABEL).sort(), [...screens].sort());
 });
 

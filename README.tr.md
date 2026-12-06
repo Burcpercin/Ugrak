@@ -28,7 +28,7 @@ uygunluk, porsiyon, ortam) puanladığı, mekanların da öğrencilere özel kam
 ## Özellikler
 
 **Öğrenci**
-- Okul e-postasıyla (.edu.tr) kayıt; üniversite alan adından bulunur, sadece İstanbul üniversiteleri.
+- Okul e-postasıyla kayıt; üniversite alan adından bulunur. İstanbul'daki 55 üniversite hazır gelir, admin yenisini ekleyebilir.
 - Doğrulama maili, yılda bir yeniden doğrulama (okul adresine link ve kod), bitmeden 14 gün önce hatırlatma.
 - Mekanları keşfetme: arama (Türkçe karakter duyarsız), kategori, mesafe, "şimdi açık", öğrenci etiketleri, harita.
 - Dört ölçütlü puan ve yorum; artı ve eksi etiketler (ör. "Priz var", "Çok sesli"). Zıt etiketler birlikte seçilemez.
@@ -43,9 +43,11 @@ uygunluk, porsiyon, ortam) puanladığı, mekanların da öğrencilere özel kam
 - Yorumlara cevap, kod kullanım istatistikleri, en yoğun saatler, öğrencilerin mekanı nasıl tarif ettiği.
 
 **Admin** (`/admin`)
-- Mekan başvuruları, mekanlar, şikayetler, yorum denetimi, kampüsler, kişisel veri tutmayan kullanım istatistiği.
+- Mekan başvuruları, mekanlar, şikayetler, yorum denetimi, üniversiteler ve e-posta alan adları, kampüsler.
+- 7/30/90 günlük istatistikler, önceki dönemle karşılaştırmalı: günlük aktif kullanıcı, yeni kayıt, yorum, kampanya
+  kodu kullanım oranı, en çok etkileşim alan mekanlar, üniversitelere göre öğrenci, web/telefon payı. Sadece toplu sayılar.
 - Kullanıcı moderasyonu: uyarı, 7 ya da 30 gün askı, kalıcı yasak. Kalıcı yasaklı hesap giriş yapamaz.
-- Yasaklı ifade listesi (küfür ve hakaret filtresi veritabanında çalışır).
+- Yasaklı ifade listesi: arama, toplu ekleme, "dene" kutusu ve geri al; kelimeler dokunana kadar maskeli (filtre veritabanında çalışır).
 
 **Sonraki sürümler:** telefona anlık bildirim (push), forum, mezun rolü.
 
@@ -157,6 +159,7 @@ supabase/
 | `21_bans_suspensions.sql` | Uyarı, askı ve kalıcı yasak |
 | `22_avatar_v3.sql` | Karakter V3 (yeni seçenekler, serbest renkler) |
 | `23_votes_negative_tags_login_ban.sql` | "Faydalı değil" oyu, olumsuz etiketler, kalıcı yasakta giriş engeli |
+| `24_universities_stats.sql` | Adminin yönettiği üniversiteler (alan adı kuralları), İstanbul üniversiteleri, istatistikler |
 
 **Fonksiyon yetkileri (`function_grants.sql`):** PostgreSQL'de yeni bir fonksiyon varsayılan olarak herkese
 açıktır. Her migration dosyasının sonundaki "FONKSİYON YETKİLERİ" bölümü önce bütün yetkileri kapatır, sonra

@@ -6,9 +6,10 @@ export type University = {
   name: string;
   short_name: string;
   domains: string[];
-  campus_name: string;
-  lat: number;
-  lng: number;
+  /** Ana kampüs (sadece yedek listede; asıl kampüsler campuses tablosunda) */
+  campus_name?: string;
+  lat?: number;
+  lng?: number;
 };
 
 export type Campus = {
@@ -139,6 +140,31 @@ export type AppNotification = {
 export type WeeklyVenue = { venue_id: string; reviews_7d: number; codes_7d: number; score: number };
 
 /** Kullanım istatistiği satırı: o gün o ekranı açan farklı kişi sayısı (kimlik tutulmaz). */
+export type AdminUniversity = University & { is_active: boolean; students: number; campuses: number };
+
+export type StatsVenue = { id: string; name: string; n: number };
+/** admin_stats: sadece toplu sayılar */
+export type AdminStats = {
+  days: number;
+  from: string;
+  to: string;
+  kpi: {
+    dau: number; dau_prev: number;
+    signups: number; signups_prev: number;
+    reviews: number; reviews_prev: number;
+    codes: number; codes_prev: number;
+    used: number; used_prev: number;
+    taken_used: number; taken_used_prev: number;
+    live_campaigns: number; pending_applications: number; open_reports: number; students: number;
+  };
+  series: { day: string; active: number; signups: number }[];
+  top_reviews: StatsVenue[];
+  top_codes: StatsVenue[];
+  top_favorites: StatsVenue[];
+  universities: { id: number; name: string; n: number }[];
+  platforms: { web: number; mobile: number };
+};
+
 export type UsageRow = { day: string; screen: string; platform: string; users: number };
 
 /** Rozetlerin hesaplandığı sayılar (sadece kişinin kendisi görür). */
@@ -413,6 +439,8 @@ export interface Api {
 
   /** Konum izni verilmezse seçilebilecek kampüsler (herkese açık). */
   listCampuses(): Promise<Campus[]>;
+  /** Aktif üniversiteler (herkese açık) */
+  listUniversities(): Promise<University[]>;
   listVenues(): Promise<VenueListItem[]>;
   getVenue(id: string): Promise<VenueDetail | null>;
   saveReview(venueId: string, scores: Scores, comment: string, tags?: string[]): Promise<void>;
@@ -439,6 +467,11 @@ export interface Api {
   trackScreen(screen: string, platform: string): Promise<void>;
   /** Admin: son N günün ekran kullanımı. */
   adminUsage(days: number): Promise<UsageRow[]>;
+  /** Admin: toplu istatistikler (7/30/90 gün, önceki dönemle) */
+  adminStats(days: number): Promise<AdminStats>;
+  adminUniversities(): Promise<AdminUniversity[]>;
+  /** Ekler (id yoksa) ya da düzenler; kaydedilen kimliği döner */
+  adminSaveUniversity(u: { id?: number; name: string; short_name: string; domains: string[]; is_active: boolean }): Promise<number>;
 
   // ---- Rozetler (19_badges) ----
   myBadgeStats(): Promise<BadgeStats>;

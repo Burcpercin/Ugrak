@@ -39,6 +39,7 @@ const SQL_FILES = [
   'migrations/21_bans_suspensions.sql',
   'migrations/22_avatar_v3.sql',
   'migrations/23_votes_negative_tags_login_ban.sql',
+  'migrations/24_universities_stats.sql',
 ];
 
 const db = new PGlite({ extensions: { pgcrypto } });
@@ -1183,6 +1184,79 @@ await as('admin');
 await allow('admin', 'mekan sahibinin yasağını kaldırır', mod('mekan', 'kaldir', 'Mekan el değiştirdi'));
 await as('mekan');
 await allow('mekan', 'yasak kalkınca tekrar cevap yazar', reply('Tekrar buradayız'));
+
+// =====================================================================
+// ÜNİVERSİTELER VE İSTATİSTİKLER (24_universities_stats)
+// =====================================================================
+const saveUni = (id, name, short, domains, active = true) =>
+  `select admin_save_university(${id ?? 'null'}, $n$${name}$n$, $s$${short}$s$, array[${domains.map((d) => `'${d}'`).join(',')}]::text[], ${active}) as id`;
+await as('anon');
+await allow('misafir', 'İstanbul üniversitelerinin listesini görür (50+)', `select id from universities`, (r) => r.rows.length >= 50);
+await allow('misafir', 'Sabancı (.edu uzantılı) listede', `select id from universities where 'sabanciuniv.edu' = any(domains)`, ONE);
+await deny('misafir', 'üniversite yönetim listesini göremez', `select * from admin_universities()`);
+await deny('misafir', 'üniversite ekleyemez', saveUni(null, 'Sahte Üniversite', 'Sahte', ['sahte.edu.tr']));
+await deny('misafir', 'üniversite tablosuna doğrudan yazamaz', `insert into universities (name, short_name, domains) values ('X Üni', 'X', array['x.edu.tr'])`);
+await as('ali');
+await deny('öğrenci', 'üniversite yönetim listesini göremez', `select * from admin_universities()`);
+await deny('öğrenci', 'üniversite ekleyemez', saveUni(null, 'Sahte Üniversite', 'Sahte', ['sahte.edu.tr']));
+await deny('öğrenci', 'üniversitenin alan adını değiştiremez', `update universities set domains = array['gmail.com'] where id = 2`);
+await deny('öğrenci', 'üniversite tablosuna doğrudan ekleyemez', `insert into universities (name, short_name, domains) values ('X Üni', 'X', array['x.edu.tr'])`);
+await deny('öğrenci', 'istatistikleri göremez', `select admin_stats(7)`);
+await as('mekan');
+await deny('mekan', 'istatistikleri göremez', `select admin_stats(7)`);
+await as('admin');
+await allow('admin', 'üniversite listesini öğrenci/kampüs sayısıyla görür', `select * from admin_universities()`, (r) => r.rows.length >= 50 && r.rows.some((x) => x.short_name === 'Arel' && x.students >= 1 && x.campuses >= 1));
+let TESTUNI = null;
+{
+  const r = await allow('admin', 'yeni üniversite ekler (alan adı küçük harfe çevrilir)', saveUni(null, '  Deneme   Üniversitesi ', 'Deneme', ['Deneme-Uni.EDU.TR', 'deneme-uni.edu.tr']), ONE);
+  TESTUNI = r.rows?.[0]?.id ?? null;
+  const row = await run(`select name, domains from universities where id = ${TESTUNI}`);
+  check('admin', 'ad boşlukları ve alan adları düzenlenir', row.rows[0]?.name === 'Deneme Üniversitesi' && JSON.stringify(row.rows[0]?.domains) === '["deneme-uni.edu.tr"]', JSON.stringify(row.rows));
+}
+await deny('admin', 'çıplak uzantı eklenemez (edu.tr)', saveUni(null, 'Kötü Üniversite', 'Kötü', ['edu.tr']));
+await deny('admin', 'herkese açık posta servisi eklenemez (gmail.com)', saveUni(null, 'Kötü Üniversite', 'Kötü', ['gmail.com']));
+await deny('admin', 'başka üniversitenin alan adı eklenemez', saveUni(null, 'Kötü Üniversite', 'Kötü', ['itu.edu.tr']));
+await deny('admin', 'başka üniversitenin alt alan adı eklenemez', saveUni(null, 'Kötü Üniversite', 'Kötü', ['ogr.itu.edu.tr']));
+await deny('admin', 'başka üniversitenin üst alan adı eklenemez', saveUni(null, 'Kötü Üniversite', 'Kötü', ['bilim.edu.tr']));
+await deny('admin', 'geçersiz biçimli alan adı eklenemez', saveUni(null, 'Kötü Üniversite', 'Kötü', ['kötü alan']));
+await deny('admin', 'en fazla 5 alan adı', saveUni(null, 'Kötü Üniversite', 'Kötü', ['a1.edu.tr', 'a2.edu.tr', 'a3.edu.tr', 'a4.edu.tr', 'a5.edu.tr', 'a6.edu.tr']));
+await deny('admin', 'alan adı olmadan eklenemez', saveUni(null, 'Kötü Üniversite', 'Kötü', []));
+await deny('admin', 'aynı adla ikinci üniversite eklenemez', saveUni(null, 'koç üniversitesi', 'Koç2', ['koc2.edu.tr']));
+await deny('admin', 'çok kısa ad eklenemez', saveUni(null, 'Ün', 'Ü', ['un.edu.tr']));
+await deny('admin', 'tabloya doğrudan yazamaz (sadece fonksiyonla)', `update universities set short_name = 'X' where id = 2`);
+await db.exec('reset role');
+await db.exec(`insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
+  ('88888888-8888-4888-8888-888888888801', 'yeni@ogr.deneme-uni.edu.tr', '{"display_name":"Yeni","kvkk_accepted":"true"}', now())`);
+{
+  const r = await run(`select university_id from profiles where id = '88888888-8888-4888-8888-888888888801'`);
+  check('kayıt', 'adminin eklediği üniversitenin öğrencisi kayıt olabilir', r.rows[0]?.university_id === TESTUNI, JSON.stringify(r.rows));
+}
+await as('admin');
+await allow('admin', 'üniversiteyi kapatır', saveUni(TESTUNI, 'Deneme Üniversitesi', 'Deneme', ['deneme-uni.edu.tr'], false), ONE);
+await as('anon');
+await deny('misafir', 'kapalı üniversiteyi görmez', `select id from universities where id = ${TESTUNI}`);
+await db.exec('reset role');
+{
+  const r = await run(`insert into auth.users (email, raw_user_meta_data, email_confirmed_at) values ('ikinci@deneme-uni.edu.tr', '{"display_name":"İkinci","kvkk_accepted":"true"}', now())`);
+  check('kayıt', 'kapalı üniversitenin adresiyle kayıt olunamaz', !r.ok, r.error ?? 'kayıt açıldı');
+}
+await as('admin');
+await allow('admin', 'kapalı üniversite yönetim listesinde görünür', `select * from admin_universities() where id = ${TESTUNI} and not is_active`, ONE);
+await allow('admin', 'kampanya kodu ve kullanım verisiyle istatistik alır', `select admin_stats(30) as s`, (r) => {
+  const s = r.rows[0]?.s;
+  return s && s.days === 30 && s.kpi.reviews >= 1 && s.kpi.dau >= 0 && Array.isArray(s.series) && s.series.length === 30 && s.kpi.students >= 3;
+});
+await allow('admin', 'istatistikte kişisel veri yok', `select admin_stats(90)::text as t`, (r) => !/@|display_name|user_id|email/.test(r.rows[0]?.t ?? '@'));
+await allow('admin', 'gün sayısı 1-90 arasına sıkıştırılır', `select admin_stats(5000) as s`, (r) => r.rows[0]?.s?.days === 90);
+await db.exec('reset role');
+{
+  const r = await run(`select sum(users)::int as n from usage_daily where screen = '_app' and day = (now() at time zone 'Europe/Istanbul')::date`);
+  check('kullanım', 'uygulamayı bugün açan farklı kişi sayısı tutulur (2)', r.rows[0]?.n === 2, JSON.stringify(r.rows));
+}
+await as('admin');
+await allow('admin', 'ekran raporu "_app" satırını göstermez', `select * from admin_usage(7) where screen = '_app'`, (r) => r.rows.length === 0);
+await allow('admin', 'istatistikte bugünün aktif kullanıcısı 2', `select admin_stats(7) as s`, (r) => r.rows[0]?.s?.series?.at(-1)?.active === 2);
+await db.exec('reset role');
 
 // =====================================================================
 // FONKSİYON YETKİLERİ: eski bir dosya sonradan tekrar çalıştırılırsa yetkiler bozulur;

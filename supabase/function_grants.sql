@@ -65,6 +65,9 @@ grant execute on function public.admin_moderate(uuid, text, text, int)  to authe
 grant execute on function public.admin_moderation_log(uuid)             to authenticated;
 grant execute on function public.my_moderation_notices()                to authenticated;
 grant execute on function public.ack_moderation_notices()               to authenticated;
+grant execute on function public.admin_universities()                   to authenticated;
+grant execute on function public.admin_save_university(int, text, text, text[], boolean) to authenticated;
+grant execute on function public.admin_stats(int)                       to authenticated;
 
 revoke execute on function public.admin_prepare_owner(uuid, text, text)            from service_role;
 revoke execute on function public.admin_attach_venue(uuid, uuid, uuid, uuid, jsonb) from service_role;

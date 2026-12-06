@@ -2,7 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/native';
 import { useLayout } from '@/lib/useLayout';
-import { UNIVERSITIES } from '@/lib/universities';
+import { useUniversities } from '@/lib/universities';
 import { isDemo } from '@/lib/api';
 import { colors, fonts } from '@/theme';
 import { Avatar } from './Avatar';
@@ -22,6 +22,7 @@ const FEATURES = [
  * Geniş ekranda solda tanıtım paneli, sağda form; dar ekranda sadece form.
  */
 export function AuthLayout({ children }: { children: React.ReactNode }) {
+  const unis = useUniversities();
   const { isWide } = useLayout();
   if (!isWide)
     return (
@@ -74,7 +75,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Text style={{ fontSize: 13, color: '#E3ECFF' }}>{t('İstanbul · {0} üniversite', UNIVERSITIES.length)}</Text>
+          <Text style={{ fontSize: 13, color: '#E3ECFF' }}>{t('İstanbul · {0} üniversite', unis.length)}</Text>
           {isDemo ? <Badge text="DEMO MODU" /> : null}
         </View>
       </View>

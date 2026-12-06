@@ -4,7 +4,7 @@ import * as Location from 'expo-location';
 import { api } from './api';
 import { useAuth } from './auth';
 import type { Campus } from './types';
-import { STATIC_CAMPUSES, universityById } from './universities';
+import { STATIC_CAMPUSES, loadUniversities, universityById } from './universities';
 
 // =====================================================================
 // KONUM — "yakınımdakiler"
@@ -101,6 +101,7 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     api.listCampuses().then(setCampuses).catch(() => {});
+    void loadUniversities(() => api.listUniversities());
     readChoice().then(async (c) => {
       setChoice(c);
       if (c?.source !== 'gps') return;
@@ -158,7 +159,14 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
     }
     if (!choice) {
       const u = universityById(profile?.university_id);
-      if (u) return { lat: u.lat, lng: u.lng, label: `${u.short_name} · ${u.campus_name}`, source: 'default' };
+      if (u) {
+        // Üniversitenin ana kampüsü (kimliği üniversiteyle aynı olan ilk 12'de), yoksa ilk kampüsü
+        const main = campuses.find((c) => c.university_id === u.id && c.id === u.id) ?? campuses.find((c) => c.university_id === u.id);
+        if (main) return { lat: main.lat, lng: main.lng, label: `${u.short_name} · ${main.name}`, source: 'default' };
+        if (u.lat != null && u.lng != null && u.campus_name) {
+          return { lat: u.lat, lng: u.lng, label: `${u.short_name} · ${u.campus_name}`, source: 'default' };
+        }
+      }
     }
     return null;
   }, [choice, gps, campuses, profile?.university_id]);

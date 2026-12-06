@@ -7,6 +7,7 @@ import { colors } from '@/theme';
 import { Badge, Banner, Box, Button, Field, H3, Loading, P, Row, Small } from './ui';
 import { ConfirmButton, Pill, Sheet, fmtDate, fmtDateTime } from './PanelKit';
 import { untilText } from './Moderation';
+import { BlockedTerms } from './admin/BlockedTerms';
 
 // =====================================================================
 // Admin → Kullanıcılar: arama, uyarı / askı / kalıcı yasak, yasaklı ifadeler.
@@ -343,110 +344,5 @@ export function AuthorButton({ reviewId, onDone }: { reviewId: string; onDone?: 
         }}
       />
     </>
-  );
-}
-
-// ---------------------------------------------------------------------
-// Yasaklı ifadeler (20_profanity_filter)
-// ---------------------------------------------------------------------
-
-function BlockedTerms() {
-  const [terms, setTerms] = useState<{ term: string; mode: 'exact' | 'prefix' }[] | null>(null);
-  const [open, setOpen] = useState(false);
-  const [term, setTerm] = useState('');
-  const [mode, setMode] = useState<'exact' | 'prefix'>('prefix');
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
-
-  const reload = useCallback(async () => {
-    try {
-      setTerms(await api.adminBlockedTerms());
-      setError(null);
-    } catch (e) {
-      setError(errorMessage(e));
-    }
-  }, []);
-  useEffect(() => {
-    if (open && !terms) void reload();
-  }, [open, terms, reload]);
-
-  const set = async (t: string, m: 'exact' | 'prefix', on: boolean) => {
-    setBusy(t);
-    setError(null);
-    setMsg(null);
-    try {
-      const saved = await api.adminSetBlockedTerm(t, m, on);
-      setMsg(on ? `"${saved}" listeye eklendi.` : `"${saved}" listeden çıkarıldı.`);
-      if (on) setTerm('');
-      await reload();
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  return (
-    <Box style={{ marginTop: 22 }} bg={colors.paper}>
-      <Row style={{ justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-        <View style={{ flex: 1, minWidth: 220 }}>
-          <H3 style={{ fontSize: 20 }}>Yasaklı ifadeler</H3>
-          <Small>
-            Yorum, cevap, şikayet notu, takma ad, kampanya ve başvuru metinlerinde bu ifadeler varsa kayıt engellenir.
-          </Small>
-        </View>
-        <Button small variant="secondary" title={open ? 'Gizle' : 'Listeyi aç'} onPress={() => setOpen((v) => !v)} />
-      </Row>
-      {open ? (
-        <View style={{ marginTop: 12 }}>
-          <Small style={{ marginBottom: 10, color: colors.ink }}>
-            “Kelimenin tamamı”: sadece o kelime. “Başı”: o kelimeyle başlayan her kelime (ekli hâller dahil). Büyük harf,
-            ş/ç/ğ/ü/ö ve s1k, @mk gibi yazımlar otomatik eşleşir. Masum kelimeleri yakalamamak için kısa kökleri
-            “kelimenin tamamı” olarak ekle.
-          </Small>
-          <Row style={{ gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-            <View style={{ flex: 1, minWidth: 180 }}>
-              <Field label="Yeni ifade" value={term} onChangeText={setTerm} autoCapitalize="none" maxLength={30} placeholder="tek kelime" />
-            </View>
-            <View style={{ marginBottom: 14 }}>
-              <Row>
-                <Pill label="Başı" active={mode === 'prefix'} onPress={() => setMode('prefix')} />
-                <Pill label="Kelimenin tamamı" active={mode === 'exact'} onPress={() => setMode('exact')} />
-              </Row>
-            </View>
-            <Button
-              small
-              title="EKLE"
-              loading={busy === term}
-              disabled={term.trim().length < 2}
-              onPress={() => set(term.trim(), mode, true)}
-              style={{ marginBottom: 14 }}
-            />
-          </Row>
-          {msg ? <Banner kind="ok" text={msg} /> : null}
-          {error ? <Banner kind="error" text={error} /> : null}
-          {!terms && !error ? <Loading /> : null}
-          <Row style={{ flexWrap: 'wrap', gap: 6 }}>
-            {(terms ?? []).map((t) => (
-              <Row key={t.term} style={{ borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.card, paddingLeft: 8, gap: 2 }}>
-                <Small style={{ color: colors.ink }}>
-                  {t.term}
-                  {t.mode === 'prefix' ? '…' : ''}
-                </Small>
-                <ConfirmButton
-                  title="Sil"
-                  confirmTitle="SİLİNSİN Mİ?"
-                  variant="secondary"
-                  loading={busy === t.term}
-                  onConfirm={() => set(t.term, t.mode, false)}
-                />
-              </Row>
-            ))}
-          </Row>
-          {terms ? <Small style={{ marginTop: 8 }}>{terms.length} ifade · “…” işaretliler kelime başı eşleşir.</Small> : null}
-        </View>
-      ) : null}
-    </Box>
   );
 }

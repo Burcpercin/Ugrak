@@ -1,9 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Pressable, Text } from '@/components/native';
 import { Link, useRouter } from 'expo-router';
 import { tr } from '@/i18n';
 import { api, errorMessage } from '@/lib/api';
-import { checkStudentEmail } from '@/lib/universities';
+import { checkStudentEmail, useUniversities } from '@/lib/universities';
 import { Logo } from '@/components/Brand';
 import { Checkbox } from '@/components/Checkbox';
 import { Banner, Box, Button, Field, H2, P, Row, Small } from '@/components/ui';
@@ -23,7 +23,8 @@ export default function Kayit() {
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
 
-  const check = useMemo(() => (email.includes('@') ? checkStudentEmail(email) : null), [email]);
+  useUniversities(); // liste veritabanından gelince yeniden kontrol et
+  const check = email.includes('@') ? checkStudentEmail(email) : null;
 
   const errors = {
     name: !name.trim() ? 'Bir takma ad seç.' : name.trim().length > 24 ? 'En fazla 24 karakter.' : null,
@@ -106,7 +107,7 @@ export default function Kayit() {
             <IconText icon="badge-check" color={colors.ink} iconColor={colors.green} size={16} textStyle={{ fontWeight: '700', fontSize: 14 }}>
               {check.university.name}
             </IconText>
-            <Small style={{ color: colors.ink }}>Kampüs: {check.university.campus_name}</Small>
+            {check.university.campus_name ? <Small style={{ color: colors.ink }}>Kampüs: {check.university.campus_name}</Small> : null}
           </Banner>
         ) : null}
 

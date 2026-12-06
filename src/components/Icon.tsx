@@ -81,6 +81,10 @@ import Shirt from 'lucide-react-native/icons/shirt';
 import Glasses from 'lucide-react-native/icons/glasses';
 import ImageIcon from 'lucide-react-native/icons/image';
 import Undo2 from 'lucide-react-native/icons/undo-2';
+import Trash2 from 'lucide-react-native/icons/trash-2';
+import TrendingUp from 'lucide-react-native/icons/trending-up';
+import TrendingDown from 'lucide-react-native/icons/trending-down';
+import School from 'lucide-react-native/icons/school';
 import Palette from 'lucide-react-native/icons/palette';
 import Volume2 from 'lucide-react-native/icons/volume-2';
 import Banknote from 'lucide-react-native/icons/banknote';
@@ -178,6 +182,10 @@ const ICONS = {
   glasses: Glasses,
   image: ImageIcon,
   'undo-2': Undo2,
+  'trash-2': Trash2,
+  'trending-up': TrendingUp,
+  'trending-down': TrendingDown,
+  school: School,
   palette: Palette,
 } as const;
 

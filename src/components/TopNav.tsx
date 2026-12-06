@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/lib/auth';
 import { useLayout, PAGE_WIDTH } from '@/lib/useLayout';
-import { universityById } from '@/lib/universities';
+import { universityById, useUniversities } from '@/lib/universities';
 import { isDemo } from '@/lib/api';
 import { colors, fonts } from '@/theme';
 import { Avatar } from './Avatar';
@@ -30,6 +30,7 @@ export function TopNav() {
   // Çok dar telefonlarda (ör. iPhone SE) sekme yazıları sığsın diye ikonlar gizlenir.
   const tinyNav = width < 360;
   const insets = useSafeAreaInsets();
+  useUniversities();
   const uni = universityById(profile?.university_id);
 
   const active = (href: string) =>

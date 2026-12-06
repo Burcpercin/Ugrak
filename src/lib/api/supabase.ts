@@ -6,7 +6,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type {
   AdminCampus,
+  AdminStats,
+  AdminUniversity,
   AdminUser,
+  University,
   ModerationLogItem,
   ModerationNotice,
   AdminReport,
@@ -32,7 +35,7 @@ import type {
   VenueStats,
 } from '../types';
 import { normalizeCode, validateCampaign, validateVenue } from '../rules';
-import { STATIC_CAMPUSES, checkStudentEmail } from '../universities';
+import { STATIC_CAMPUSES, checkStudentEmail, normalizeDomains, universityProblem } from '../universities';
 import { normalizeAvatar } from '../avatar';
 import { hoursProblem, normalizeHours } from '../hours';
 import { cleanTags, tagsProblem } from '../tags';
@@ -430,6 +433,38 @@ export function createSupabaseApi(url: string, key: string): Api {
       const { data: s } = await sb.auth.getSession();
       if (!s.session) return; // misafir sayılmaz
       await sb.rpc('track_screen', { p_screen: screen, p_platform: platform }); // hata yutulur
+    },
+
+    async listUniversities() {
+      const { data, error } = await sb.from('universities').select('id,name,short_name,domains').eq('is_active', true);
+      if (error) mapDbError(error);
+      return (data ?? []) as University[];
+    },
+
+    async adminUniversities() {
+      const { data, error } = await sb.rpc('admin_universities');
+      if (error) mapDbError(error);
+      return (data ?? []) as AdminUniversity[];
+    },
+
+    async adminSaveUniversity(u) {
+      const problem = universityProblem(u, []);
+      if (problem) throw new AppError('INPUT', problem);
+      const { data, error } = await sb.rpc('admin_save_university', {
+        p_id: u.id ?? null,
+        p_name: u.name,
+        p_short: u.short_name,
+        p_domains: normalizeDomains(u.domains),
+        p_active: u.is_active,
+      });
+      if (error) mapDbError(error);
+      return data as number;
+    },
+
+    async adminStats(days) {
+      const { data, error } = await sb.rpc('admin_stats', { p_days: days });
+      if (error) mapDbError(error);
+      return data as AdminStats;
     },
 
     async adminUsage(days) {
