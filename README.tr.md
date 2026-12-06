@@ -202,7 +202,9 @@ veriyle doldurur: 24 öğrenci, 7 mekan sahibi, 21 mekan, yorumlar ve oylar, kam
 Web sürümü EAS Hosting ile yayınlanır (APK ile aynı Expo hesabı):
 
 1. İlk kez: `npx eas-cli@latest login`.
-2. `npm run deploy:web` → `.env`'deki bilgilerle derler ve yayınlar; sonunda kalıcı bir adres verir.
+2. `npm run deploy:web` → `.env`'deki bilgilerle derler ve yayınlar. Sonunda iki adres yazar: **production URL**
+   (`https://ugrak.expo.app`) her zaman en son sürümü gösterir; `https://ugrak--<kod>.expo.app` biçimindeki adres ise
+   sadece o yayına aittir ve bir daha değişmez. Paylaşılacak ve kaydedilecek adres production URL'dir.
 3. Supabase → Authentication → URL Configuration: *Site URL* bu adres, *Redirect URLs* listesine `<adres>/**`.
 4. Supabase → Edge Functions → Secrets → `APP_URL` = bu adres.
 

@@ -202,7 +202,9 @@ listed at the top of the file.
 The web app is deployed with EAS Hosting (same Expo account as the APK):
 
 1. First time: `npx eas-cli@latest login`.
-2. `npm run deploy:web` builds with the values in `.env` and deploys; it prints a permanent address at the end.
+2. `npm run deploy:web` builds with the values in `.env` and deploys. At the end it prints two addresses: the
+   **production URL** (`https://ugrak.expo.app`), which always shows the latest version, and a deployment URL
+   (`https://ugrak--<code>.expo.app`), which is frozen to that one deployment. Share and bookmark the production URL.
 3. Supabase → Authentication → URL Configuration: *Site URL* = this address, add `<address>/**` to *Redirect URLs*.
 4. Supabase → Edge Functions → Secrets → `APP_URL` = this address.
 
