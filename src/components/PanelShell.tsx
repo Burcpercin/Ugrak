@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { Pressable, Text } from '@/components/native';
 import { useRouter } from 'expo-router';
@@ -45,12 +45,15 @@ export function PanelShell({
     router.replace('/giris');
   };
 
+  // Telefonda sekmeler yatay kayar: seçili sekme ekranın dışında kalmasın
+  const navScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const navList = nav.map((n) => {
     const on = n.key === active;
     return (
       <Pressable
         key={n.key}
         onPress={() => onNav(n.key)}
+        onLayout={on && !wide ? (e) => navScroll.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - 40), animated: false }) : undefined}
         style={{
           paddingVertical: 10,
           paddingHorizontal: 12,
@@ -88,25 +91,27 @@ export function PanelShell({
           }}
         >
           <View style={wide ? { flex: 1 } : undefined}>
-          <Row style={{ justifyContent: 'space-between', marginBottom: wide ? 18 : 10 }}>
-            <View>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: wide ? 18 : 10 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Logo size={22} onDark />
               <Text style={{ fontFamily: fonts.pixel, color: LIME, marginTop: 6, fontSize: 17 }}>{roleLabel}</Text>
             </View>
             {!wide ? (
-              // Dar ekranda (telefon) kenar menüsü yok: uygulamaya dönüş ve çıkış burada.
-              <Row style={{ gap: 8 }}>
-                <LangSwitch onDark size="sm" />
-                <SideButton icon="arrow-left" label="Uygulama" onPress={() => router.replace('/kesfet')} role="link" />
-                <SideButton icon="log-out" label="Çıkış" onPress={signOut} />
-              </Row>
+              // Dar ekranda (telefon) kenar menüsü yok: dil, uygulamaya dönüş ve çıkış burada (iki satır).
+              <View style={{ alignItems: 'flex-end', gap: 8 }}>
+                <LangSwitch onDark size="sm" align="flex-end" />
+                <Row style={{ gap: 8 }}>
+                  <SideButton icon="arrow-left" label="Uygulama" onPress={() => router.replace('/kesfet')} role="link" />
+                  <SideButton icon="log-out" label="Çıkış" onPress={signOut} />
+                </Row>
+              </View>
             ) : null}
           </Row>
           {header ? <View style={{ marginBottom: wide ? 16 : 10 }}>{header}</View> : null}
           {wide ? (
             <View>{navList}</View>
           ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <ScrollView ref={navScroll} horizontal showsHorizontalScrollIndicator={false}>
               {navList}
             </ScrollView>
           )}
@@ -224,6 +229,32 @@ export function Table({
   rows: Record<string, React.ReactNode>[];
 }) {
   const total = columns.reduce((a, c) => a + c.width, 0);
+  const { width } = useWindowDimensions();
+  // Telefonda tablo sığmaz (yatay kaydırma fark edilmiyordu): her satır bir kart olur,
+  // ilk sütun başlık, diğerleri "etiket: değer" satırları.
+  if (width < 640) {
+    const [head, ...rest] = columns;
+    const cell = (v: React.ReactNode) =>
+      typeof v === 'string' || typeof v === 'number' ? <P style={{ fontSize: 14 }}>{v}</P> : v;
+    return (
+      <Box padded={false}>
+        {rows.map((r, i) => (
+          <View
+            key={i}
+            style={{ padding: 12, gap: 4, backgroundColor: i % 2 ? colors.paper : colors.card, borderTopWidth: i ? 1 : 0, borderColor: colors.divider }}
+          >
+            <View>{typeof r[head.key] === 'string' ? <P raw style={{ fontSize: 15, fontWeight: '700' }}>{r[head.key]}</P> : r[head.key]}</View>
+            {rest.map((c) => (
+              <Row key={c.key} style={{ justifyContent: 'space-between', gap: 10, alignItems: 'center' }}>
+                <Small>{c.label}</Small>
+                <View style={{ flexShrink: 1, alignItems: 'flex-end' }}>{cell(r[c.key])}</View>
+              </Row>
+            ))}
+          </View>
+        ))}
+      </Box>
+    );
+  }
   return (
     <Box padded={false}>
       <ScrollView horizontal contentContainerStyle={{ flexGrow: 1 }}>

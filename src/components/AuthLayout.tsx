@@ -27,7 +27,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
     return (
       <Screen>
         <View style={{ alignItems: 'flex-end', marginBottom: 8 }}>
-          <LangSwitch size="sm" />
+          <LangSwitch size="sm" align="flex-end" />
         </View>
         {children}
       </Screen>

@@ -448,7 +448,7 @@ function Mekanlar() {
               : 'yok'}
           </Small>
           </View>
-          <Row style={{ gap: 8, flexWrap: 'wrap' }}>
+          <Row style={{ gap: 8, flexWrap: 'wrap', flexShrink: 1, maxWidth: '100%' }}>
             <Button small variant="secondary" title="Düzenle" onPress={() => setEdit(v)} />
             {v.is_active ? (
               <ConfirmButton

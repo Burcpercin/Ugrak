@@ -14,7 +14,16 @@ const LANGS: { key: Lang; label: string; name: string }[] = [
  * Dil seçici (TR / EN). Seçim sadece bu cihazda saklanır.
  * `onDark`: koyu zeminde (panel kenar çubuğu) kullanılırken.
  */
-export function LangSwitch({ onDark = false, size = 'md' }: { onDark?: boolean; size?: 'sm' | 'md' }) {
+export function LangSwitch({
+  onDark = false,
+  size = 'md',
+  align = 'flex-start',
+}: {
+  onDark?: boolean;
+  size?: 'sm' | 'md';
+  /** Sütun içinde nereye yaslanacağı (genişliği doldurmasın diye) */
+  align?: 'flex-start' | 'flex-end' | 'center';
+}) {
   const { prefs, setPrefs } = usePrefs();
   const ink = onDark ? '#FFFFFF' : colors.ink;
   const fs = size === 'sm' ? 14 : 16;
@@ -22,7 +31,7 @@ export function LangSwitch({ onDark = false, size = 'md' }: { onDark?: boolean; 
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={tr('Dil')}
-      style={{ flexDirection: 'row', alignSelf: 'flex-start', borderWidth: 2, borderColor: ink }}
+      style={{ flexDirection: 'row', alignSelf: align, borderWidth: 2, borderColor: ink }}
     >
       {LANGS.map((l, i) => {
         const on = prefs.lang === l.key;

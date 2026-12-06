@@ -459,7 +459,7 @@ function OptionGrid<K extends keyof AvatarConfig, T extends string>({
                 <Avatar config={preview} size={size} />
               </View>
             </View>
-            <Text numberOfLines={1} style={{ fontSize: 12, color: colors.ink, fontWeight: on ? '700' : '400', marginTop: 4, paddingHorizontal: 4 }}>
+            <Text numberOfLines={2} style={{ fontSize: 12, lineHeight: 14, textAlign: 'center', color: colors.ink, fontWeight: on ? '700' : '400', marginTop: 4, paddingHorizontal: 3 }}>
               {o.label}
             </Text>
           </Pressable>

@@ -84,7 +84,7 @@ export default function Kayit() {
 
         <Field
           label="Takma ad"
-          placeholder="Forumda ve yorumlarda görünen ad"
+          placeholder="Yorumlarda görünen ad"
           value={name}
           onChangeText={setName}
           maxLength={24}

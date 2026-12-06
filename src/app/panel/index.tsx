@@ -649,7 +649,7 @@ function Kampanyalar({ d, reload }: { d: OwnerDashboard; reload: () => Promise<v
                   {fmtDate(c.starts_at)} – {fmtDate(c.ends_at)} · {t('son 30 günde {0} kod alındı, {1} kullanıldı', s.issued, s.used)}
                 </Small>
               </View>
-              <View style={{ gap: 6, alignItems: 'flex-start' }}>
+              <View style={{ gap: 6, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start' }}>
                 {st === 'live' || st === 'planned' ? (
                   <ConfirmButton title="Durdur" confirmTitle="DURDURULSUN MU?" variant="secondary" loading={busy === c.id} onConfirm={() => act(c, { is_active: false }, 'Kampanya durduruldu; öğrenciler artık görmüyor.')} />
                 ) : null}

@@ -55,9 +55,9 @@ export function ReviewForm({
 
       {CRITERIA.map((c) => (
         <View key={c.key} style={{ marginBottom: 10 }}>
-          <Row style={{ justifyContent: 'space-between' }}>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
             <Text style={{ fontFamily: fonts.pixel, fontSize: 17, color: colors.ink }}>{c.label}</Text>
-            <Small>{c.hint}</Small>
+            <Small style={{ flexShrink: 1, textAlign: 'right', marginTop: 2 }}>{c.hint}</Small>
           </Row>
           <Row style={{ gap: 6, marginTop: 4 }}>
             {[1, 2, 3, 4, 5].map((n) => {

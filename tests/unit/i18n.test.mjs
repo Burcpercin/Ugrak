@@ -14,7 +14,7 @@ const SKIP_FILES = [/lib\/avatarArt\.ts$/, /components\/Icon\.tsx$/, /theme\.ts$
 // Bilerek çevrilmeyenler: marka, örnek veri, teknik dizgeler, geliştirici hataları
 const KEEP = new Set([
   'Uğrak', 'uğrak', 'Uğrakçı', 'Türkçe', 'English', 'Panel', 'Admin', '1 km', '3 km', '10 km', '· web', '· Admin:',
-  '05xx xxx xx xx', 'K7MQ2X', 'Menlo', 'ui-monospace, Menlo, Consolas, monospace', 'V2 · {0}', 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
+  'DEMO', 'USED', 'FORMAT', 'DELETE', 'ADMIN', 'TR', 'EN', 'WEB', 'LINK', 'NETWORK', 'UNKNOWN', 'UGRAK', 'NFD', '05xx xxx xx xx', 'K7MQ2X', 'Menlo', 'ui-monospace, Menlo, Consolas, monospace', 'V2 · {0}', 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
   'useAuth, AuthProvider içinde kullanılmalı', 'useLocation, LocationProvider içinde kullanılmalı', '[Uğrak] Oturum okunamadı:',
   'Ugrak/1.0 (+https://github.com/Burcpercin/Ugrak)', 'window.UGRAK_MAP && window.UGRAK_MAP.receive({0}); true;',
   // demo örnek başvuru notları (kullanıcı içeriği gibi)
@@ -26,7 +26,7 @@ const looksText = (s) => {
   if (!x || !/[A-Za-zçğıöşüÇĞİÖŞÜ]/.test(x)) return false;
   if (/^(\/|#|\.|@|https?:|ugrak:|exp:|window\.)/.test(x) && !/\s/.test(x)) return false;
   if (/^[a-z0-9_\-.]+$/.test(x) && !TR.test(x)) return false;
-  if (/^[A-Z_]+$/.test(x)) return false;
+  if (/^[A-Z_]+$/.test(x) && (x.includes('_') || x.length < 3)) return false; // HATA_KODU; büyük harfli kelimeler (KAYDET) metindir
   return TR.test(x) || /\s/.test(x) || /^[A-ZÇĞİÖŞÜ][a-zçğıöşü]+$/.test(x) || /^[A-ZÇĞİÖŞÜ0-9 ]{3,}$/.test(x);
 };
 
