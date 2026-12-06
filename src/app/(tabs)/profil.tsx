@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { Pressable } from '@/components/native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { api, demoTools, errorMessage, isDemo } from '@/lib/api';
 import { REVERIFY_WINDOW_DAYS, useAuth } from '@/lib/auth';
@@ -17,6 +18,7 @@ import { Checkbox } from '@/components/Checkbox';
 import { BadgeShelf } from '@/components/Badges';
 import { AppearanceSettings } from '@/components/Appearance';
 import { BanNotice } from '@/components/Moderation';
+import { dateLocale, t } from '@/i18n';
 
 export default function Profil() {
   const router = useRouter();
@@ -54,7 +56,7 @@ export default function Profil() {
   }
 
   const until = profile.verified_at
-    ? new Date(new Date(profile.verified_at).getTime() + 365 * 24 * 3600 * 1000).toLocaleDateString('tr-TR')
+    ? new Date(new Date(profile.verified_at).getTime() + 365 * 24 * 3600 * 1000).toLocaleDateString(dateLocale())
     : '—';
   // ----- Sol sütun: kimlik, hesap, sunum araçları -----
   const left = (
@@ -63,8 +65,8 @@ export default function Profil() {
         <View style={{ alignItems: isWide ? 'center' : 'flex-start', gap: 10 }}>
           <Avatar config={profile.avatar} size={isWide ? 110 : 78} framed />
           <View style={{ alignItems: isWide ? 'center' : 'flex-start' }}>
-            <H2>{profile.display_name}</H2>
-            <Small numberOfLines={1}>{profile.email}</Small>
+            <H2 raw>{profile.display_name}</H2>
+            <Small raw numberOfLines={1}>{profile.email}</Small>
             <P style={{ fontSize: 14, marginTop: 2, textAlign: isWide ? 'center' : 'left' }}>{uni?.name ?? '—'}</P>
             <View style={{ marginTop: 8 }}>
               {access === 'banned' ? (
@@ -83,7 +85,7 @@ export default function Profil() {
         ) : access === 'student' ? (
           <View style={{ gap: 8 }}>
             <Small style={{ color: colors.ink }}>
-              Öğrenci doğrulaman {until} tarihine kadar geçerli ({daysLeft} gün).{' '}
+              {t('Öğrenci doğrulaman {0} tarihine kadar geçerli ({1} gün).', until ?? '', daysLeft)}{' '}
               {daysLeft <= REVERIFY_WINDOW_DAYS
                 ? 'Bitmesine az kaldı; okul adresine gelen kodla şimdi yenileyebilirsin.'
                 : `Bitmesine ${REVERIFY_WINDOW_DAYS} gün kala okul adresine hatırlatma maili gelir.`}
@@ -95,7 +97,7 @@ export default function Profil() {
         ) : (
           <View style={{ gap: 8 }}>
             <Small style={{ color: colors.ink }}>
-              Doğrulaman {until} tarihinde doldu. Gezebilirsin; puan vermek ve kod almak için yenile.
+              {t('Doğrulaman {0} tarihinde doldu. Gezebilirsin; puan vermek ve kod almak için yenile.', until ?? '')}
             </Small>
             <Button small title="DOĞRULAMAYI YENİLE" onPress={() => router.push('/dogrulama?mod=yenile')} />
           </View>
@@ -221,10 +223,10 @@ export default function Profil() {
                   <Row style={{ gap: 10 }}>
                     <ScoreTile value={v.stats.avg_overall} size={40} />
                     <View style={{ flex: 1 }}>
-                      <H3 style={{ fontSize: 18 }} numberOfLines={1}>
+                      <H3 raw style={{ fontSize: 18 }} numberOfLines={1}>
                         {v.name}
                       </H3>
-                      <Small>{v.district}</Small>
+                      <Small raw>{v.district}</Small>
                     </View>
                     <Icon name="heart" size={20} color={colors.red} fill={colors.red} />
                   </Row>
@@ -246,10 +248,10 @@ export default function Profil() {
                 <ScoreTile value={(r.price + r.study + r.portion + r.vibe) / 4} size={40} />
                 <View style={{ flex: 1 }}>
                   <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-                    <H3 style={{ fontSize: 18, flex: 1 }} numberOfLines={1}>
+                    <H3 raw style={{ fontSize: 18, flex: 1 }} numberOfLines={1}>
                       {r.venue_name}
                     </H3>
-                    <Small>{new Date(r.updated_at).toLocaleDateString('tr-TR')}</Small>
+                    <Small>{new Date(r.updated_at).toLocaleDateString(dateLocale())}</Small>
                   </Row>
                   {r.is_hidden ? (
                     <Small style={{ color: colors.red, marginTop: 2 }}>
@@ -352,10 +354,10 @@ function GuestProfile({ avatar, favVenues }: { avatar: AvatarConfig | null; favV
               <Row style={{ gap: 10 }}>
                 <ScoreTile value={v.stats.avg_overall} size={40} />
                 <View style={{ flex: 1 }}>
-                  <H3 style={{ fontSize: 18 }} numberOfLines={1}>
+                  <H3 raw style={{ fontSize: 18 }} numberOfLines={1}>
                     {v.name}
                   </H3>
-                  <Small>{v.district}</Small>
+                  <Small raw>{v.district}</Small>
                 </View>
                 <Icon name="heart" size={20} color={colors.red} fill={colors.red} />
               </Row>

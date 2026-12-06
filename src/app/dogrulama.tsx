@@ -8,6 +8,7 @@ import { DemoInbox } from '@/components/DemoInbox';
 import { Banner, Box, Button, Field, H2, Loading, P, Row, Small } from '@/components/ui';
 import { AuthLayout } from '@/components/AuthLayout';
 import { colors } from '@/theme';
+import { dateLocale, t } from '@/i18n';
 
 export default function Dogrulama() {
   const params = useLocalSearchParams<{ mod?: string; email?: string }>();
@@ -170,12 +171,12 @@ function YillikDogrulama() {
         </P>
         {profile?.verified_at ? (
           <Small style={{ marginTop: 6, color: colors.ink }}>
-            Son doğrulama: {new Date(profile.verified_at).toLocaleDateString('tr-TR')}
+            Son doğrulama: {new Date(profile.verified_at).toLocaleDateString(dateLocale())}
           </Small>
         ) : null}
         {early ? (
           <Small style={{ marginTop: 6, color: colors.ink, fontWeight: '700' }}>
-            Doğrulaman {daysLeft} gün sonra bitiyor. Şimdi yenilersen yeni 1 yıllık süre bugünden başlar.
+            {t('Doğrulaman {0} gün sonra bitiyor. Şimdi yenilersen yeni 1 yıllık süre bugünden başlar.', daysLeft)}
           </Small>
         ) : null}
       </Box>

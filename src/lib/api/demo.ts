@@ -37,10 +37,11 @@ import {
 import { STATIC_CAMPUSES, checkStudentEmail, universityById } from '../universities';
 import { normalizeAvatar } from '../avatar';
 import { hoursProblem, normalizeHours } from '../hours';
-import { cleanTags } from '../tags';
+import { cleanTags, tagsProblem } from '../tags';
 import { MAX_PHOTOS, preparePhoto } from '../photos';
 import { DEMO_AUTHORS, SEED_REVIEWS, SEED_VENUES, seedCampaigns } from '../seed';
 import { AppError } from './errors';
+import { BANNED_LOGIN_MESSAGE } from './supabaseErrors';
 import { REPORT_DAILY_LIMIT, REPORT_NOTE_MAX, REVIEW_REPORT_REASONS, VENUE_REPORT_REASONS } from '../reports';
 import { DEFAULT_BLOCKED_TERMS, PROFANITY_MESSAGE, findBlocked, normalizeText, type BlockedTerm } from '../profanity';
 
@@ -81,7 +82,7 @@ type DemoUser = {
   verify_reminder_sent_at?: string | null;
   /** Kampanya bildirimleri (varsayılan kapalı) */
   notify_campaigns?: boolean;
-  /** Faz 5f: askı/yasak ('infinity' = kalıcı) */
+  /** 21_bans_suspensions: askı/yasak ('infinity' = kalıcı) */
   banned_until?: string | null;
   ban_reason?: string | null;
 };
@@ -149,17 +150,18 @@ type Store = {
   campuses: AdminCampus[];
   /** Sonradan eklendi: eski demo verisinde yok, ilk kullanımda oluşur. */
   reports?: DemoReport[];
-  votes?: { review_id: string; user_id: string }[];
+  /** value yoksa eski kayıt: faydalı (+1) */
+  votes?: { review_id: string; user_id: string; value?: 1 | -1 }[];
   /** Fotoğraflar demoda bu cihazda (küçültülmüş, data: bağlantısı olarak) tutulur */
   photos?: { id: string; venue_id: string; url: string; position: number }[];
-  /** Faz 5a: uygulama içi bildirimler */
+  /** 16_campaign_notifications: uygulama içi bildirimler */
   notifications?: (AppNotification & { user_id: string })[];
-  /** Faz 5c: kullanım sayıları (kimlik yok) ve aynı gün çift saymayı önleyen geçici kayıt */
+  /** 18_usage_stats: kullanım sayıları (kimlik yok) ve aynı gün çift saymayı önleyen geçici kayıt */
   usage?: UsageRow[];
   usage_seen?: { day: string; user_id: string; screen: string }[];
-  /** Faz 5e: yasaklı ifadeler (admin değiştirebilir) */
+  /** 20_profanity_filter: yasaklı ifadeler (admin değiştirebilir) */
   blocked_terms?: BlockedTerm[];
-  /** Faz 5f: yasaklama kayıtları ve yeniden kayıt engeli */
+  /** 21_bans_suspensions: yasaklama kayıtları ve yeniden kayıt engeli */
   moderation?: DemoModeration[];
   banned_emails?: { email: string; until: string }[];
 };
@@ -255,7 +257,7 @@ function freshStore(): Store {
   };
 }
 
-/** Eski (Faz 1) demo verisini kaybetmeden yeni yapıya taşı. */
+/** Eski (02_security_guest_campuses) demo verisini kaybetmeden yeni yapıya taşı. */
 function migrate(raw: any): Store {
   if (raw?.v === 2) return raw as Store;
   const fresh = freshStore();
@@ -327,7 +329,7 @@ async function requireRole(role: Role) {
 /** Mekan sahibi öğrenci sayılmaz (veritabanındaki is_verified ile aynı). */
 function isVerified(u: DemoUser) {
   // Sadece öğrenci (admin ve mekan sahibi öğrenci sayılmaz) — Supabase'deki is_verified ile aynı.
-  // Askıdaki/yasaklı öğrenci "salt okunur"dur (faz5f).
+  // Askıdaki/yasaklı öğrenci "salt okunur"dur (21_bans_suspensions).
   return u.role === 'student' && !!u.verified_at && Date.now() - new Date(u.verified_at).getTime() < YEAR && !isBanned(u);
 }
 
@@ -470,6 +472,22 @@ function author(s: Store, userId: string) {
     : { display_name: 'Uğrakçı', avatar: null, university_id: null };
 }
 
+const voteValue = (v: { value?: 1 | -1 }) => v.value ?? 1;
+/** Supabase'deki review_feed ile aynı oy alanları */
+function voteCounts(s: Store, reviewId: string) {
+  const all = (s.votes ?? []).filter((x) => x.review_id === reviewId);
+  const mine = s.sessionUserId ? all.find((x) => x.user_id === s.sessionUserId) : undefined;
+  const helpful = all.filter((x) => voteValue(x) === 1).length;
+  const unhelpful = all.length - helpful;
+  return {
+    helpful_count: helpful,
+    unhelpful_count: unhelpful,
+    vote_score: helpful - unhelpful,
+    voted_by_me: !!mine && voteValue(mine) === 1,
+    my_vote: mine ? voteValue(mine) : 0,
+  };
+}
+
 function toReviewItem(s: Store, r: DemoReview): ReviewItem {
   const a = author(s, r.user_id);
   // Gerçek sistemdeki gibi: yorum yazarının kimliği ekrana gönderilmez,
@@ -479,8 +497,7 @@ function toReviewItem(s: Store, r: DemoReview): ReviewItem {
     ...rest,
     is_mine: !!s.sessionUserId && user_id === s.sessionUserId,
     reported_by_me: !!s.sessionUserId && (s.reports ?? []).some((x) => x.review_id === r.id && x.reporter_id === s.sessionUserId),
-    helpful_count: (s.votes ?? []).filter((x) => x.review_id === r.id).length,
-    voted_by_me: !!s.sessionUserId && (s.votes ?? []).some((x) => x.review_id === r.id && x.user_id === s.sessionUserId),
+    ...voteCounts(s, r.id),
     display_name: a.display_name,
     avatar: a.avatar,
     university_short: universityById(a.university_id)?.short_name ?? null,
@@ -672,6 +689,8 @@ export const demoApi: Api = {
     if (!u.email_confirmed) {
       throw new AppError('NOT_CONFIRMED', 'E-posta adresin henüz doğrulanmamış. Gelen kutundaki linke tıkla.');
     }
+    // Supabase Auth'taki gibi: kalıcı yasaklı hesap giriş yapamaz
+    if (u.banned_until === 'infinity') throw new AppError('BANNED', BANNED_LOGIN_MESSAGE);
     s.sessionUserId = u.id;
     await save(s);
     emit(s, 'SIGNED_IN');
@@ -835,7 +854,7 @@ export const demoApi: Api = {
       reviews: s.reviews
         .filter((r) => r.venue_id === id && visible(r))
         .map((r) => toReviewItem(s, r))
-        .sort((a, b) => (b.helpful_count ?? 0) - (a.helpful_count ?? 0) || b.updated_at.localeCompare(a.updated_at)),
+        .sort((a, b) => (b.vote_score ?? 0) - (a.vote_score ?? 0) || (b.helpful_count ?? 0) - (a.helpful_count ?? 0) || b.updated_at.localeCompare(a.updated_at)),
     };
   },
 
@@ -847,6 +866,8 @@ export const demoApi: Api = {
     for (const v of Object.values(scores)) {
       if (!(v >= 1 && v <= 5)) throw new AppError('SCORE', 'Dört kriterin hepsine 1-5 arası puan ver.');
     }
+    const tagIssue = tagsProblem(cleanTags(tags));
+    if (tagIssue) throw new AppError('DB', tagIssue);
     const text = comment.trim().slice(0, 500) || null;
     const now = iso();
     const existing = s.reviews.find((r) => r.user_id === u.id && r.venue_id === venueId);
@@ -955,7 +976,7 @@ export const demoApi: Api = {
       reviews: mine.length,
       venues: new Set(mine.map((r) => r.venue_id)).size,
       codes_used: s.redemptions.filter((d) => d.user_id === u.id && d.used_at).length,
-      helpful_received: (s.votes ?? []).filter((v) => ids.has(v.review_id)).length,
+      helpful_received: (s.votes ?? []).filter((v) => ids.has(v.review_id) && voteValue(v) === 1).length,
       tagged_reviews: mine.filter((r) => (r.tags ?? []).length > 0).length,
     };
   },
@@ -1094,20 +1115,21 @@ export const demoApi: Api = {
     await save(s);
   },
 
-  async voteReview(reviewId, on) {
+  async setReviewVote(reviewId, vote) {
     await delay();
     const { s, u } = await currentUser();
-    // Supabase'deki vote_review ile aynı kurallar
+    // Supabase'deki set_review_vote ile aynı kurallar
+    if (![-1, 0, 1].includes(vote)) throw new AppError('INPUT', 'Geçersiz oy.');
     if (!isVerified(u)) throw new AppError('VERIFY', 'Oy vermek için öğrenci doğrulaman güncel olmalı.');
     const r = s.reviews.find((x) => x.id === reviewId && visible(x) && s.venues.some((v) => v.id === x.venue_id && v.is_active));
     if (!r) throw new AppError('NOT_FOUND', 'Yorum bulunamadı.');
     if (r.user_id === u.id) throw new AppError('VOTE', 'Kendi yorumuna oy veremezsin.');
-    s.votes ??= [];
-    const has = s.votes.some((x) => x.review_id === reviewId && x.user_id === u.id);
-    if (on && !has) s.votes.push({ review_id: reviewId, user_id: u.id });
-    if (!on) s.votes = s.votes.filter((x) => !(x.review_id === reviewId && x.user_id === u.id));
+    s.votes = (s.votes ?? []).filter((x) => !(x.review_id === reviewId && x.user_id === u.id));
+    if (vote !== 0) s.votes.push({ review_id: reviewId, user_id: u.id, value: vote });
     await save(s);
-    return s.votes.filter((x) => x.review_id === reviewId).length;
+    const all = s.votes.filter((x) => x.review_id === reviewId);
+    const helpful = all.filter((x) => voteValue(x) === 1).length;
+    return { helpful, unhelpful: all.length - helpful };
   },
 
   async deleteReview(venueId) {

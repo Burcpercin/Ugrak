@@ -1,6 +1,6 @@
 // =====================================================================
 // ORTAK KURALLAR
-// Veritabanındaki kuralların (supabase/2026-11-05-faz2-paneller.sql)
+// Veritabanındaki kuralların (supabase/migrations/03_owner_admin_panels.sql)
 // uygulamadaki kopyası. Formlar kullanıcıya anında uyarı vermek, demo modu
 // da veritabanıyla aynı davranmak için bunu kullanır. Asıl kontrolü her
 // zaman veritabanı yapar; burası sadece kolaylık.

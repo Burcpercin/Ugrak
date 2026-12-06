@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/native';
 import Svg, { Rect } from 'react-native-svg';
 import { colors, fonts } from '@/theme';
 import { Avatar } from './Avatar';

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { View } from 'react-native';
+import { Pressable, Text, TextInput } from '@/components/native';
 import type { Scores } from '@/lib/types';
-import { MAX_TAGS, TAGS, cleanTags } from '@/lib/tags';
+import { MAX_TAGS, NEGATIVE_TAGS, POSITIVE_TAGS, cleanTags, oppositeTag } from '@/lib/tags';
 import { CRITERIA, colors, fonts, scoreColor } from '@/theme';
 import { Banner, Box, Button, Chip, H3, Row, Small } from './ui';
 
@@ -37,8 +38,13 @@ export function ReviewForm({
     setTags(cleanTags(initialTags));
   }, [initial?.price, initial?.study, initial?.portion, initial?.vibe, initialComment, (initialTags ?? []).join(',')]);
 
+  // Zıt etiket seçiliyse onun yerine geçer (ör. "Sessiz" seçiliyken "Çok sesli")
   const toggleTag = (k: string) =>
-    setTags((t) => (t.includes(k) ? t.filter((x) => x !== k) : t.length >= MAX_TAGS ? t : [...t, k]));
+    setTags((t) => {
+      if (t.includes(k)) return t.filter((x) => x !== k);
+      const rest = t.filter((x) => x !== oppositeTag(k));
+      return rest.length >= MAX_TAGS ? t : [...rest, k];
+    });
 
   const complete = Object.values(scores).every((v) => v >= 1);
 
@@ -86,9 +92,16 @@ export function ReviewForm({
           {tags.length}/{MAX_TAGS}
         </Small>
       </Row>
-      <Row style={{ flexWrap: 'wrap', marginBottom: 8 }}>
-        {TAGS.map((t) => (
+      <Small style={{ marginBottom: 4 }}>Artıları</Small>
+      <Row style={{ flexWrap: 'wrap', marginBottom: 6 }}>
+        {POSITIVE_TAGS.map((t) => (
           <Chip key={t.key} icon={t.icon} label={t.label} active={tags.includes(t.key)} onPress={() => toggleTag(t.key)} />
+        ))}
+      </Row>
+      <Small style={{ marginBottom: 4 }}>Eksileri</Small>
+      <Row style={{ flexWrap: 'wrap', marginBottom: 8 }}>
+        {NEGATIVE_TAGS.map((t) => (
+          <Chip key={t.key} tone="neg" icon={t.icon} label={t.label} active={tags.includes(t.key)} onPress={() => toggleTag(t.key)} />
         ))}
       </Row>
 

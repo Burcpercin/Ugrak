@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, View } from 'react-native';
+import { Pressable, Text } from '@/components/native';
 import { colors, fonts } from '@/theme';
 import { Button, Row } from './ui';
 import { Icon } from './Icon';
+import { dateLocale } from '@/i18n';
 
 /**
  * Panellerde form penceresi. Arkaya dokununca kapanmaz (yarım form kaybolmasın);
@@ -118,6 +120,6 @@ export function Pill({ label, active, onPress }: { label: string; active?: boole
   );
 }
 
-export const fmtDate = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString('tr-TR') : '—');
+export const fmtDate = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString(dateLocale()) : '—');
 export const fmtDateTime = (s: string | null | undefined) =>
-  s ? new Date(s).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+  s ? new Date(s).toLocaleString(dateLocale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';

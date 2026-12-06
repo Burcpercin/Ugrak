@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/native';
 import { useFocusEffect } from 'expo-router';
 import { api } from '@/lib/api';
 import { badgeProgress } from '@/lib/badges';

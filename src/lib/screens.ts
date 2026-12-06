@@ -1,6 +1,6 @@
 // Kişisel veri tutmayan kullanım istatistiği: hangi ekran, günde kaç farklı kişi.
 // Sadece giriş yapmış kullanıcılar sayılır (sunucu misafiri yok sayar).
-// Ekran adı sunucudaki sabit listeyle aynı olmalı (supabase/2026-12-04-faz5c-kullanim.sql).
+// Ekran adı sunucudaki sabit listeyle aynı olmalı (supabase/migrations/18_usage_stats.sql).
 export const SCREEN_LABEL: Record<string, string> = {
   kesfet: 'Keşfet',
   kampanyalar: 'Kampanyalar',

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text } from '@/components/native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, isDemo } from '@/lib/api';
@@ -10,6 +11,7 @@ import { Avatar } from './Avatar';
 import { useAuth } from '@/lib/auth';
 import { Badge, Box, H3, P, Row, Small } from './ui';
 import { Icon, IconText, type IconName } from './Icon';
+import { LangSwitch } from './LangSwitch';
 import { BanNotice } from './Moderation';
 
 export type NavItem = { key: string; label: string };
@@ -94,6 +96,7 @@ export function PanelShell({
             {!wide ? (
               // Dar ekranda (telefon) kenar menüsü yok: uygulamaya dönüş ve çıkış burada.
               <Row style={{ gap: 8 }}>
+                <LangSwitch onDark size="sm" />
                 <SideButton icon="arrow-left" label="Uygulama" onPress={() => router.replace('/kesfet')} role="link" />
                 <SideButton icon="log-out" label="Çıkış" onPress={signOut} />
               </Row>
@@ -127,13 +130,14 @@ export function PanelShell({
               >
                 <Avatar config={avatar} size={36} framed bg={colors.orangeSoft} />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text numberOfLines={1} style={{ fontFamily: fonts.pixel, fontSize: 17, color: '#fff' }}>
+                  <Text raw numberOfLines={1} style={{ fontFamily: fonts.pixel, fontSize: 17, color: '#fff' }}>
                     {profile?.display_name ?? ''}
                   </Text>
                   <Small style={{ color: 'rgba(255,255,255,0.65)' }}>Karakterimi düzenle</Small>
                 </View>
                 <Icon name="pencil" size={15} color="rgba(255,255,255,0.65)" />
               </Pressable>
+              <LangSwitch onDark size="sm" />
               <Row style={{ gap: 8 }}>
                 <SideButton icon="arrow-left" label="Uygulama" onPress={() => router.replace('/kesfet')} role="link" grow />
                 <SideButton icon="log-out" label="Çıkış" onPress={signOut} grow />

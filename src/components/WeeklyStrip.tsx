@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Pressable, Text } from '@/components/native';
 import { useRouter } from 'expo-router';
 import { api } from '@/lib/api';
 import type { VenueListItem, WeeklyVenue } from '@/lib/types';
 import { distanceMeters, formatDistance } from '@/lib/universities';
 import { CATEGORY_LABEL, colors, fonts } from '@/theme';
+import { t, tr } from '@/i18n';
 import { Icon, type IconName } from './Icon';
 import { Box, Row, ScoreTile, Small } from './ui';
 import { useLayout } from '@/lib/useLayout';
@@ -52,7 +54,7 @@ export function WeeklyStrip({
   if (top.length === 0) return null;
   return (
     <Box style={{ marginBottom: 20 }} padded={false}>
-      <View accessibilityLabel="Bu hafta en çok uğranan mekanlar">
+      <View accessibilityLabel={tr('Bu hafta en çok uğranan mekanlar')}>
         {/* Başlık */}
         <Row style={{ padding: 14, paddingBottom: 10, gap: 10, alignItems: 'flex-start' }}>
           <View style={{ width: 34, height: 34, backgroundColor: colors.orange, borderWidth: 3, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
@@ -102,14 +104,14 @@ export function WeeklyStrip({
                 <Text style={{ fontFamily: fonts.pixel, fontSize: 20, lineHeight: 22, color: colors.ink }}>{i + 1}</Text>
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ fontFamily: fonts.pixel, fontSize: 18, color: colors.ink }}>
+                <Text raw numberOfLines={1} style={{ fontFamily: fonts.pixel, fontSize: 18, color: colors.ink }}>
                   {v.name}
                 </Text>
                 <Small numberOfLines={1}>{meta}</Small>
               </View>
               <Row style={{ gap: 12 }}>
-                <Stat icon="message-square" n={r.reviews_7d} label={isWide ? 'yorum' : ''} />
-                <Stat icon="ticket" n={r.codes_7d} label={isWide ? 'kod' : ''} />
+                <Stat icon="message-square" n={r.reviews_7d} label={isWide ? t('{0} yorum', r.reviews_7d).replace(String(r.reviews_7d), '').trim() : ''} />
+                <Stat icon="ticket" n={r.codes_7d} label={isWide ? t('{0} kod', r.codes_7d).replace(String(r.codes_7d), '').trim() : ''} />
               </Row>
               <ScoreTile value={v.stats.avg_overall} size={34} />
               {isWide ? <Icon name="chevron-right" size={16} color={colors.muted} /> : null}

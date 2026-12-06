@@ -1,5 +1,5 @@
 // Şikayet / bildirim nedenleri. Anahtarlar veritabanındaki kuralla aynı
-// (supabase/2026-11-26-faz3c-sikayet.sql); sadece sona ekleme yapılır.
+// (supabase/migrations/06_reports.sql); sadece sona ekleme yapılır.
 import type { ReviewReportReason, VenueReportReason } from './types';
 
 export const REVIEW_REPORT_REASONS: { key: ReviewReportReason; label: string }[] = [

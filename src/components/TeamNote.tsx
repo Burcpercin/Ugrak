@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { Pressable } from '@/components/native';
 import { api, errorMessage } from '@/lib/api';
 import type { ReviewItem } from '@/lib/types';
 import { colors } from '@/theme';
@@ -22,7 +23,7 @@ export function TeamNoteBlock({ text }: { text: string }) {
       <IconText icon="shield-check" color={colors.ink} iconColor={colors.link} textStyle={{ fontWeight: '700' }}>
         Uğrak ekibi
       </IconText>
-      <P style={{ fontSize: 14, marginTop: 4 }}>{text}</P>
+      <P raw style={{ fontSize: 14, marginTop: 4 }}>{text}</P>
     </View>
   );
 }

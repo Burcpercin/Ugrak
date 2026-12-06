@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanTags, topTags, tagLabels, orderTags } from '../../src/lib/tags.ts';
+import { cleanTags, topTags, tagLabels, orderTags, tagsProblem, oppositeTag, POSITIVE_TAGS, NEGATIVE_TAGS } from '../../src/lib/tags.ts';
 import { normalizeAvatar, randomAvatar, SKINS } from '../../src/lib/avatar.ts';
 import { base64ToBytes } from '../../src/lib/base64.ts';
 import { reportReasonLabel } from '../../src/lib/reports.ts';
@@ -16,6 +16,19 @@ test('topTags / tagLabels / orderTags', () => {
   assert.deepEqual(topTags(null), []);
   assert.equal(tagLabels(['sessiz', 'priz']), 'Priz var · Sessiz');
   assert.deepEqual(orderTags(['sessiz', 'priz']), ['priz', 'sessiz']);
+});
+
+test('olumsuz etiketler: gruplar, zıtlar, kurallar', () => {
+  assert.equal(POSITIVE_TAGS.length, 9);
+  assert.equal(NEGATIVE_TAGS.length, 7);
+  assert.equal(oppositeTag('sessiz'), 'gurultulu');
+  assert.equal(oppositeTag('prizyok'), 'priz');
+  assert.equal(oppositeTag('manzara'), null);
+  assert.equal(tagsProblem(['priz', 'pahali']), null);
+  assert.match(tagsProblem(['sessiz', 'gurultulu']), /birlikte/);
+  assert.match(tagsProblem(['priz', 'wifi', 'grup', 'pahali', 'kalabalik', 'yavas']), /En fazla 5/);
+  assert.deepEqual(topTags({ priz: 2, pahali: 5, sessiz: 1 }, 9, 'pos'), [['priz', 2], ['sessiz', 1]]);
+  assert.deepEqual(topTags({ priz: 2, pahali: 5 }, 9, 'neg'), [['pahali', 5]]);
 });
 
 test('normalizeAvatar: dışarıdan gelen veri temizlenir', () => {

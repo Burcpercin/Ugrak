@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { View } from 'react-native';
+import { Pressable, Text, TextInput } from '@/components/native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '@/lib/auth';
 import { column, useLayout } from '@/lib/useLayout';
@@ -14,11 +15,12 @@ import { WeeklyStrip } from '@/components/WeeklyStrip';
 import { Icon, IconText } from '@/components/Icon';
 import { openState } from '@/lib/hours';
 import { matchesSearch } from '@/lib/search';
-import { TAGS } from '@/lib/tags';
+import { POSITIVE_TAGS } from '@/lib/tags';
 import { VenueMap } from '@/components/map/VenueMap';
 import { Banner, Box, Button, Chip, H1, H2, H3, Loading, P, Row, Small } from '@/components/ui';
 import { CATEGORY_LABEL, colors, fonts } from '@/theme';
 import { OfflineBanner } from '@/components/OfflineBanner';
+import { upper } from '@/i18n';
 
 type Sort = 'puan' | 'yakin' | 'ucuz';
 const SORTS: [Sort, string][] = [
@@ -52,6 +54,11 @@ export default function Kesfet() {
   const [welcome, setWelcome] = useState(hosgeldin === '1');
   // Konum varsa varsayılan sıralama yakınlık, yoksa puan.
   const sort: Sort = sortChoice ?? (origin ? 'yakin' : 'puan');
+
+  const usedTags = useMemo(
+    () => POSITIVE_TAGS.filter((t) => (venues ?? []).some((v) => (v.stats.tag_counts?.[t.key] ?? 0) > 0)),
+    [venues],
+  );
 
   const list = useMemo(() => {
     if (!venues) return [];
@@ -158,20 +165,23 @@ export default function Kesfet() {
           </Row>
         </View>
 
-        <View>
-          <Label>Öğrencilere göre</Label>
-          <Row style={{ flexWrap: 'wrap' }}>
-            {TAGS.filter((t) => (venues ?? []).some((v) => (v.stats.tag_counts?.[t.key] ?? 0) > 0)).map((t) => (
-              <Chip
-                key={t.key}
-                icon={t.icon}
-                label={t.label}
-                active={feat.includes(t.key)}
-                onPress={() => setFeat((f) => (f.includes(t.key) ? f.filter((x) => x !== t.key) : [...f, t.key]))}
-              />
-            ))}
-          </Row>
-        </View>
+        {/* Sadece olumlu etiketler; hiçbir mekanda etiket yoksa başlık da gizlenir */}
+        {usedTags.length > 0 ? (
+          <View>
+            <Label>Öğrencilere göre</Label>
+            <Row style={{ flexWrap: 'wrap' }}>
+              {usedTags.map((t) => (
+                <Chip
+                  key={t.key}
+                  icon={t.icon}
+                  label={t.label}
+                  active={feat.includes(t.key)}
+                  onPress={() => setFeat((f) => (f.includes(t.key) ? f.filter((x) => x !== t.key) : [...f, t.key]))}
+                />
+              ))}
+            </Row>
+          </View>
+        ) : null}
 
         <View>
           <Label>Kategori</Label>
@@ -256,7 +266,7 @@ export default function Kesfet() {
                   >
                     ÖNE ÇIKAN KAMPANYA
                   </IconText>
-                  <H2 style={{ marginTop: 4 }}>{featured.v.campaigns[0].discount_text}</H2>
+                  <H2 raw style={{ marginTop: 4 }}>{featured.v.campaigns[0].discount_text}</H2>
                   <P style={{ fontSize: 14 }}>
                     {featured.v.campaigns[0].title} · {featured.v.name}
                   </P>
@@ -308,7 +318,7 @@ export default function Kesfet() {
 function Label({ children }: { children: React.ReactNode }) {
   return (
     <Text style={{ fontFamily: fonts.pixel, fontSize: 16, color: colors.muted, letterSpacing: 1, marginBottom: 8 }}>
-      {String(children).toLocaleUpperCase('tr')}
+      {upper(String(children))}
     </Text>
   );
 }

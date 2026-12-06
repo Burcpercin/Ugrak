@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable, Text } from '@/components/native';
 import { Link, useRouter } from 'expo-router';
+import { tr } from '@/i18n';
 import { api, errorMessage } from '@/lib/api';
 import { checkStudentEmail } from '@/lib/universities';
 import { Logo } from '@/components/Brand';
@@ -136,7 +137,7 @@ export default function Kayit() {
         <Checkbox checked={kvkk} onChange={setKvkk}>
           <P style={{ fontSize: 14 }}>
             <Link href="/kvkk" style={{ color: colors.link, fontWeight: '700' }}>
-              KVKK Aydınlatma Metni
+              {tr('KVKK Aydınlatma Metni')}
             </Link>
             ’ni okudum; e-posta adresimin doğrulama ve hesap işlemleri için işlenmesini kabul ediyorum.
           </P>

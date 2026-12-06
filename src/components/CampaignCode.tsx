@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Platform, Pressable, Text, View } from 'react-native';
+import { Modal, Platform, View } from 'react-native';
+import { Pressable, Text } from '@/components/native';
 import { usePathname, useRouter } from 'expo-router';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -8,6 +9,7 @@ import type { Campaign, Redemption } from '@/lib/types';
 import { colors, fonts } from '@/theme';
 import { QRCode } from './QRCode';
 import { Banner, Box, Button, H2, Loading, P, Small } from './ui';
+import { dateLocale } from '@/i18n';
 
 export function CampaignCard({
   c,
@@ -26,13 +28,13 @@ export function CampaignCard({
   return (
     <Box bg={colors.orangeSoft} style={{ marginBottom: 12 }}>
       <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink, letterSpacing: 1 }}>KAMPANYA</Small>
-      <H2 style={{ fontSize: 24, marginTop: 2 }}>{c.discount_text}</H2>
-      <P style={{ fontSize: 14, fontWeight: '700' }}>
+      <H2 raw style={{ fontSize: 24, marginTop: 2 }}>{c.discount_text}</H2>
+      <P raw style={{ fontSize: 14, fontWeight: '700' }}>
         {c.title}
         {venueName ? ` · ${venueName}` : ''}
       </P>
-      {c.description ? <P style={{ fontSize: 14 }}>{c.description}</P> : null}
-      <Small style={{ marginTop: 4 }}>Son gün: {new Date(c.ends_at).toLocaleDateString('tr-TR')}</Small>
+      {c.description ? <P raw style={{ fontSize: 14 }}>{c.description}</P> : null}
+      <Small style={{ marginTop: 4 }}>Son gün: {new Date(c.ends_at).toLocaleDateString(dateLocale())}</Small>
       {access === 'owner' || access === 'admin' ? (
         <Small style={{ marginTop: 10 }}>Kodlar sadece doğrulanmış öğrencilere verilir.</Small>
       ) : access === 'banned' ? (
@@ -105,8 +107,8 @@ export function CampaignCodeModal({
         <Pressable onPress={() => {}} style={{ width: '100%', maxWidth: 380, alignSelf: 'center' }}>
           <Box bg={colors.paper}>
             <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink, letterSpacing: 1 }}>KAMPANYA KODUN</Small>
-            <H2 style={{ marginTop: 2 }}>{campaign?.discount_text}</H2>
-            <P style={{ fontSize: 14 }}>
+            <H2 raw style={{ marginTop: 2 }}>{campaign?.discount_text}</H2>
+            <P raw style={{ fontSize: 14 }}>
               {campaign?.title}
               {venueName ? ` · ${venueName}` : ''}
             </P>

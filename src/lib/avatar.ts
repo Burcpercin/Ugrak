@@ -1,7 +1,7 @@
 // Pixel karakterin seçenekleri, renkleri ve doğrulaması. Çizim: src/lib/avatarArt.ts
 // (ızgara) + src/components/Avatar.tsx (SVG). Ekranlar ve veri katmanı (Supabase,
 // demo, misafir) buradan kullanır. Kurallar veritabanındaki profiles_avatar_valid
-// ile aynıdır (supabase/2026-12-05-faz5g-karakter.sql).
+// ile aynıdır (supabase/migrations/22_avatar_v3.sql).
 import type {
   AvatarColor,
   AvatarConfig,

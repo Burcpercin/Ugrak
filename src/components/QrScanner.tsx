@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Linking, Modal, Pressable, Text, View } from 'react-native';
+import { Linking, Modal, View } from 'react-native';
+import { Pressable, Text } from '@/components/native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { normalizeCode } from '@/lib/rules';

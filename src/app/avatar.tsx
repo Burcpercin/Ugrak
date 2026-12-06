@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Pressable, Text } from '@/components/native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -33,7 +34,7 @@ import { useLayout } from '@/lib/useLayout';
 // =====================================================================
 // Karakter düzenleme. Seçenekler küçük karakter önizlemeleriyle gösterilir;
 // renkler hazır listeden ya da "Daha fazla renk"ten (serbest #RRGGBB) seçilir.
-// Kayıt öncesi normalizeAvatar ile düzeltilir; veritabanı kuralı aynısıdır (faz5g).
+// Kayıt öncesi normalizeAvatar ile düzeltilir; veritabanı kuralı aynısıdır (22_avatar_v3).
 // =====================================================================
 
 type Tab = 'yuz' | 'sac' | 'kiyafet' | 'aksesuar' | 'arka';

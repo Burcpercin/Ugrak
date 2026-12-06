@@ -3,14 +3,15 @@ import { Appearance, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { applyTheme, type ThemeName } from '@/theme';
 import { rebuildStyles } from '@/components/ui';
+import { deviceLang, setLang, type Lang } from '@/i18n';
 
-// Kişiselleştirme: tema (açık / koyu / sistem) ve büyük yazı.
+// Kişiselleştirme: tema (açık / koyu / sistem), büyük yazı ve dil (Türkçe / İngilizce).
 // Tercihler sadece bu cihazda saklanır (hesapla ilgisi yok, sunucuya gitmez).
 export type ThemePref = 'acik' | 'koyu' | 'sistem';
-export type Prefs = { theme: ThemePref; bigText: boolean };
+export type Prefs = { theme: ThemePref; bigText: boolean; lang: Lang };
 
 const KEY = 'ugrak.prefs.v1';
-const DEFAULT: Prefs = { theme: 'acik', bigText: false };
+const DEFAULT: Prefs = { theme: 'acik', bigText: false, lang: 'tr' };
 
 export async function loadPrefs(): Promise<Prefs> {
   try {
@@ -19,9 +20,11 @@ export async function loadPrefs(): Promise<Prefs> {
     return {
       theme: p.theme === 'koyu' || p.theme === 'sistem' ? p.theme : 'acik',
       bigText: p.bigText === true,
+      // İlk açılışta cihaz dili (Türkçe değilse İngilizce)
+      lang: p.lang === 'en' || p.lang === 'tr' ? p.lang : deviceLang(),
     };
   } catch {
-    return DEFAULT;
+    return { ...DEFAULT, lang: deviceLang() };
   }
 }
 
@@ -32,6 +35,7 @@ export function effectiveTheme(p: ThemePref): ThemeName {
 
 /** Renkleri ve ortak stilleri tercihe göre ayarlar. Web'de büyük yazı = sayfa yakınlaştırma. */
 export function applyPrefs(p: Prefs) {
+  setLang(p.lang);
   applyTheme(effectiveTheme(p.theme));
   rebuildStyles();
   if (Platform.OS === 'web' && typeof document !== 'undefined') {

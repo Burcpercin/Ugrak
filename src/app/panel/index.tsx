@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { View } from 'react-native';
+import { Pressable, Text, TextInput } from '@/components/native';
 import { api, errorMessage } from '@/lib/api';
 import { isNative } from '@/lib/useLayout';
 import { DURATIONS, MAX_CAMPAIGN_DAYS, MAX_LIVE_CAMPAIGNS, REDEEM_TEXT, normalizeCode, validateCampaign } from '@/lib/rules';
@@ -16,8 +17,9 @@ import { HoursEditor } from '@/components/Hours';
 import { PhotoManager } from '@/components/Photos';
 import { CATEGORY_LABEL, CRITERIA, LIME, colors, fonts } from '@/theme';
 import { Icon, IconText } from '@/components/Icon';
-import { TagList } from '@/components/Tags';
+import { TagList, TagSummary } from '@/components/Tags';
 import { TeamNoteBlock } from '@/components/TeamNote';
+import { dateLocale, pct, t, tr, upper } from '@/i18n';
 
 // =====================================================================
 // MEKAN PANELİ
@@ -259,7 +261,7 @@ function KodDogrula({ onDone }: { onDone: () => void }) {
               {t.title}
             </Text>
           </View>
-          {result.campaign_title ? <P style={{ fontWeight: '700', marginTop: 6 }}>{result.campaign_title}</P> : null}
+          {result.campaign_title ? <P raw style={{ fontWeight: '700', marginTop: 6 }}>{result.campaign_title}</P> : null}
           <P style={{ fontSize: 14, marginTop: 4 }}>{t.text}</P>
           {result.reason === 'USED' && result.used_at ? <Small style={{ marginTop: 4 }}>Kullanıldığı an: {fmtDateTime(result.used_at)}</Small> : null}
         </Box>
@@ -272,7 +274,7 @@ function KodDogrula({ onDone }: { onDone: () => void }) {
             <Row key={i} style={{ gap: 10, marginBottom: 6 }}>
               <Badge text={h.r.ok ? 'ONAY' : 'RED'} bg={h.r.ok ? colors.greenSoft : colors.redSoft} />
               <Small style={{ color: colors.ink, flex: 1 }}>
-                {fmtDateTime(h.at)} · {h.r.campaign_title ?? REDEEM_TEXT[h.r.reason].title.toLocaleLowerCase('tr')}
+                {fmtDateTime(h.at)} · {h.r.campaign_title ?? tr(REDEEM_TEXT[h.r.reason].title).toLocaleLowerCase(dateLocale())}
               </Small>
             </Row>
           ))}
@@ -314,7 +316,7 @@ function Ozet({ d }: { d: OwnerDashboard }) {
     const start = new Date(startToday.getTime() - (6 - i) * DAY);
     const end = start.getTime() + DAY;
     return {
-      label: start.toLocaleDateString('tr-TR', { weekday: 'short' }),
+      label: start.toLocaleDateString(dateLocale(), { weekday: 'short' }),
       n: used.filter((r) => {
         const t = new Date(r.used_at!).getTime();
         return t >= start.getTime() && t < end;
@@ -374,7 +376,7 @@ function Ozet({ d }: { d: OwnerDashboard }) {
         <Kpi label="Favoriye ekleyen" value={String(d.favorites)} />
         <Kpi
           label="Kod kullanım oranı"
-          value={rate != null ? `%${rate}` : '—'}
+          value={rate != null ? pct(rate) : '—'}
           note={rate != null ? `${used.length}/${settled.length} kod kullanıldı (30 gün)` : 'henüz veri yok'}
           bg={colors.blueSoft}
         />
@@ -407,10 +409,10 @@ function Ozet({ d }: { d: OwnerDashboard }) {
           ]}
           rows={perCampaign.map((x) => ({
             title: `${x.c.title} · ${x.c.discount_text}`,
-            status: <Badge text={x.status.toLocaleUpperCase('tr')} bg={x.status === 'Yürürlükte' ? colors.greenSoft : colors.grey} />,
+            status: <Badge text={upper(x.status)} bg={x.status === 'Yürürlükte' ? colors.greenSoft : colors.grey} />,
             taken: String(x.taken),
             used: String(x.used),
-            rate: x.taken ? `%${Math.round((x.used / x.taken) * 100)}` : '—',
+            rate: x.taken ? pct(Math.round((x.used / x.taken) * 100)) : '—',
           }))}
         />
       )}
@@ -448,7 +450,7 @@ function Ozet({ d }: { d: OwnerDashboard }) {
       {tags.length > 0 ? (
         <>
           <SectionTitle>Öğrenciler mekanını nasıl tarif ediyor?</SectionTitle>
-          <TagList tags={tags.map(([k]) => k)} counts={Object.fromEntries(tags)} />
+          <TagSummary counts={d.stats.tag_counts} limit={6} />
         </>
       ) : null}
 
@@ -638,13 +640,13 @@ function Kampanyalar({ d, reload }: { d: OwnerDashboard; reload: () => Promise<v
             <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
               <View style={{ flex: 1, minWidth: 200 }}>
                 <Row style={{ gap: 8, flexWrap: 'wrap' }}>
-                  <H3>{c.title}</H3>
+                  <H3 raw>{c.title}</H3>
                   <Badge text={STATE_LABEL[st].text} bg={STATE_LABEL[st].bg()} />
                 </Row>
-                <P style={{ fontSize: 15, fontWeight: '700', marginTop: 2 }}>{c.discount_text}</P>
-                {c.description ? <Small style={{ color: colors.ink }}>{c.description}</Small> : null}
+                <P raw style={{ fontSize: 15, fontWeight: '700', marginTop: 2 }}>{c.discount_text}</P>
+                {c.description ? <Small raw style={{ color: colors.ink }}>{c.description}</Small> : null}
                 <Small style={{ marginTop: 4 }}>
-                  {fmtDate(c.starts_at)} – {fmtDate(c.ends_at)} · son 30 günde {s.issued} kod alındı, {s.used} kullanıldı
+                  {fmtDate(c.starts_at)} – {fmtDate(c.ends_at)} · {t('son 30 günde {0} kod alındı, {1} kullanıldı', s.issued, s.used)}
                 </Small>
               </View>
               <View style={{ gap: 6, alignItems: 'flex-start' }}>
@@ -694,13 +696,13 @@ function Yorumlar({ d, reload }: { d: OwnerDashboard; reload: () => Promise<void
             <Avatar config={r.avatar} size={36} framed />
             <View style={{ flex: 1 }}>
               <Row style={{ gap: 6, flexWrap: 'wrap' }}>
-                <H3 style={{ fontSize: 18 }}>{r.display_name}</H3>
+                <H3 raw style={{ fontSize: 18 }}>{r.display_name}</H3>
                 <Badge icon="badge-check" text={`ÖĞRENCİ${r.university_short ? ' · ' + r.university_short : ''}`} bg={colors.blueSoft} />
               </Row>
               <Small>
                 {fmtDate(r.updated_at)} · Fiyat {r.price} · Ders {r.study} · Porsiyon {r.portion} · Ortam {r.vibe}
               </Small>
-              {r.comment ? <P style={{ fontSize: 14, marginTop: 6 }}>{r.comment}</P> : null}
+              {r.comment ? <P raw style={{ fontSize: 14, marginTop: 6 }}>{r.comment}</P> : null}
               {r.tags && r.tags.length > 0 ? <TagList tags={orderTags(r.tags)} style={{ marginTop: 8 }} /> : null}
               <ReplyEditor r={r} onSaved={reload} />
             </View>
@@ -788,7 +790,7 @@ function ReplyEditor({ r, onSaved }: { r: ReviewItem; onSaved: () => Promise<voi
             <IconText icon="store" color={colors.ink} textStyle={{ fontWeight: '700' }}>
               Cevabın
             </IconText>
-            <P style={{ fontSize: 14, marginTop: 4 }}>{r.owner_reply}</P>
+            <P raw style={{ fontSize: 14, marginTop: 4 }}>{r.owner_reply}</P>
           </View>
         ) : null}
         {r.team_note ? (

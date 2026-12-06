@@ -22,6 +22,7 @@ test('mapAuthError', () => {
   assert.equal(codeOf(mapAuthError, 'Unable to validate email address: invalid format'), 'EMAIL');
   assert.equal(codeOf(mapAuthError, 'TypeError: Failed to fetch'), 'NETWORK');
   assert.equal(codeOf(mapAuthError, 'Password should be at least 8 characters.'), 'PASSWORD');
+  assert.equal(codeOf(mapAuthError, 'User is banned'), 'BANNED', 'kalıcı yasaklı giriş');
   assert.equal(codeOf(mapAuthError, ''), 'UNKNOWN');
 });
 

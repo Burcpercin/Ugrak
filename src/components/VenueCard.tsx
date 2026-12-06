@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, View } from 'react-native';
+import { Pressable, Text } from '@/components/native';
 import type { VenueListItem } from '@/lib/types';
 import { formatDistance } from '@/lib/universities';
 import { CATEGORY_LABEL, CRITERIA, colors, fonts } from '@/theme';
@@ -33,7 +34,7 @@ export function VenueCard({
   onToggleFavorite: () => void;
 }) {
   const statKey = (k: string) => (v.stats as any)[`avg_${k}`] as number | null;
-  const tags = topTags(v.stats.tag_counts, 3).map(([k]) => k);
+  const tags = topTags(v.stats.tag_counts, 3, 'pos').map(([k]) => k);
   const meta = [
     CATEGORY_LABEL[v.category] ?? v.category,
     v.district,
@@ -60,7 +61,7 @@ export function VenueCard({
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
           <ScoreTile value={v.stats.avg_overall} size={52} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <H3 numberOfLines={1}>{v.name}</H3>
+            <H3 raw numberOfLines={1}>{v.name}</H3>
             <Small numberOfLines={1} style={{ marginTop: 2 }}>
               {meta}
             </Small>

@@ -14,6 +14,8 @@
 //   uygulama → harita: { type: 'data', points, origin, selectedId, fit }
 //   harita → uygulama: { type: 'ready' } | { type: 'select', id } | { type: 'error' }
 
+import { tr } from '@/i18n';
+
 export const LEAFLET_VERSION = '1.9.4';
 const LEAFLET_JS = `https://unpkg.com/leaflet@${LEAFLET_VERSION}/dist/leaflet.js`;
 const LEAFLET_JS_SRI = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
@@ -93,6 +95,8 @@ const TILE_FILTER = {
 };
 
 export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native', dark = false) {
+  // Sayfadaki sabit yazılar seçili dile çevrilip JS dizgesi olarak gömülür
+  const L_ = (s: string) => JSON.stringify(tr(s));
   const bg = dark ? '#151B2E' : '#E6EAF5';
   const themeCss = dark
     ? `.leaflet-control-attribution { background: rgba(21,27,46,.85) !important; color: #A3A9C2; }
@@ -237,7 +241,7 @@ export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native', dar
       var root = el('div', 'me');
       root.appendChild(el('div', 'me-pulse'));
       root.appendChild(el('div', 'me-dot'));
-      root.appendChild(el('div', 'me-label', 'Sen'));
+      root.appendChild(el('div', 'me-label', ${L_("Sen")}));
       return L.divIcon({ className: '', html: root, iconSize: [18, 18], iconAnchor: [9, 9] });
     }
 
@@ -247,7 +251,7 @@ export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native', dar
         options: { position: 'bottomleft' },
         onAdd: function () {
           var wrap = el('div', '');
-          var btn = el('button', 'lg-btn', 'Pinler ne demek?');
+          var btn = el('button', 'lg-btn', ${L_("Pinler ne demek?")});
           btn.type = 'button';
           btn.setAttribute('aria-expanded', 'false');
           var box = el('div', 'lg');
@@ -260,13 +264,13 @@ export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native', dar
             r.appendChild(sw); r.appendChild(el('span', '', text));
             box.appendChild(r);
           }
-          row('sc-g', '', 'Puan 4+ (köşedeki sayı)');
-          row('sc-y', '', 'Puan 3–4');
-          row('sc-r', '', 'Puan 3 altı');
-          row('', 'background:#C6F432', 'Kampanya var');
-          row('', 'background:#FAFBFF;opacity:.5', 'Şu an kapalı (soluk)');
-          row('', 'background:#14182B', 'Kampüs');
-          row('', 'background:#2F80ED;border-radius:50%;border-color:#fff;box-shadow:0 0 0 2px #14182B', 'Sen');
+          row('sc-g', '', ${L_("Puan 4+ (köşedeki sayı)")});
+          row('sc-y', '', ${L_("Puan 3–4")});
+          row('sc-r', '', ${L_("Puan 3 altı")});
+          row('', 'background:#C6F432', ${L_("Kampanya var")});
+          row('', 'background:#FAFBFF;opacity:.5', ${L_("Şu an kapalı (soluk)")});
+          row('', 'background:#14182B', ${L_("Kampüs")});
+          row('', 'background:#2F80ED;border-radius:50%;border-color:#fff;box-shadow:0 0 0 2px #14182B', ${L_("Sen")});
           btn.addEventListener('click', function (e) {
             e.stopPropagation();
             var open = box.style.display === 'none';
@@ -306,7 +310,7 @@ export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native', dar
         }
         L.marker([d.origin.lat, d.origin.lng], {
           icon: me ? meIcon() : campusIcon(d.origin.label),
-          title: me ? 'Sen' : String(d.origin.label || ''), interactive: false, zIndexOffset: me ? 2000 : 800
+          title: me ? ${L_("Sen")} : String(d.origin.label || ''), interactive: false, zIndexOffset: me ? 2000 : 800
         }).addTo(layer);
         bounds.push([d.origin.lat, d.origin.lng]);
       }

@@ -1,6 +1,9 @@
 // Supabase'den gelen İngilizce hata mesajlarını ve mail linklerini çözen saf fonksiyonlar.
 // React Native'e bağımlı değil; birim testleri: tests/unit/supabase-errors.test.mjs
 import { AppError } from './errors';
+import { accessMayHaveChanged } from '../accessEvents';
+
+export const BANNED_LOGIN_MESSAGE = 'Bu hesap kalıcı olarak yasaklandı. Bir hata olduğunu düşünüyorsan Uğrak ekibine yaz.';
 
 export function mapAuthError(e: { message?: string } | null): never {
   const msg = e?.message ?? '';
@@ -10,6 +13,7 @@ export function mapAuthError(e: { message?: string } | null): never {
   if (/email not confirmed/i.test(msg)) {
     throw new AppError('NOT_CONFIRMED', 'E-posta adresin henüz doğrulanmamış. Gelen kutundaki linke tıkla.');
   }
+  if (/user is banned|user_banned/i.test(msg)) throw new AppError('BANNED', BANNED_LOGIN_MESSAGE);
   if (/invalid login credentials/i.test(msg)) throw new AppError('CREDENTIALS', 'E-posta ya da şifre hatalı.');
   if (/already registered/i.test(msg)) throw new AppError('EXISTS', 'Bu e-posta ile zaten bir hesap var.');
   if (/rate limit|security purposes/i.test(msg)) {
@@ -34,8 +38,13 @@ export function mapAuthError(e: { message?: string } | null): never {
 
 export function mapDbError(e: { message?: string } | null): never {
   const msg = e?.message ?? '';
-  const m = msg.match(/UGRAK_[A-Z_]+:\s*(.*)$/);
-  if (m) throw new AppError('DB', m[1]);
+  const m = msg.match(/UGRAK_([A-Z_]+):\s*(.*)$/);
+  if (m) {
+    // Yetki/doğrulama/yasak reddi: hesabın durumu değişmiş olabilir, profili yenile
+    if (['VERIFY', 'FORBIDDEN', 'BANNED', 'AUTH'].includes(m[1])) accessMayHaveChanged();
+    throw new AppError('DB', m[2]);
+  }
+  if (/row-level security|permission denied/i.test(msg)) accessMayHaveChanged();
   if (/row-level security/i.test(msg)) {
     throw new AppError('VERIFY', 'Bu işlem için yetkin yok ya da öğrenci doğrulaman güncel değil.');
   }
@@ -47,7 +56,7 @@ export function mapDbError(e: { message?: string } | null): never {
     throw new AppError('DB', 'Mekan bilgileri geçersiz: ad 2-80, semt 2-40 karakter ve konum İstanbul içinde olmalı.');
   }
   if (/venues_hours_valid/.test(msg)) throw new AppError('DB', 'Saatler geçersiz. Her gün için SS:DD biçiminde açılış ve kapanış gir.');
-  if (/reviews_tags_valid/.test(msg)) throw new AppError('DB', 'En fazla 5 etiket seçebilirsin.');
+  if (/reviews_tags_valid/.test(msg)) throw new AppError('DB', 'En fazla 5 etiket seçebilirsin; zıt etiketler (ör. Sessiz ve Çok sesli) birlikte seçilemez.');
   if (/campaigns_fields/.test(msg)) throw new AppError('DB', 'Kampanya başlığı ya da indirim metni geçersiz.');
   if (/failed to fetch|network/i.test(msg)) throw new AppError('NETWORK', 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.');
   throw new AppError('DB', msg || 'Veritabanı hatası.');

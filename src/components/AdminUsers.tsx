@@ -10,7 +10,7 @@ import { untilText } from './Moderation';
 
 // =====================================================================
 // Admin → Kullanıcılar: arama, uyarı / askı / kalıcı yasak, yasaklı ifadeler.
-// Bütün kurallar veritabanında da kontrol edilir (faz5f, faz5e).
+// Bütün kurallar veritabanında da kontrol edilir (21_bans_suspensions, 20_profanity_filter).
 // =====================================================================
 
 const ROLE_LABEL: Record<AdminUser['role'], string> = { student: 'ÖĞRENCİ', venue_owner: 'MEKAN', admin: 'ADMİN' };
@@ -44,8 +44,8 @@ const CHOICES: Choice[] = [
     label: 'Kalıcı yasak',
     help: (o) =>
       o
-        ? 'Hesap süresiz salt okunur olur, yorumlara yazdığı cevaplar kaldırılır (metinler kayıtta saklanır), aktif kampanyaları durur. Kasada kod onayı açık kalır. Aynı e-postayla yeni hesap açılamaz.'
-        : 'Hesap süresiz salt okunur olur ve bütün yorumları gizlenir (yasak kalkarsa geri açılır). Aynı e-postayla yeni hesap açılamaz.',
+        ? 'Hesaba bir daha giriş yapılamaz, açık oturumları kapanır. Yorumlara yazdığı cevaplar kaldırılır (metinler kayıtta saklanır), aktif kampanyaları durur. Aynı e-postayla yeni hesap açılamaz.'
+        : 'Hesaba bir daha giriş yapılamaz, açık oturumları kapanır ve bütün yorumları gizlenir (yasak kalkarsa geri açılır). Aynı e-postayla yeni hesap açılamaz.',
   },
 ];
 
@@ -152,12 +152,12 @@ function UserRow({ u, onOpen }: { u: AdminUser; onOpen: () => void }) {
       <Row style={{ justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
         <View style={{ flex: 1, minWidth: 220 }}>
           <Row style={{ gap: 8, flexWrap: 'wrap' }}>
-            <H3 style={{ fontSize: 18 }}>{u.display_name}</H3>
+            <H3 raw style={{ fontSize: 18 }}>{u.display_name}</H3>
             <Badge text={ROLE_LABEL[u.role]} bg={u.role === 'venue_owner' ? colors.greenSoft : u.role === 'admin' ? colors.blueSoft : colors.paper} />
             {ban ? <Badge icon="ban" text={ban} bg={colors.red} fg="#fff" /> : null}
             {flag ? <Badge icon="triangle-alert" text="DİKKAT" bg={colors.yellow} /> : null}
           </Row>
-          <Small numberOfLines={1}>{u.email}</Small>
+          <Small raw numberOfLines={1}>{u.email}</Small>
           <Small>
             {u.role === 'venue_owner' ? (u.venues.length ? u.venues.join(', ') : 'Mekanı yok') : (u.university ?? '—')} · kayıt{' '}
             {fmtDate(u.created_at)}
@@ -244,7 +244,7 @@ export function ModerateSheet({
 
   return (
     <Sheet visible title={user.display_name} onClose={onClose}>
-      <Small>{user.email}</Small>
+      <Small raw>{user.email}</Small>
       <Small style={{ marginBottom: 10 }}>
         {ROLE_LABEL[user.role]} · {user.review_count} yorum · {user.hidden_count} gizli · {user.open_reports} açık şikayet
       </Small>
@@ -293,7 +293,12 @@ export function ModerateSheet({
             {m.admin_name ?? 'silinmiş admin'}
             {m.seen_at ? ' · görüldü' : ''}
           </Small>
-          <Small>{m.reason}</Small>
+          <Small raw>{m.reason}</Small>
+          {m.action === 'kalici' && m.details?.login_blocked === false ? (
+            <Small style={{ color: colors.red }}>
+              Giriş engeli konulamadı (Supabase Auth yetkisi). Yasak yine geçerli: hesap hiçbir şey yazamaz ve uygulama açılınca oturumu kapatılır.
+            </Small>
+          ) : null}
         </View>
       ))}
     </Sheet>
@@ -342,7 +347,7 @@ export function AuthorButton({ reviewId, onDone }: { reviewId: string; onDone?: 
 }
 
 // ---------------------------------------------------------------------
-// Yasaklı ifadeler (Faz 5e)
+// Yasaklı ifadeler (20_profanity_filter)
 // ---------------------------------------------------------------------
 
 function BlockedTerms() {

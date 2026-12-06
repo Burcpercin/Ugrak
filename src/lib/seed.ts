@@ -1,6 +1,6 @@
 import type { AvatarConfig, Campaign, Venue } from './types';
 
-// supabase/schema.sql'deki örnek verinin aynısı (demo modunda kullanılır).
+// supabase/migrations/00_base_schema.sql'deki örnek verinin aynısı (demo modunda kullanılır).
 // Mekan adları temsilidir.
 
 export const SEED_VENUES: Venue[] = [
@@ -55,14 +55,14 @@ type SeedReview = {
 
 export const SEED_REVIEWS: SeedReview[] = [
   { user_id: 'demo-u1', venue_id: '00000000-0000-4000-8000-000000000101', price: 5, study: 5, portion: 3, vibe: 4, comment: 'Arka masada priz var, finallerde buradaydım. Çay ucuz.', daysAgo: 3 , tags: ['priz', 'sessiz'] },
-  { user_id: 'demo-u2', venue_id: '00000000-0000-4000-8000-000000000101', price: 5, study: 4, portion: 3, vibe: 3, comment: 'Wifi bazen kopuyor ama fiyat iyi.', daysAgo: 9 , tags: ['priz', 'grup'] },
-  { user_id: 'demo-u2', venue_id: '00000000-0000-4000-8000-000000000102', price: 4, study: 1, portion: 5, vibe: 3, comment: 'Ders çalışılacak yer değil ama dürüm doyurucu.', daysAgo: 5 , tags: ['gece', 'hizli', 'grup'] },
+  { user_id: 'demo-u2', venue_id: '00000000-0000-4000-8000-000000000101', price: 5, study: 4, portion: 3, vibe: 3, comment: 'Wifi bazen kopuyor ama fiyat iyi.', daysAgo: 9 , tags: ['priz', 'grup', 'wifizayif'] },
+  { user_id: 'demo-u2', venue_id: '00000000-0000-4000-8000-000000000102', price: 4, study: 1, portion: 5, vibe: 3, comment: 'Ders çalışılacak yer değil ama dürüm doyurucu.', daysAgo: 5 , tags: ['gece', 'hizli', 'grup', 'gurultulu'] },
   { user_id: 'demo-u1', venue_id: '00000000-0000-4000-8000-000000000104', price: 5, study: 2, portion: 5, vibe: 3, comment: 'Ev yemeği arayan için birebir, kuru fasulye efsane.', daysAgo: 12 , tags: ['vejetaryen', 'hizli'] },
-  { user_id: 'demo-u1', venue_id: '00000000-0000-4000-8000-000000000103', price: 2, study: 3, portion: 3, vibe: 5, comment: 'Manzara güzel, biraz pahalı.', daysAgo: 20 , tags: ['manzara', 'bahce'] },
+  { user_id: 'demo-u1', venue_id: '00000000-0000-4000-8000-000000000103', price: 2, study: 3, portion: 3, vibe: 5, comment: 'Manzara güzel, biraz pahalı.', daysAgo: 20 , tags: ['manzara', 'bahce', 'pahali'] },
   { user_id: 'demo-u3', venue_id: '00000000-0000-4000-8000-000000000201', price: 3, study: 5, portion: 3, vibe: 5, comment: 'Uzun masa ve sessizlik, tam çalışmalık.', daysAgo: 2 , tags: ['priz', 'wifi', 'sessiz'] },
   { user_id: 'demo-u3', venue_id: '00000000-0000-4000-8000-000000000202', price: 3, study: 2, portion: 4, vibe: 4, comment: 'Öğrenci menüsü mantıklı.', daysAgo: 6 , tags: ['grup', 'gece'] },
   { user_id: 'demo-u5', venue_id: '00000000-0000-4000-8000-000000000301', price: 5, study: 4, portion: 3, vibe: 4, comment: 'Bahçesi sabahları çok güzel.', daysAgo: 4 , tags: ['bahce'] },
-  { user_id: 'demo-u5', venue_id: '00000000-0000-4000-8000-000000000302', price: 2, study: 2, portion: 4, vibe: 5, comment: 'Tatlılar güzel ama öğrenci bütçesine ağır.', daysAgo: 15 , tags: ['grup', 'manzara'] },
+  { user_id: 'demo-u5', venue_id: '00000000-0000-4000-8000-000000000302', price: 2, study: 2, portion: 4, vibe: 5, comment: 'Tatlılar güzel ama öğrenci bütçesine ağır.', daysAgo: 15 , tags: ['grup', 'manzara', 'pahali'] },
   { user_id: 'demo-u4', venue_id: '00000000-0000-4000-8000-000000000401', price: 5, study: 1, portion: 5, vibe: 3, comment: 'Ucuz ve doyurucu.', daysAgo: 7 , tags: ['hizli', 'grup'] },
-  { user_id: 'demo-u4', venue_id: '00000000-0000-4000-8000-000000000402', price: 3, study: 5, portion: 2, vibe: 4, comment: 'Sınav haftası yer bulmak zor, erken git.', daysAgo: 1 , tags: ['priz', 'wifi', 'sessiz', 'gece'] },
+  { user_id: 'demo-u4', venue_id: '00000000-0000-4000-8000-000000000402', price: 3, study: 5, portion: 2, vibe: 4, comment: 'Sınav haftası yer bulmak zor, erken git.', daysAgo: 1 , tags: ['priz', 'wifi', 'sessiz', 'gece', 'kalabalik'] },
 ];

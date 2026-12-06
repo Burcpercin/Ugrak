@@ -1,5 +1,6 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
+import { tr } from '@/i18n';
 import { OpenToGuests } from '@/components/RequireStudent';
 import { Icon } from '@/components/Icon';
 import { isNative } from '@/lib/useLayout';
@@ -24,15 +25,15 @@ export default function TabsLayout() {
       >
         <Tabs.Screen
           name="kesfet"
-          options={{ title: 'Keşfet', tabBarIcon: ({ color }) => <Icon name="compass" size={22} color={String(color)} /> }}
+          options={{ title: tr('Keşfet'), tabBarIcon: ({ color }) => <Icon name="compass" size={22} color={String(color)} /> }}
         />
         <Tabs.Screen
           name="kampanyalar"
-          options={{ title: 'Kampanyalar', tabBarIcon: ({ color }) => <Icon name="ticket" size={22} color={String(color)} /> }}
+          options={{ title: tr('Kampanyalar'), tabBarIcon: ({ color }) => <Icon name="ticket" size={22} color={String(color)} /> }}
         />
         <Tabs.Screen
           name="profil"
-          options={{ title: 'Profil', tabBarIcon: ({ color }) => <Icon name="user" size={22} color={String(color)} /> }}
+          options={{ title: tr('Profil'), tabBarIcon: ({ color }) => <Icon name="user" size={22} color={String(color)} /> }}
         />
       </Tabs>
     </OpenToGuests>

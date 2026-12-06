@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 // Uğrak görsel dili: retro-pixel. Kalın çerçeve, sert gölge; lacivert + limon.
 //
 // Renk adları eski paletten kaldı (blue/orange…), anlamları:
@@ -104,7 +105,7 @@ export const CRITERIA = [
 
 export type CriterionKey = (typeof CRITERIA)[number]['key'];
 
-export const CATEGORY_LABEL: Record<string, string> = {
+const CATEGORY_TR: Record<string, string> = {
   kafe: 'Kafe',
   restoran: 'Restoran',
   fastfood: 'Fast food',
@@ -112,6 +113,10 @@ export const CATEGORY_LABEL: Record<string, string> = {
   bar: 'Bar',
   'kutuphane-kafe': 'Çalışma kafe',
 };
+/** Kategori adları; okunurken seçili dile çevrilir (metin içinde birleştirildiğinde de doğru dil). */
+export const CATEGORY_LABEL: Record<string, string> = new Proxy(CATEGORY_TR, {
+  get: (o, k) => (typeof k === 'string' && k in o ? tr(o[k]) : undefined),
+});
 
 export function scoreColor(v: number | null | undefined) {
   if (v == null) return colors.grey;

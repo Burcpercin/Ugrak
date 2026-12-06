@@ -1,20 +1,8 @@
 import React, { useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isNative } from '@/lib/useLayout';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-  type StyleProp,
-  type TextInputProps,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, Text, TextInput } from '@/components/native';
 import { border, colors, fonts, scoreColor, shadow } from '@/theme';
 import { Icon, type IconName } from './Icon';
 
@@ -26,22 +14,32 @@ type TProps = {
   children: React.ReactNode;
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
+  /** Kullanıcının yazdığı metin: dile göre çevrilmez */
+  raw?: boolean;
 };
 
-export const H1 = ({ children, style }: TProps) => <Text style={[s.h1, style]}>{children}</Text>;
-export const H2 = ({ children, style }: TProps) => <Text style={[s.h2, style]}>{children}</Text>;
-export const H3 = ({ children, style, numberOfLines }: TProps) => (
-  <Text style={[s.h3, style]} numberOfLines={numberOfLines}>
+export const H1 = ({ children, style, raw }: TProps) => (
+  <Text raw={raw} style={[s.h1, style]}>
     {children}
   </Text>
 );
-export const P = ({ children, style, numberOfLines }: TProps) => (
-  <Text style={[s.p, style]} numberOfLines={numberOfLines}>
+export const H2 = ({ children, style, raw }: TProps) => (
+  <Text raw={raw} style={[s.h2, style]}>
     {children}
   </Text>
 );
-export const Small = ({ children, style, numberOfLines }: TProps) => (
-  <Text style={[s.small, style]} numberOfLines={numberOfLines}>
+export const H3 = ({ children, style, numberOfLines, raw }: TProps) => (
+  <Text raw={raw} style={[s.h3, style]} numberOfLines={numberOfLines}>
+    {children}
+  </Text>
+);
+export const P = ({ children, style, numberOfLines, raw }: TProps) => (
+  <Text raw={raw} style={[s.p, style]} numberOfLines={numberOfLines}>
+    {children}
+  </Text>
+);
+export const Small = ({ children, style, numberOfLines, raw }: TProps) => (
+  <Text raw={raw} style={[s.small, style]} numberOfLines={numberOfLines}>
     {children}
   </Text>
 );
@@ -292,21 +290,27 @@ export function Chip({
   active,
   onPress,
   icon,
+  tone,
 }: {
   label: string;
   active?: boolean;
   onPress?: () => void;
   icon?: IconName;
+  /** 'neg': olumsuz etiket; seçilince kırmızı */
+  tone?: 'neg';
 }) {
+  const activeBg = tone === 'neg' ? colors.red : colors.ink;
+  const activeFg = tone === 'neg' ? '#FFFFFF' : colors.bg;
   return (
     <Pressable
       onPress={onPress}
-      style={[s.chip, active && { backgroundColor: colors.ink }]}
+      style={[s.chip, active && { backgroundColor: activeBg }]}
       accessibilityRole="button"
       accessibilityState={{ selected: !!active }}
+      aria-pressed={!!active}
     >
-      {icon ? <Icon name={icon} size={15} color={active ? colors.bg : colors.ink} /> : null}
-      <Text style={[s.chipText, active && { color: colors.bg }]}>{label}</Text>
+      {icon ? <Icon name={icon} size={15} color={active ? activeFg : colors.ink} /> : null}
+      <Text style={[s.chipText, active && { color: activeFg }]}>{label}</Text>
     </Pressable>
   );
 }

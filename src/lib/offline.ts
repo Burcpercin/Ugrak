@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppError } from './api/errors';
+import { dateLocale } from '@/i18n';
 
 // Çevrimdışı kullanım: son başarıyla yüklenen mekan listesi ve son açılan mekanlar
 // cihazda saklanır. İnternet yoksa bunlar "çevrimdışı" uyarısıyla gösterilir.
@@ -53,5 +54,5 @@ async function trimVenues(latest: string) {
 
 /** "4 Ara 14:05" gibi */
 export function cacheTime(iso: string) {
-  return new Date(iso).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }

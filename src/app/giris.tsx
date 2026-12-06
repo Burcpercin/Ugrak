@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
+import { tr } from '@/i18n';
 import { api, AppError, DEMO_ACCOUNTS, errorMessage, isDemo } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Hero } from '@/components/Brand';
@@ -90,7 +91,7 @@ export default function Giris() {
           href={email.trim() ? `/sifremi-unuttum?email=${encodeURIComponent(email.trim())}` : '/sifremi-unuttum'}
           style={{ color: colors.link, fontWeight: '700', marginTop: 12, alignSelf: 'flex-start' }}
         >
-          Şifremi unuttum
+          {tr('Şifremi unuttum')}
         </Link>
       </Box>
 
@@ -112,10 +113,10 @@ export default function Giris() {
       <View style={{ marginTop: 26, alignItems: 'center', gap: 6 }}>
         <Row style={{ gap: 16, flexWrap: 'wrap', justifyContent: 'center' }}>
           <Link href="/mekan-basvuru" style={{ color: colors.link, fontWeight: '700' }}>
-            Mekan sahibiyim, başvur
+            {tr('Mekan sahibiyim, başvur')}
           </Link>
           <Link href="/kvkk" style={{ color: colors.link, fontWeight: '700' }}>
-            KVKK metni
+            {tr('KVKK metni')}
           </Link>
         </Row>
         {isDemo ? (

@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { demoTools, type DemoMail, isDemo } from '@/lib/api';
 import { colors } from '@/theme';
 import { Banner, Button, H3, P, Row, Small } from './ui';
+import { dateLocale, t } from '@/i18n';
 
 /**
  * Sadece demo modunda görünür. Gerçek sistemde öğrencinin okul mailine
@@ -43,7 +44,9 @@ export function DemoInbox({
   return (
     <Banner kind="demo" title="DEMO GELEN KUTUSU">
       <Small style={{ color: colors.ink, marginBottom: 8 }}>
-        Gerçek sistemde bu mail {email || 'kişinin e-posta adresine'} gider. Sunum için burada gösteriliyor.
+        {email
+          ? t('Gerçek sistemde bu mail {0} adresine gider. Sunum için burada gösteriliyor.', email)
+          : 'Gerçek sistemde bu mail kişinin e-posta adresine gider. Sunum için burada gösteriliyor.'}
       </Small>
       {mails.length === 0 ? (
         <P style={{ fontSize: 14 }}>Henüz mail yok.</P>
@@ -56,7 +59,7 @@ export function DemoInbox({
               <>
                 <P style={{ fontSize: 14, marginBottom: 8 }}>
                   Uğrak’taki öğrenci doğrulaman{' '}
-                  {m.expires_at ? new Date(m.expires_at).toLocaleDateString('tr-TR') : 'yakında'} tarihinde bitiyor. Bitince
+                  {m.expires_at ? new Date(m.expires_at).toLocaleDateString(dateLocale()) : 'yakında'} tarihinde bitiyor. Bitince
                   puan veremez ve kampanya kodu alamazsın. Yenilemek bir dakika sürer.
                 </P>
                 <Button small variant="accent" title="Doğrulamayı yenile" onPress={() => router.push('/dogrulama?mod=yenile')} />

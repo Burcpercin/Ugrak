@@ -2,7 +2,8 @@
 // Emojiler cihazdan cihaza farklı görünür; bu ikonlar her yerde aynıdır ve renkleri temadan gelir.
 // Her ikon ayrı dosyadan alınır; böylece pakette sadece kullandığımız ikonlar yer alır.
 import React from 'react';
-import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Text } from '@/components/native';
 import ArrowLeft from 'lucide-react-native/icons/arrow-left';
 import ArrowRight from 'lucide-react-native/icons/arrow-right';
 import Beer from 'lucide-react-native/icons/beer';
@@ -36,6 +37,7 @@ import ShieldCheck from 'lucide-react-native/icons/shield-check';
 import Star from 'lucide-react-native/icons/star';
 import Store from 'lucide-react-native/icons/store';
 import Sunset from 'lucide-react-native/icons/sunset';
+import ThumbsDown from 'lucide-react-native/icons/thumbs-down';
 import ThumbsUp from 'lucide-react-native/icons/thumbs-up';
 import Ticket from 'lucide-react-native/icons/ticket';
 import Trees from 'lucide-react-native/icons/trees';
@@ -77,6 +79,14 @@ import Glasses from 'lucide-react-native/icons/glasses';
 import ImageIcon from 'lucide-react-native/icons/image';
 import Undo2 from 'lucide-react-native/icons/undo-2';
 import Palette from 'lucide-react-native/icons/palette';
+import Volume2 from 'lucide-react-native/icons/volume-2';
+import Banknote from 'lucide-react-native/icons/banknote';
+import UsersRound from 'lucide-react-native/icons/users-round';
+import Hourglass from 'lucide-react-native/icons/hourglass';
+import Unplug from 'lucide-react-native/icons/unplug';
+import UtensilsCrossed from 'lucide-react-native/icons/utensils-crossed';
+import CirclePlus from 'lucide-react-native/icons/circle-plus';
+import CircleMinus from 'lucide-react-native/icons/circle-minus';
 import { colors, fonts } from '@/theme';
 
 const ICONS = {
@@ -113,6 +123,15 @@ const ICONS = {
   star: Star,
   store: Store,
   sunset: Sunset,
+  'thumbs-down': ThumbsDown,
+  'volume-2': Volume2,
+  'banknote': Banknote,
+  'users-round': UsersRound,
+  'hourglass': Hourglass,
+  'unplug': Unplug,
+  'utensils-crossed': UtensilsCrossed,
+  'circle-plus': CirclePlus,
+  'circle-minus': CircleMinus,
   'thumbs-up': ThumbsUp,
   ticket: Ticket,
   trees: Trees,

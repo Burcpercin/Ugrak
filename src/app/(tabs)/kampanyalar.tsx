@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { Pressable } from '@/components/native';
 import { useRouter } from 'expo-router';
 import { useLocation } from '@/lib/location';
 import { useLayout } from '@/lib/useLayout';

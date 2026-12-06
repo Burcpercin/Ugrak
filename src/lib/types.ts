@@ -77,7 +77,7 @@ export type Profile = {
   ban_reason?: string | null;
 };
 
-// ---- Yasaklama (Faz 5f) ----
+// ---- Yasaklama (21_bans_suspensions) ----
 export type ModerationAction = 'uyari' | 'aski' | 'kalici' | 'kaldir';
 
 /** Admin → Kullanıcılar listesindeki satır */
@@ -213,6 +213,12 @@ export type ReviewItem = Scores & {
   helpful_count?: number;
   /** Giriş yapan öğrenci faydalı buldu mu? */
   voted_by_me?: boolean;
+  /** Kaç öğrenci "faydalı değil" dedi (herkese açık; kimler olduğu gönderilmez) */
+  unhelpful_count?: number;
+  /** Giriş yapan öğrencinin oyu: 1 faydalı, -1 faydalı değil, 0 oy yok */
+  my_vote?: number;
+  /** faydalı - faydalı değil (sıralama için) */
+  vote_score?: number;
   /** Mekan sahibinin cevabı (yorum başına tek) */
   owner_reply?: string | null;
   owner_reply_at?: string | null;
@@ -241,7 +247,7 @@ export type VenueDetail = {
   reviews: ReviewItem[];
 };
 
-// ---------------- Faz 2: paneller ----------------
+// ---------------- 03_owner_admin_panels: paneller ----------------
 
 export type VenueInput = {
   name: string;
@@ -362,6 +368,8 @@ export type SessionInfo = { userId: string; email: string } | null;
 
 // Uygulamanın kullandığı tüm veri işlemleri. Demo ve Supabase
 // uygulamaları aynı arayüzü uygular; ekranlar hangisinin çalıştığını bilmez.
+export type ReviewVote = -1 | 0 | 1;
+
 export interface Api {
   mode: 'demo' | 'supabase';
 
@@ -408,14 +416,14 @@ export interface Api {
   listVenues(): Promise<VenueListItem[]>;
   getVenue(id: string): Promise<VenueDetail | null>;
   saveReview(venueId: string, scores: Scores, comment: string, tags?: string[]): Promise<void>;
-  /** Doğrulanmış öğrenci: başkasının yorumunu faydalı bulur / geri alır. Yeni toplamı döner. */
-  voteReview(reviewId: string, on: boolean): Promise<number>;
+  /** Doğrulanmış öğrenci: başkasının yorumuna oy. 1 faydalı, -1 faydalı değil, 0 geri al. Güncel sayıları döner. */
+  setReviewVote(reviewId: string, vote: ReviewVote): Promise<{ helpful: number; unhelpful: number }>;
   /** Mekan sahibi: kendi mekanındaki yoruma cevap (null = sil). Admin sadece silebilir. */
   replyToReview(reviewId: string, text: string | null): Promise<void>;
   /** Admin: herhangi bir yoruma "Uğrak ekibi" notu (null = sil). */
   teamNoteReview(reviewId: string, text: string | null): Promise<void>;
 
-  // ---- Bildirimler (Faz 5a) ----
+  // ---- Bildirimler (16_campaign_notifications) ----
   listNotifications(): Promise<AppNotification[]>;
   unreadNotificationCount(): Promise<number>;
   /** ids null → hepsini okundu yap */
@@ -423,19 +431,19 @@ export interface Api {
   /** Öğrenci: kampanya bildirimlerini aç/kapat. */
   setNotifyCampaigns(on: boolean): Promise<boolean>;
 
-  // ---- Haftanın mekanları (Faz 5b) ----
+  // ---- Haftanın mekanları (17_weekly_top_venues) ----
   weeklyVenues(): Promise<WeeklyVenue[]>;
 
-  // ---- Kullanım istatistiği (Faz 5c) ----
+  // ---- Kullanım istatistiği (18_usage_stats) ----
   /** Giriş yapmış kullanıcının o gün açtığı ekran (kişi başı günde bir kez sayılır). Hata yutulur. */
   trackScreen(screen: string, platform: string): Promise<void>;
   /** Admin: son N günün ekran kullanımı. */
   adminUsage(days: number): Promise<UsageRow[]>;
 
-  // ---- Rozetler (Faz 5d) ----
+  // ---- Rozetler (19_badges) ----
   myBadgeStats(): Promise<BadgeStats>;
 
-  // ---- Yasaklama (Faz 5f) ----
+  // ---- Yasaklama (21_bans_suspensions) ----
   /** query boşsa dikkat gerektirenler önce; reviewId verilirse o yorumun yazarı. */
   adminUsers(query: string, reviewId?: string): Promise<AdminUser[]>;
   /** days sadece 'aski' için (7 ya da 30). Bitiş zamanını döner. */
@@ -444,7 +452,7 @@ export interface Api {
   myModerationNotices(): Promise<ModerationNotice[]>;
   ackModerationNotices(): Promise<void>;
 
-  // ---- Küfür filtresi (Faz 5e) ----
+  // ---- Küfür filtresi (20_profanity_filter) ----
   adminBlockedTerms(): Promise<{ term: string; mode: 'exact' | 'prefix' }[]>;
   /** on=false: listeden çıkar. Normalleştirilmiş ifadeyi döner. */
   adminSetBlockedTerm(term: string, mode: 'exact' | 'prefix', on: boolean): Promise<string>;

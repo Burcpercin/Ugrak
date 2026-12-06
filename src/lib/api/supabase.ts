@@ -35,7 +35,7 @@ import { normalizeCode, validateCampaign, validateVenue } from '../rules';
 import { STATIC_CAMPUSES, checkStudentEmail } from '../universities';
 import { normalizeAvatar } from '../avatar';
 import { hoursProblem, normalizeHours } from '../hours';
-import { cleanTags } from '../tags';
+import { cleanTags, tagsProblem } from '../tags';
 import { preparePhoto, randomId } from '../photos';
 import { AppError } from './errors';
 import { linkErrorText, mapAuthError, mapDbError, parseLinkParams } from './supabaseErrors';
@@ -44,7 +44,7 @@ import { linkErrorText, mapAuthError, mapDbError, parseLinkParams } from './supa
 // SUPABASE MODU
 // .env dosyasında EXPO_PUBLIC_SUPABASE_URL ve EXPO_PUBLIC_SUPABASE_KEY
 // tanımlıysa bu katman çalışır. Kurallar (edu kontrolü, yıllık doğrulama,
-// tek yorum, kod süresi) veritabanında da uygulanır: supabase/schema.sql
+// tek yorum, kod süresi) veritabanında da uygulanır: supabase/migrations/00_base_schema.sql
 // =====================================================================
 
 // Okunacak sütunlar açıkça yazılır: veritabanı owner_id gibi gizli sütunları
@@ -56,7 +56,7 @@ const PHOTO_BUCKET = 'venue-photos';
 const withHours = <T extends { hours?: unknown }>(v: T) => ({ ...v, hours: normalizeHours(v.hours) });
 const CAMPAIGN_COLS = 'id,venue_id,title,description,discount_text,starts_at,ends_at,is_active';
 const REVIEW_COLS =
-  'id,venue_id,is_mine,price,study,portion,vibe,comment,created_at,updated_at,display_name,avatar,university_short,reported_by_me,tags,helpful_count,voted_by_me,owner_reply,owner_reply_at,team_note,team_note_at';
+  'id,venue_id,is_mine,price,study,portion,vibe,comment,created_at,updated_at,display_name,avatar,university_short,reported_by_me,tags,helpful_count,voted_by_me,owner_reply,owner_reply_at,team_note,team_note_at,unhelpful_count,my_vote,vote_score';
 
 const num = (v: unknown) => (v == null ? null : Number(v));
 
@@ -185,7 +185,7 @@ export function createSupabaseApi(url: string, key: string): Api {
       });
       if (error) {
         // Adres alan adı kontrolünü zaten geçti; veritabanı yine de reddettiyse
-        // sebep, bu e-postanın askıda/yasaklı listesinde olmasıdır (faz5f).
+        // sebep, bu e-postanın askıda/yasaklı listesinde olmasıdır (21_bans_suspensions).
         if (/UGRAK_BANNED|database error saving new user/i.test(error.message ?? '')) {
           throw new AppError('BANNED', 'Bu e-posta adresiyle şu an hesap açılamaz. Bir hata olduğunu düşünüyorsan Uğrak ekibine yaz.');
         }
@@ -342,7 +342,7 @@ export function createSupabaseApi(url: string, key: string): Api {
         sb.from('venue_stats').select('*').eq('venue_id', id).maybeSingle(),
         sb.from('campaigns').select(CAMPAIGN_COLS).eq('venue_id', id).eq('is_active', true).lte('starts_at', nowIso).gt('ends_at', nowIso),
         // En faydalı yorumlar üstte, eşitse en yeni
-        sb.from('review_feed').select(REVIEW_COLS).eq('venue_id', id).order('helpful_count', { ascending: false }).order('updated_at', { ascending: false }),
+        sb.from('review_feed').select(REVIEW_COLS).eq('venue_id', id).order('vote_score', { ascending: false }).order('helpful_count', { ascending: false }).order('updated_at', { ascending: false }),
         sb.from('venue_photos').select('id,venue_id,path,position').eq('venue_id', id).order('position'),
       ]);
       if (v.error) mapDbError(v.error);
@@ -359,6 +359,8 @@ export function createSupabaseApi(url: string, key: string): Api {
       const user = await requireUser();
       const text = comment.trim().slice(0, 500) || null;
       const clean = cleanTags(tags);
+      const tagIssue = tagsProblem(clean);
+      if (tagIssue) throw new AppError('DB', tagIssue);
       // Önce kendi yorumunu güncellemeyi dene; yoksa yeni ekle. (upsert kullanılmıyor:
       // veritabanı user_id ve venue_id'nin sonradan değiştirilmesine izin vermiyor.)
       const upd = await sb
@@ -489,10 +491,11 @@ export function createSupabaseApi(url: string, key: string): Api {
       return r ?? { reviews: 0, venues: 0, codes_used: 0, helpful_received: 0, tagged_reviews: 0 };
     },
 
-    async voteReview(reviewId, on) {
-      const { data, error } = await sb.rpc('vote_review', { p_review: reviewId, p_on: on });
+    async setReviewVote(reviewId, vote) {
+      const { data, error } = await sb.rpc('set_review_vote', { p_review: reviewId, p_vote: vote });
       if (error) mapDbError(error);
-      return Number(data ?? 0);
+      const row = (Array.isArray(data) ? data[0] : data) ?? {};
+      return { helpful: Number(row.helpful ?? 0), unhelpful: Number(row.unhelpful ?? 0) };
     },
 
     async deleteReview(venueId) {
@@ -680,7 +683,7 @@ export function createSupabaseApi(url: string, key: string): Api {
       const up = await sb.storage.from(PHOTO_BUCKET).upload(path, prepared.bytes, { contentType: prepared.mime, upsert: false });
       if (up.error) {
         if (/row-level security|unauthorized|403/i.test(up.error.message)) throw new AppError('FORBIDDEN', 'Bu mekana fotoğraf ekleme yetkin yok.');
-        if (/bucket not found/i.test(up.error.message)) throw new AppError('PHOTO', 'Fotoğraf klasörü kurulmamış (faz4d SQL dosyasını çalıştır).');
+        if (/bucket not found/i.test(up.error.message)) throw new AppError('PHOTO', 'Fotoğraf klasörü kurulmamış (13_venue_photos SQL dosyasını çalıştır).');
         throw new AppError('PHOTO', 'Fotoğraf yüklenemedi: ' + up.error.message);
       }
       const { error } = await sb.rpc('add_venue_photo', { p_venue: venueId, p_path: path });

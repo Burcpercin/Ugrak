@@ -7,19 +7,20 @@ import { colors } from '@/theme';
 import { Box, Button, P, Small } from './ui';
 import { IconTitle, type IconName } from './Icon';
 import { Sheet } from './PanelKit';
+import { dateLocale } from '@/i18n';
 
 /** "12.12.2026 14:30" — kalıcıysa "süresiz" */
 export function untilText(until: string | null | undefined) {
   if (!until) return '';
   if (until === 'infinity') return 'süresiz';
-  return new Date(until).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return new Date(until).toLocaleString(dateLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 /** Askı/yasak süresince neyin yapılamayacağı (rol bazında). */
 function limitsText(owner: boolean) {
   return owner
     ? 'Panelini görebilir ve kasada öğrenci kodlarını onaylayabilirsin. Kampanya açamaz, yorumlara cevap yazamaz, saat ve fotoğraf değiştiremezsin.'
-    : 'Mekanları ve kampanyaları görebilirsin. Puan veremez, yorum yazamaz, faydalı oyu veremez, şikayet edemez ve kampanya kodu alamazsın.';
+    : 'Mekanları ve kampanyaları görebilirsin. Puan veremez, yorum yazamaz, oy veremez, şikayet edemez ve kampanya kodu alamazsın.';
 }
 
 /** Profilde ve panelde gösterilen askı/yasak kutusu. */
@@ -99,7 +100,7 @@ export function ModerationNotices() {
               ) : (
                 <Small style={{ marginTop: 6, color: colors.ink }}>Uğrak'ı yeniden tam olarak kullanabilirsin.</Small>
               )}
-              <Small style={{ marginTop: 4 }}>{new Date(n.created_at).toLocaleDateString('tr-TR')}</Small>
+              <Small style={{ marginTop: 4 }}>{new Date(n.created_at).toLocaleDateString(dateLocale())}</Small>
             </Box>
           );
         })}

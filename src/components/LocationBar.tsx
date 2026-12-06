@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal, ScrollView, View } from 'react-native';
+import { Pressable, Text, TextInput } from '@/components/native';
 import { ROUGH_ACCURACY_M, campusLabel, useLocation } from '@/lib/location';
 import { formatDistance } from '@/lib/universities';
 import { universityById } from '@/lib/universities';
 import { colors, fonts } from '@/theme';
 import { Banner, Box, Button, H2, H3, P, Row, Small } from './ui';
 import { Icon, IconText, IconTitle } from './Icon';
+import { upper } from '@/i18n';
 
 const PRIVACY = 'Konumun sadece bu cihazda mesafe hesaplamak için kullanılır; sunucuya gönderilmez, kaydedilmez.';
 
@@ -158,7 +160,7 @@ function CampusPicker({ visible, onClose }: { visible: boolean; onClose: () => v
               {groups.map(([uid, list]) => (
                 <View key={uid} style={{ marginBottom: 10 }}>
                   <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.muted, letterSpacing: 1, marginBottom: 4 }}>
-                    {(universityById(uid)?.name ?? '').toLocaleUpperCase('tr')}
+                    {upper(universityById(uid)?.name ?? '')}
                   </Small>
                   {list.map((c) => {
                     const on = origin?.source === 'campus' && origin.label === campusLabel(c);

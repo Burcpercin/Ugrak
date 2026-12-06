@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Pressable, Text } from '@/components/native';
 import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/lib/auth';
@@ -12,6 +13,7 @@ import { Icon } from './Icon';
 import { useUnreadCount } from '@/lib/notifications';
 import { Logo } from './Brand';
 import { Badge } from './ui';
+import { LangSwitch } from './LangSwitch';
 
 const LINKS = [
   { href: '/kesfet', label: 'Keşfet', icon: 'compass' },
@@ -69,6 +71,7 @@ export function TopNav() {
           {isDemo ? <Badge text="DEMO" /> : null}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <LangSwitch size="sm" />
           {panel ? (
             <Pressable
               onPress={() => router.navigate(panel.href)}
@@ -129,7 +132,7 @@ export function TopNav() {
     >
       {isWide ? (
         <View style={{ alignItems: 'flex-end' }}>
-          <Text style={{ fontFamily: fonts.pixel, fontSize: 17, color: colors.ink }}>
+          <Text raw={access !== 'guest'} style={{ fontFamily: fonts.pixel, fontSize: 17, color: colors.ink }}>
             {access === 'guest' ? 'Misafir' : profile?.display_name}
           </Text>
           <Text style={{ fontSize: 12, color: colors.muted }}>
@@ -164,6 +167,7 @@ export function TopNav() {
               {isDemo ? <Badge text="DEMO" /> : null}
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+              <LangSwitch size="sm" />
               {bell}
               {avatarLink}
             </View>
@@ -194,6 +198,7 @@ export function TopNav() {
         </View>
         <View style={{ flexDirection: 'row', gap: 6, flexGrow: 1 }}>{links(false)}</View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <LangSwitch />
           {bell}
           {avatarLink}
         </View>

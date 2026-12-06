@@ -1,11 +1,14 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/native';
 import { useLayout } from '@/lib/useLayout';
 import { UNIVERSITIES } from '@/lib/universities';
 import { isDemo } from '@/lib/api';
 import { colors, fonts } from '@/theme';
 import { Avatar } from './Avatar';
 import { Logo } from './Brand';
+import { LangSwitch } from './LangSwitch';
+import { t } from '@/i18n';
 import { Badge, Screen } from './ui';
 
 const FEATURES = [
@@ -20,7 +23,15 @@ const FEATURES = [
  */
 export function AuthLayout({ children }: { children: React.ReactNode }) {
   const { isWide } = useLayout();
-  if (!isWide) return <Screen>{children}</Screen>;
+  if (!isWide)
+    return (
+      <Screen>
+        <View style={{ alignItems: 'flex-end', marginBottom: 8 }}>
+          <LangSwitch size="sm" />
+        </View>
+        {children}
+      </Screen>
+    );
 
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.bg }}>
@@ -63,13 +74,16 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Text style={{ fontSize: 13, color: '#E3ECFF' }}>İstanbul · {UNIVERSITIES.length} üniversite</Text>
+          <Text style={{ fontSize: 13, color: '#E3ECFF' }}>{t('İstanbul · {0} üniversite', UNIVERSITIES.length)}</Text>
           {isDemo ? <Badge text="DEMO MODU" /> : null}
         </View>
       </View>
 
       <View style={{ flex: 1 }}>
         {/* flexGrow + justifyContent: form ekranın dikey ortasında durur; uzun formlarda (kayıt) kaydırma yine çalışır */}
+        <View style={{ position: 'absolute', top: 16, right: 20, zIndex: 2 }}>
+          <LangSwitch />
+        </View>
         <Screen maxWidth={500} contentStyle={{ flexGrow: 1, justifyContent: 'center', paddingTop: 40, paddingBottom: 40 }}>
           {children}
         </Screen>

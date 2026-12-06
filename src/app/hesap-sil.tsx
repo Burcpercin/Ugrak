@@ -74,7 +74,7 @@ export default function HesapSil() {
 
   async function submit() {
     setError(null);
-    if (confirm.trim().toLocaleUpperCase('tr') !== 'SİL') {
+    if (!['SİL', 'DELETE'].includes(confirm.trim().toLocaleUpperCase('tr'))) {
       setError('Onaylamak için kutuya büyük harflerle SİL yaz.');
       return;
     }
@@ -99,7 +99,7 @@ export default function HesapSil() {
       <Box bg={colors.redSoft}>
         <H2 style={{ marginBottom: 6 }}>Hesabımı sil</H2>
         <P style={{ fontSize: 14, marginBottom: 8 }}>
-          <P style={{ fontWeight: '700', fontSize: 14 }}>{profile.email}</P> hesabı ve şu veriler kalıcı olarak silinir:
+          <P raw style={{ fontWeight: '700', fontSize: 14 }}>{profile.email}</P> hesabı ve şu veriler kalıcı olarak silinir:
         </P>
         <P style={{ fontSize: 14 }}>• Profil, takma ad ve karakterin</P>
         <P style={{ fontSize: 14 }}>• Mekanlara verdiğin puanlar ve yorumlar</P>

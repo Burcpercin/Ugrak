@@ -1,10 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import * as Linking from 'expo-linking';
 import { api, errorMessage } from './api';
 import { guestStore } from './guestStore';
 import { isNative } from './useLayout';
 import type { AvatarConfig, Profile, SessionInfo } from './types';
 import { clearOfflineCache } from './offline';
+import { onAccessMayHaveChanged } from './accessEvents';
+import { BANNED_LOGIN_MESSAGE } from './api/supabaseErrors';
 
 const YEAR_MS = 365 * 24 * 3600 * 1000;
 /** Doğrulamanın bitmesine bu kadar gün kala uyarı çıkar, erken yenileme açılır ve hatırlatma maili gider. */
@@ -155,6 +158,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       off();
     };
   }, [refreshProfile]);
+
+  // Uygulama açıkken hesabın durumu değişebilir (askı, yasak, doğrulama). Profil sessizce
+  // yeniden okunur: uygulama öne gelince, birkaç dakikada bir ve sunucu bir işlemi yetki
+  // yüzünden reddedince. Hata olursa eldeki profil korunur (ekran boşalmaz).
+  const signedIn = !!session;
+  useEffect(() => {
+    if (!signedIn) return;
+    let last = 0;
+    const quiet = async (minGapMs: number) => {
+      if (Date.now() - last < minGapMs) return;
+      last = Date.now();
+      try {
+        const p = await withTimeout(api.getProfile(), 15000, 'Sunucu');
+        if (p) setProfile(p);
+      } catch {
+        // sessiz: bağlantı yoksa bir dahaki sefere
+      }
+    };
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') void quiet(15000);
+    });
+    const timer = setInterval(() => void quiet(60000), 5 * 60 * 1000);
+    const off = onAccessMayHaveChanged(() => void quiet(5000));
+    return () => {
+      sub.remove();
+      clearInterval(timer);
+      off();
+    };
+  }, [signedIn]);
+
+  // Kalıcı yasaklı hesap uygulamayı kullanamaz: oturum kapatılır, giriş ekranında gerekçe
+  // gösterilir. (Sunucu da girişi engeller; bu, açık kalmış eski oturumlar için.)
+  const permanentBan = profile && profile.role !== 'admin' && banInfo(profile)?.permanent ? profile : null;
+  useEffect(() => {
+    if (!permanentBan) return;
+    setLinkError(permanentBan.ban_reason ? `${BANNED_LOGIN_MESSAGE} Gerekçe: ${permanentBan.ban_reason}` : BANNED_LOGIN_MESSAGE);
+    void api.signOut().catch(() => {});
+  }, [permanentBan?.id]);
 
   // Telefonda: okul mailindeki doğrulama linki uygulamayı açarsa (ugrak:// ya da
   // Expo Go'da exp://), linkteki bilgilerle oturumu kur. Uygulama kapalıyken

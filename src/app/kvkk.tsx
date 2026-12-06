@@ -31,7 +31,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
       'Rozetler, kendi yorum ve kod sayılarından hesaplanır; yalnızca sen görürsün.',
       'Moderasyon kayıtları: kurallara aykırı davranış hâlinde verilen uyarı, askı ve yasak kararları; gerekçesi, tarihi ve kararı veren admin ile birlikte kaydedilir. Kararı ve gerekçesini sen de görürsün. Askı/yasak süresince aynı e-postayla yeni hesap açılmasını önlemek için e-posta adresinin açık hâli değil, geri döndürülemez özeti (SHA-256) saklanır.',
       'İçerik filtresi: yorum, cevap, şikayet notu ve takma ad gibi metinler kaydedilmeden önce yasaklı ifade listesine göre veritabanında kontrol edilir. Metinler bu kontrol için dış bir servise gönderilmez.',
-      'Cihazda saklananlar: tema ve yazı boyutu tercihin; internet yokken gösterebilmek için son görülen mekan listesi ve mekan sayfaları. Çıkış yapınca bu kayıtlı listeler silinir.',
+      'Cihazda saklananlar: tema, yazı boyutu ve dil tercihin; internet yokken gösterebilmek için son görülen mekan listesi ve mekan sayfaları. Çıkış yapınca bu kayıtlı listeler silinir.',
     ],
   },
   {

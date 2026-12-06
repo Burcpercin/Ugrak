@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
+import { Pressable, Text } from '@/components/native';
 import { api, errorMessage } from '@/lib/api';
 import { MAX_PHOTOS, pickPhoto } from '@/lib/photos';
 import type { VenuePhoto } from '@/lib/types';

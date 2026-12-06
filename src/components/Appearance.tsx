@@ -5,9 +5,10 @@ import { colors } from '@/theme';
 import { Checkbox } from './Checkbox';
 import { IconTitle } from './Icon';
 import { Box, Chip, Small } from './ui';
+import { LangSwitch } from './LangSwitch';
 
 const THEMES: [ThemePref, string, 'sun' | 'moon' | 'sparkles'][] = [
-  ['acik', 'Açık', 'sun'],
+  ['acik', 'Açık tema', 'sun'],
   ['koyu', 'Koyu', 'moon'],
   ['sistem', 'Cihaza göre', 'sparkles'],
 ];
@@ -25,6 +26,10 @@ export function AppearanceSettings() {
         {THEMES.map(([k, label, icon]) => (
           <Chip key={k} icon={icon} label={label} active={prefs.theme === k} onPress={() => void setPrefs({ theme: k })} />
         ))}
+      </View>
+      <Small style={{ color: colors.ink, marginTop: 8, marginBottom: 6 }}>Dil / Language</Small>
+      <View style={{ flexDirection: 'row' }}>
+        <LangSwitch />
       </View>
       {Platform.OS === 'web' ? (
         <View style={{ marginTop: 6 }}>

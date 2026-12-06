@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { View } from 'react-native';
+import { Pressable, Text, TextInput } from '@/components/native';
 import { errorMessage } from '@/lib/api';
 import { DAYS, DAY_LABEL, type DayKey, type WeekHours, dayText, hoursProblem, istanbulNow, openLabel, openState } from '@/lib/hours';
 import { colors, fonts } from '@/theme';
 import { Badge, Banner, Button, Row, Small } from './ui';
+import { upper } from '@/i18n';
 
 /** Kartta / haritada kısa durum: "AÇIK · kapanış 23:00". Saat bilgisi yoksa hiçbir şey. */
 export function OpenBadge({ hours }: { hours: WeekHours | null | undefined }) {
   const st = openState(hours);
   const text = openLabel(st);
   if (!st.known || !text) return null;
-  return <Badge icon="clock" text={text.toLocaleUpperCase('tr')} bg={st.open ? colors.greenSoft : colors.grey} />;
+  return <Badge icon="clock" text={upper(text)} bg={st.open ? colors.greenSoft : colors.grey} />;
 }
 
 /** Mekan sayfasında haftalık tablo; bugün kalın. */

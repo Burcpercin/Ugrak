@@ -1,6 +1,6 @@
 import type { Campus, University } from './types';
 
-// supabase/schema.sql içindeki üniversite listesinin istemci tarafı kopyası.
+// supabase/migrations/00_base_schema.sql içindeki üniversite listesinin istemci tarafı kopyası.
 // Kayıt ekranında anında geri bildirim vermek için kullanılır;
 // asıl kontrolü veritabanındaki tetikleyici yapar.
 // NOT: Öğrenci/personel ayrımı için her üniversitenin öğrenci mail formatı

@@ -5,6 +5,7 @@ import { REVERIFY_WINDOW_DAYS, useAuth } from '@/lib/auth';
 import { colors, fonts } from '@/theme';
 import { Box, Button, P, Row, Small } from './ui';
 import { IconTitle } from './Icon';
+import { capFirst, tr } from '@/i18n';
 
 /** Girişten sonra kullanıcının kaldığı sayfaya dönmesi için adres. */
 export function loginHref(back?: string) {
@@ -43,7 +44,7 @@ export function StudentOnly({ what, children }: { what: string; children: React.
           {owner ? 'Mekan hesabıyla yapılamaz' : 'Admin hesabıyla yapılamaz'}
         </IconTitle>
         <P style={{ fontSize: 14, marginBottom: 10 }}>
-          {what[0].toLocaleUpperCase('tr') + what.slice(1)} sadece doğrulanmış öğrencilere açık.{' '}
+          {capFirst(tr(what))} sadece doğrulanmış öğrencilere açık.{' '}
           {owner
             ? 'Mekan hesapları puan veremez ve kampanya kodu alamaz.'
             : 'Admin puan vermez, kod almaz; yorumlara Uğrak ekibi notu yazabilir.'}
@@ -64,7 +65,7 @@ export function StudentOnly({ what, children }: { what: string; children: React.
       <Box bg={colors.amberSoft} style={{ marginBottom: 12 }}>
         <IconTitle icon="lock" style={{ marginBottom: 4 }}>Doğrulaman yenilenmeli</IconTitle>
         <P style={{ fontSize: 14, marginBottom: 10 }}>
-          {what[0].toLocaleUpperCase('tr') + what.slice(1)} için yıllık öğrenci doğrulamanı yenilemen gerekiyor. Okul
+          {capFirst(tr(what))} için yıllık öğrenci doğrulamanı yenilemen gerekiyor. Okul
           adresine gelen kodla 1 dakika sürer.
         </P>
         <Button small title="DOĞRULAMAYI YENİLE" onPress={() => router.push('/dogrulama?mod=yenile')} style={{ alignSelf: 'flex-start' }} />
@@ -76,7 +77,7 @@ export function StudentOnly({ what, children }: { what: string; children: React.
     <Box bg={colors.paper} style={{ marginBottom: 12 }}>
       <IconTitle icon="lock" style={{ marginBottom: 4 }}>Öğrencilere özel</IconTitle>
       <P style={{ fontSize: 14, marginBottom: 10 }}>
-        {what[0].toLocaleUpperCase('tr') + what.slice(1)} için okul e-postanla doğrulanmış bir öğrenci hesabı gerekiyor.
+        {capFirst(tr(what))} için okul e-postanla doğrulanmış bir öğrenci hesabı gerekiyor.
       </P>
       <Row style={{ gap: 10, flexWrap: 'wrap' }}>
         <Button small variant="accent" title="KAYIT OL" onPress={() => router.push('/kayit')} />

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { usePathname } from 'expo-router';
 import { api } from './api';
+import { dateLocale } from '@/i18n';
 
 // Okunmamış bildirim sayısı (üst menüdeki zil). Sayfa değişince, uygulama öne gelince
 // ve dakikada bir yenilenir. Ekranlar okundu işaretleyince `bumpUnread()` ile hemen güncellenir.
@@ -49,5 +50,5 @@ export function timeAgo(isoDate: string, now = Date.now()) {
   const d = Math.round(h / 24);
   if (d === 1) return 'dün';
   if (d < 7) return `${d} gün önce`;
-  return new Date(isoDate).toLocaleDateString('tr-TR');
+  return new Date(isoDate).toLocaleDateString(dateLocale());
 }

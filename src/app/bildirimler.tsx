@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { Pressable } from '@/components/native';
 import { useRouter } from 'expo-router';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -106,11 +107,11 @@ function BildirimListesi() {
                     <Icon name="ticket" size={20} color={colors.ink} />
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <P style={{ fontFamily: fonts.pixel, fontSize: 19, lineHeight: 22 }} numberOfLines={2}>
+                    <P raw style={{ fontFamily: fonts.pixel, fontSize: 19, lineHeight: 22 }} numberOfLines={2}>
                       {n.title}
                     </P>
                     {n.body ? (
-                      <Small numberOfLines={2} style={{ color: colors.ink }}>
+                      <Small raw numberOfLines={2} style={{ color: colors.ink }}>
                         {n.body}
                       </Small>
                     ) : null}

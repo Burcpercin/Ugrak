@@ -1,6 +1,7 @@
 import React from 'react';
-import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { TAGS } from '@/lib/tags';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '@/components/native';
+import { TAGS, topTags } from '@/lib/tags';
 import { colors, fonts } from '@/theme';
 import { Icon, type IconName } from './Icon';
 
@@ -8,6 +9,7 @@ import { Icon, type IconName } from './Icon';
 export function TagPill({ tag, count }: { tag: string; count?: number }) {
   const t = TAGS.find((x) => x.key === tag);
   if (!t) return null;
+  const neg = t.kind === 'neg';
   return (
     <View
       style={{
@@ -15,8 +17,8 @@ export function TagPill({ tag, count }: { tag: string; count?: number }) {
         alignItems: 'center',
         gap: 5,
         borderWidth: 1.5,
-        borderColor: colors.line,
-        backgroundColor: colors.blueSoft,
+        borderColor: neg ? colors.red : colors.line,
+        backgroundColor: neg ? colors.redSoft : colors.blueSoft,
         paddingHorizontal: 7,
         paddingVertical: 3,
       }}
@@ -46,6 +48,29 @@ export function TagList({
       {tags.map((k) => (
         <TagPill key={k} tag={k} count={counts?.[k]} />
       ))}
+    </View>
+  );
+}
+
+/**
+ * Mekanın etiket özeti: artılar ve eksiler ayrı gruplarda, sayılarıyla.
+ * Hiç etiket yoksa hiçbir şey çizmez.
+ */
+export function TagSummary({ counts, limit = 9 }: { counts: Record<string, number> | null | undefined; limit?: number }) {
+  const pos = topTags(counts, limit, 'pos');
+  const neg = topTags(counts, limit, 'neg');
+  if (pos.length === 0 && neg.length === 0) return null;
+  const group = (title: string, items: [string, number][]) =>
+    items.length > 0 ? (
+      <View style={{ marginBottom: 8 }}>
+        <Text style={{ fontSize: 12, fontWeight: '700', color: colors.muted, marginBottom: 4, letterSpacing: 0.5 }}>{title}</Text>
+        <TagList tags={items.map(([k]) => k)} counts={Object.fromEntries(items)} />
+      </View>
+    ) : null;
+  return (
+    <View>
+      {group('ARTILAR', pos)}
+      {group('EKSİLER', neg)}
     </View>
   );
 }

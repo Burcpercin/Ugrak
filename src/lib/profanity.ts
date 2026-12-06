@@ -1,5 +1,5 @@
 // Küfür / hakaret filtresi: Supabase'deki ugrak_norm + contains_blocked ile AYNI kurallar
-// (supabase/2026-12-04-faz5e-kufur-filtresi.sql). Gerçek sistemde kontrolü veritabanı yapar;
+// (supabase/migrations/20_profanity_filter.sql). Gerçek sistemde kontrolü veritabanı yapar;
 // bu dosya demo modu ve testler içindir. Liste admin panelinden değiştirilebilir.
 //
 // Normalleştirme: büyük/küçük harf, rakam-sembol oyunları (s1k, @mk), harf uzatma (siiiik),

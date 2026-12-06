@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Pressable, Text } from '@/components/native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -22,13 +23,14 @@ import { HoursTable, OpenBadge } from '@/components/Hours';
 import { CATEGORY_ICON, PhotoGallery } from '@/components/Photos';
 import { orderTags, topTags } from '@/lib/tags';
 import { Icon, IconText } from '@/components/Icon';
-import { TagList } from '@/components/Tags';
+import { TagList, TagSummary } from '@/components/Tags';
 import { TeamNoteBlock, TeamNoteEditor } from '@/components/TeamNote';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { isNetworkError, readCache, saveCache } from '@/lib/offline';
 import { openDirections } from '@/lib/directions';
 import { REVIEW_REPORT_REASONS, VENUE_REPORT_REASONS } from '@/lib/reports';
 import { CATEGORY_LABEL, CRITERIA, colors, fonts, scoreColor } from '@/theme';
+import { dateLocale } from '@/i18n';
 
 export default function MekanPage() {
   return (
@@ -170,7 +172,7 @@ function MekanDetay() {
       {/* Solda ad + bilgiler + durum (arada boşluk yok); sağda favori ve altında yol tarifi */}
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
         <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 420 }}>
-          <H1 style={{ fontSize: isWide ? 46 : 34 }}>{v.name}</H1>
+          <H1 raw style={{ fontSize: isWide ? 46 : 34 }}>{v.name}</H1>
           {/* Bilgi satırı: her bilgi kendi ikonuyla, sığmazsa alt satıra geçer */}
           <Row style={{ flexWrap: 'wrap', columnGap: 18, rowGap: 6, marginTop: 8 }}>
             <IconText icon={CATEGORY_ICON[v.category] ?? 'store'} style={{ maxWidth: '100%' }} textStyle={{ fontSize: 14, lineHeight: 19 }}>
@@ -238,7 +240,7 @@ function MekanDetay() {
       <View style={{ flexDirection: isWide ? 'row' : 'column', gap: 20, alignItems: 'stretch' }}>
         <Box padded={false} fill={isWide} style={isWide ? column(isWide, 1) : undefined}>
           <PhotoGallery photos={v.photos} category={v.category} name={v.name} fill={isWide} />
-          {v.description ? <P style={{ padding: 12, fontSize: 14 }}>{v.description}</P> : null}
+          {v.description ? <P raw style={{ padding: 12, fontSize: 14 }}>{v.description}</P> : null}
         </Box>
         <View style={column(isWide, 1.2)}>
           <Box style={isWide ? { height: '100%' } : undefined}>
@@ -255,7 +257,7 @@ function MekanDetay() {
             {topTags(stats.tag_counts).length > 0 ? (
               <View style={{ borderTopWidth: 2, borderColor: colors.ink, marginTop: 12, paddingTop: 10 }}>
                 <H3 style={{ fontSize: 18, marginBottom: 6 }}>Öğrenciler ne diyor?</H3>
-                <TagList tags={topTags(stats.tag_counts).map(([k]) => k)} counts={stats.tag_counts ?? undefined} />
+                <TagSummary counts={stats.tag_counts} />
               </View>
             ) : null}
             <View style={{ borderTopWidth: 2, borderColor: colors.ink, marginTop: 12, paddingTop: 10 }}>
@@ -285,7 +287,7 @@ function MekanDetay() {
                   <Avatar config={r.avatar} size={40} framed />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Row style={{ gap: 6, flexWrap: 'wrap' }}>
-                      <H3 style={{ fontSize: 18 }}>{r.display_name}</H3>
+                      <H3 raw style={{ fontSize: 18 }}>{r.display_name}</H3>
                       {isMine ? <Badge text="SEN" bg={colors.orange} /> : null}
                       <Badge
                         icon="badge-check"
@@ -293,7 +295,7 @@ function MekanDetay() {
                         bg={colors.blueSoft}
                       />
                     </Row>
-                    <Small style={{ marginTop: 2 }}>{new Date(r.updated_at).toLocaleDateString('tr-TR')}</Small>
+                    <Small style={{ marginTop: 2 }}>{new Date(r.updated_at).toLocaleDateString(dateLocale())}</Small>
                   </View>
                   <ScoreTile value={avg} size={42} />
                 </Row>
@@ -322,7 +324,7 @@ function MekanDetay() {
                   })}
                 </Row>
 
-                {r.comment ? <P style={{ marginTop: 10, fontSize: 15 }}>{r.comment}</P> : null}
+                {r.comment ? <P raw style={{ marginTop: 10, fontSize: 15 }}>{r.comment}</P> : null}
                 {r.tags && r.tags.length > 0 ? <TagList tags={orderTags(r.tags)} style={{ marginTop: 10 }} /> : null}
 
                 {r.owner_reply ? (
@@ -339,7 +341,7 @@ function MekanDetay() {
                     <IconText icon="store" color={colors.ink} textStyle={{ fontWeight: '700' }}>
                       Mekanın cevabı
                     </IconText>
-                    <P style={{ fontSize: 14, marginTop: 4 }}>{r.owner_reply}</P>
+                    <P raw style={{ fontSize: 14, marginTop: 4 }}>{r.owner_reply}</P>
                   </View>
                 ) : null}
 
@@ -350,8 +352,8 @@ function MekanDetay() {
                 ) : null}
               </View>
 
-              {/* Eylem şeridi: solda Faydalı, sağda Şikayet; ikisi aynı satırda */}
-              {canReport || (r.helpful_count ?? 0) > 0 ? (
+              {/* Eylem şeridi: solda oylar, sağda Şikayet; aynı satırda */}
+              {canReport || (r.helpful_count ?? 0) > 0 || (r.unhelpful_count ?? 0) > 0 ? (
                 <Row
                   style={{
                     justifyContent: 'space-between',
@@ -363,7 +365,7 @@ function MekanDetay() {
                     paddingVertical: 8,
                   }}
                 >
-                  <HelpfulButton r={r} canVote={canReport && !isMine} onChanged={load} />
+                  <VoteButtons r={r} canVote={canReport && !isMine} onChanged={load} />
                   {canReport && !isMine ? (
                     r.reported_by_me ? (
                       <IconText icon="flag">Şikayet ettin · inceleniyor</IconText>
@@ -515,52 +517,85 @@ function MekanDetay() {
   );
 }
 
-/** "Faydalı" oyu: öğrenci başkasının yorumuna verir/geri alır; diğerleri sadece toplamı görür. */
-function HelpfulButton({ r, canVote, onChanged }: { r: ReviewItem; canVote: boolean; onChanged: () => Promise<void> }) {
+/**
+ * Yorum oyları: öğrenci başkasının yorumuna "Faydalı" ya da "Faydalı değil" der
+ * (tek oy; aynı butona tekrar basınca geri alır). İki sayı da herkese açıktır.
+ */
+function VoteButtons({ r, canVote, onChanged }: { r: ReviewItem; canVote: boolean; onChanged: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const n = r.helpful_count ?? 0;
+  const up = r.helpful_count ?? 0;
+  const down = r.unhelpful_count ?? 0;
+  const mine = r.my_vote ?? (r.voted_by_me ? 1 : 0);
   if (!canVote) {
-    return n > 0 ? <IconText icon="thumbs-up">{`${n} öğrenci faydalı buldu`}</IconText> : <View />;
+    if (up === 0 && down === 0) return <View />;
+    return (
+      <Row style={{ gap: 14, flexWrap: 'wrap' }}>
+        {up > 0 ? <IconText icon="thumbs-up">{`${up} faydalı`}</IconText> : null}
+        {down > 0 ? <IconText icon="thumbs-down">{`${down} faydalı değil`}</IconText> : null}
+      </Row>
+    );
   }
-  return (
-    <View>
+  const send = async (v: 1 | -1) => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await api.setReviewVote(r.id, mine === v ? 0 : v);
+      await onChanged();
+    } catch (e) {
+      setErr(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const btn = (v: 1 | -1) => {
+    const on = mine === v;
+    const n = v === 1 ? up : down;
+    const label = v === 1 ? (on ? 'Faydalı buldun' : 'Faydalı') : on ? 'Faydalı bulmadın' : 'Faydalı değil';
+    return (
       <Pressable
-        onPress={async () => {
-          setBusy(true);
-          setErr(null);
-          try {
-            await api.voteReview(r.id, !r.voted_by_me);
-            await onChanged();
-          } catch (e) {
-            setErr(errorMessage(e));
-          } finally {
-            setBusy(false);
-          }
-        }}
+        key={v}
+        onPress={() => send(v)}
         disabled={busy}
         accessibilityRole="button"
-        accessibilityState={{ selected: !!r.voted_by_me, busy }}
-        accessibilityLabel={r.voted_by_me ? 'Faydalı oyunu geri al' : 'Bu yorumu faydalı buldum'}
+        accessibilityState={{ selected: on, busy }}
+        aria-pressed={on}
+        accessibilityLabel={
+          v === 1
+            ? on ? 'Faydalı oyunu geri al' : 'Bu yorumu faydalı buldum'
+            : on ? '"Faydalı değil" oyunu geri al' : 'Bu yorumu faydalı bulmadım'
+        }
         style={{
-          alignSelf: 'flex-start',
           flexDirection: 'row',
           alignItems: 'center',
           gap: 6,
           borderWidth: 2,
           borderColor: colors.ink,
-          backgroundColor: r.voted_by_me ? colors.greenSoft : colors.paper,
+          backgroundColor: on ? (v === 1 ? colors.greenSoft : colors.redSoft) : colors.paper,
           paddingHorizontal: 10,
           paddingVertical: 4,
           opacity: busy ? 0.6 : 1,
         }}
       >
-        <Icon name="thumbs-up" size={14} color={colors.ink} fill={r.voted_by_me ? colors.green : undefined} />
+        <Icon
+          name={v === 1 ? 'thumbs-up' : 'thumbs-down'}
+          size={14}
+          color={colors.ink}
+          fill={on ? (v === 1 ? colors.green : colors.red) : undefined}
+        />
         <Small style={{ color: colors.ink, fontWeight: '700' }}>
-          {r.voted_by_me ? 'Faydalı buldun' : 'Faydalı'}
+          {label}
           {n > 0 ? ` · ${n}` : ''}
         </Small>
       </Pressable>
+    );
+  };
+  return (
+    <View>
+      <Row style={{ gap: 8, flexWrap: 'wrap' }}>
+        {btn(1)}
+        {btn(-1)}
+      </Row>
       {err ? <Small style={{ color: colors.red, marginTop: 4 }}>{err}</Small> : null}
     </View>
   );

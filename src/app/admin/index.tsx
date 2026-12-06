@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { View } from 'react-native';
+import { Pressable, TextInput } from '@/components/native';
 import { api, errorMessage, isDemo } from '@/lib/api';
 import { CATEGORY_KEYS, inIstanbul, parseLatLng, validateVenue } from '@/lib/rules';
 import { matchesSearch } from '@/lib/search';
@@ -16,6 +17,7 @@ import { HoursEditor } from '@/components/Hours';
 import { PhotoManager } from '@/components/Photos';
 import { AdminUsers, AuthorButton } from '@/components/AdminUsers';
 import { CATEGORY_LABEL, colors, fonts } from '@/theme';
+import { dateLocale, upper } from '@/i18n';
 
 // =====================================================================
 // ADMİN PANELİ
@@ -90,7 +92,7 @@ function LoadState({ error, loading, onRetry }: { error: string | null; loading:
 }
 
 function Label({ children }: { children: string }) {
-  return <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink, marginBottom: 6 }}>{children.toLocaleUpperCase('tr')}</Small>;
+  return <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink, marginBottom: 6 }}>{upper(children)}</Small>;
 }
 
 // ---------------------------------------------------------------------
@@ -255,7 +257,7 @@ function ApplicationCard({
       <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
         <View style={{ flex: 1, minWidth: 220 }}>
           <Row style={{ gap: 8, flexWrap: 'wrap' }}>
-            <H3>{a.venue_name}</H3>
+            <H3 raw>{a.venue_name}</H3>
             <Badge text={STATUS[a.status].text} bg={STATUS[a.status].bg} />
           </Row>
           <Small style={{ color: colors.ink, marginTop: 2 }}>
@@ -265,7 +267,7 @@ function ApplicationCard({
             {a.district ? `${a.district} · ` : ''}Başvuru: {fmtDateTime(a.created_at)}
             {a.decided_at ? ` · Karar: ${fmtDate(a.decided_at)}` : ''}
           </Small>
-          {a.note ? <P style={{ fontSize: 14, marginTop: 6 }}>“{a.note}”</P> : null}
+          {a.note ? <P raw style={{ fontSize: 14, marginTop: 6 }}>“{a.note}”</P> : null}
         </View>
       </Row>
 
@@ -433,7 +435,7 @@ function Mekanlar() {
           <Row style={{ gap: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 320 }}>
           <Row style={{ gap: 8, flexWrap: 'wrap' }}>
-            <H3 style={{ fontSize: 19 }}>{v.name}</H3>
+            <H3 raw style={{ fontSize: 19 }}>{v.name}</H3>
             <Badge text={v.is_active ? 'AÇIK' : 'KAPALI'} bg={v.is_active ? colors.greenSoft : colors.grey} />
           </Row>
           <Small style={{ color: colors.ink }}>
@@ -693,7 +695,7 @@ function Sikayetler() {
             {isReview ? (
               <View style={{ marginTop: 6 }}>
                 <Small>Yazan: {r.review_author ?? '—'}</Small>
-                <P style={{ fontSize: 14, marginTop: 2 }}>{r.review_comment ? `“${r.review_comment}”` : '(yorum yok, sadece puan)'}</P>
+                <P raw={!!r.review_comment} style={{ fontSize: 14, marginTop: 2 }}>{r.review_comment ? `“${r.review_comment}”` : '(yorum yok, sadece puan)'}</P>
               </View>
             ) : null}
             <Row style={{ gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
@@ -799,13 +801,13 @@ function Yorumlar() {
           <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
             <View style={{ flex: 1, minWidth: 220 }}>
               <Row style={{ gap: 8, flexWrap: 'wrap' }}>
-                <H3 style={{ fontSize: 18 }}>{r.venue_name}</H3>
+                <H3 raw style={{ fontSize: 18 }}>{r.venue_name}</H3>
                 {r.hidden_at ? <Badge text="GİZLİ" bg={colors.red} fg="#fff" /> : null}
               </Row>
               <Small>
                 {r.display_name} · {fmtDate(r.updated_at)} · ortalama {((r.price + r.study + r.portion + r.vibe) / 4).toFixed(1)}
               </Small>
-              <P style={{ fontSize: 14, marginTop: 4 }}>{r.comment || '(yorum yok, sadece puan)'}</P>
+              <P raw={!!r.comment} style={{ fontSize: 14, marginTop: 4 }}>{r.comment || '(yorum yok, sadece puan)'}</P>
             </View>
             <Row style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-start' }}>
               {r.hidden_at ? (
@@ -1004,7 +1006,7 @@ function Kullanim() {
           <Box>
             {byDay.map(([d, n]) => (
               <Row key={d} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
-                <Small style={{ color: colors.ink }}>{new Date(d + 'T12:00:00').toLocaleDateString('tr-TR', { weekday: 'short', day: 'numeric', month: 'short' })}</Small>
+                <Small style={{ color: colors.ink }}>{new Date(d + 'T12:00:00').toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' })}</Small>
                 <Small style={{ color: colors.ink, fontWeight: '700' }}>{n}</Small>
               </Row>
             ))}

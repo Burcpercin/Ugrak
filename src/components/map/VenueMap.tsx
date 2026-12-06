@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, View } from 'react-native';
+import { Pressable, Text } from '@/components/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { VenueListItem } from '@/lib/types';
 import { openLabel, openState } from '@/lib/hours';
@@ -132,7 +133,7 @@ export function VenueMap({
               <Row style={{ gap: 12, alignItems: 'center' }}>
                 <ScoreTile value={sel.v.stats.avg_overall} />
                 <View style={{ flex: 1 }}>
-                  <H3 numberOfLines={1}>{sel.v.name}</H3>
+                  <H3 raw numberOfLines={1}>{sel.v.name}</H3>
                   <Small numberOfLines={1}>
                     {CATEGORY_LABEL[sel.v.category] ?? sel.v.category} · {priceText(sel.v.price_level)}
                     {sel.d != null ? ` · ${formatDistance(sel.d)}` : ''}

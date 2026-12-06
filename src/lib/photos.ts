@@ -1,6 +1,6 @@
 // Mekan fotoğrafı hazırlama: seç → küçült → JPEG olarak yeniden kaydet.
 // Yeniden kaydetme fotoğraftaki konum (EXIF) gibi bilgileri de siler.
-// Kurallar veritabanında da var: supabase/2026-11-30-faz4d-fotograflar.sql
+// Kurallar veritabanında da var: supabase/migrations/13_venue_photos.sql
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { AppError } from './api/errors';

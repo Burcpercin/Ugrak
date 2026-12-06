@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { Pressable } from '@/components/native';
 import { colors } from '@/theme';
 import { Icon } from './Icon';
 import { P } from './ui';

@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 // Mekan çalışma saatleri.
 // Biçim (veritabanında venues.hours, jsonb):
 //   { "pzt": ["09:00","23:00"], "sal": ["09:00","02:00"], "paz": null, ... }
@@ -6,7 +7,7 @@
 //   - "00:00"-"24:00" 24 saat açık demektir.
 //   - Sütunun tamamı null ise saat bilgisi YOK (açık/kapalı gösterilmez).
 // Saatler her zaman İstanbul saatiyle yorumlanır; telefonun saat dilimi önemli değil.
-// Aynı kurallar veritabanında da var: supabase/2026-11-30-faz4a-saatler.sql (hours_are_valid).
+// Aynı kurallar veritabanında da var: supabase/migrations/10_opening_hours.sql (hours_are_valid).
 
 export const DAYS = ['pzt', 'sal', 'car', 'per', 'cum', 'cmt', 'paz'] as const;
 export type DayKey = (typeof DAYS)[number];
@@ -86,13 +87,13 @@ export function openState(hours: WeekHours | null | undefined, now = new Date())
  */
 export function openLabel(s: OpenState): string | null {
   if (!s.known) return null;
-  if (s.open) return s.until ? `Açık · kapanış ${s.until}` : 'Açık · 24 saat';
-  if (!s.next) return 'Kapalı';
+  if (s.open) return s.until ? t('Açık · kapanış {0}', s.until) : t('Açık · 24 saat');
+  if (!s.next) return t('Kapalı');
   // inDays kullanılır: haftada tek gün açık bir mekan kapandıktan sonra "bugün" değil
   // "gelecek Pazartesi" yazmalı.
   const { inDays, day } = s.next;
-  const when = inDays === 0 ? 'bugün' : inDays === 1 ? 'yarın' : inDays === 7 ? `gelecek ${DAY_LABEL[day]}` : DAY_LABEL[day];
-  return `Kapalı · açılış ${when} ${s.next.at}`;
+  const when = inDays === 0 ? t('bugün') : inDays === 1 ? t('yarın') : inDays === 7 ? t('gelecek {0}', DAY_LABEL[day]) : t(DAY_LABEL[day]);
+  return t('Kapalı · açılış {0} {1}', when, s.next.at);
 }
 
 export function dayText(h: DayHours | undefined) {
