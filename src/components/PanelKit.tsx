@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, ScrollView, View } from 'react-n
 import { Pressable, Text } from '@/components/native';
 import { colors, fonts } from '@/theme';
 import { Button, Row } from './ui';
+import type { IconName } from './Icon';
 import { Icon } from './Icon';
 import { dateLocale } from '@/i18n';
 
@@ -67,11 +68,13 @@ export function ConfirmButton({
   variant = 'danger',
   loading,
   disabled,
+  icon,
 }: {
   title: string;
   confirmTitle?: string;
   onConfirm: () => void;
-  variant?: 'danger' | 'secondary' | 'primary' | 'accent' | 'success';
+  variant?: 'danger' | 'dangerSoft' | 'secondary' | 'primary' | 'accent' | 'success';
+  icon?: IconName;
   loading?: boolean;
   disabled?: boolean;
 }) {
@@ -83,6 +86,7 @@ export function ConfirmButton({
       small
       variant={armed ? 'danger' : variant}
       title={armed ? confirmTitle : title}
+      icon={armed ? undefined : icon}
       loading={loading}
       disabled={disabled}
       onPress={() => {

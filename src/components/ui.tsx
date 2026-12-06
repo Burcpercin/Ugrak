@@ -172,6 +172,8 @@ const BTN = {
   success: () => ({ bg: colors.green, fg: '#fff' }),
   secondary: () => ({ bg: colors.card, fg: colors.ink }),
   danger: () => ({ bg: colors.red, fg: '#fff' }),
+  /** Geri alınabilir ama dikkat isteyen işlem (kapat, kaldır): açık kırmızı zemin */
+  dangerSoft: () => ({ bg: colors.redSoft, fg: colors.ink }),
 };
 
 export function Button({

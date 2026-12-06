@@ -449,23 +449,25 @@ function Mekanlar() {
           </Small>
           </View>
           <Row style={{ gap: 8, flexWrap: 'wrap', flexShrink: 1, maxWidth: '100%' }}>
-            <Button small variant="secondary" title="Düzenle" onPress={() => setEdit(v)} />
+            <Button small variant="primary" icon="pencil" title="Düzenle" onPress={() => setEdit(v)} />
             {v.is_active ? (
               <ConfirmButton
-                variant="secondary"
+                variant="dangerSoft"
+                icon="power"
                 title="Kapat"
                 confirmTitle="KAPATILSIN MI?"
                 loading={busy === v.id + 'a'}
                 onConfirm={() => run(v.id + 'a', () => api.adminUpdateVenue(v.id, { is_active: false }), `${v.name} kapatıldı; öğrencilere görünmüyor.`)}
               />
             ) : (
-              <Button small variant="secondary" title="Aç" loading={busy === v.id + 'a'} onPress={() => run(v.id + 'a', () => api.adminUpdateVenue(v.id, { is_active: true }), `${v.name} yeniden açıldı.`)} />
+              <Button small variant="success" icon="power" title="Aç" loading={busy === v.id + 'a'} onPress={() => run(v.id + 'a', () => api.adminUpdateVenue(v.id, { is_active: true }), `${v.name} yeniden açıldı.`)} />
             )}
             {v.owner_email ? (
               <>
                 <Button
                   small
                   variant="secondary"
+                  icon="mail"
                   title={v.owner_joined ? 'Şifre linki gönder' : 'Daveti tekrar gönder'}
                   loading={busy === v.id + 'i'}
                   onPress={() => run(v.id + 'i', () => api.adminResendInvite(v.id), `${v.owner_email} adresine şifre belirleme linki gönderildi.`)}
@@ -473,13 +475,14 @@ function Mekanlar() {
                 <ConfirmButton
                   title="Sahibi kaldır"
                   confirmTitle="SAHİP KALDIRILSIN MI?"
-                  variant="secondary"
+                  variant="dangerSoft"
+                  icon="user-x"
                   loading={busy === v.id + 'd'}
                   onConfirm={() => run(v.id + 'd', () => api.adminDetachOwner(v.id), `${v.name}: sahip bağlantısı kaldırıldı (hesap silinmedi).`)}
                 />
               </>
             ) : (
-              <Button small variant="secondary" icon="user-plus" title="Sahip ata" onPress={() => setOwner(v)} />
+              <Button small variant="accent" icon="user-plus" title="Sahip ata" onPress={() => setOwner(v)} />
             )}
           </Row>
           </Row>
