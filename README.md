@@ -1,261 +1,278 @@
-# Uğrak — V1
+# Uğrak
 
-İstanbul’daki üniversite öğrencilerinin mekanları öğrenciye özel 4 kriterle (fiyat, ders çalışmaya uygunluk, porsiyon, ortam) puanladığı ve mekanların öğrencilere özel kampanya sunduğu uygulama.
+**English** | [Türkçe](README.tr.md)
 
-- **Teknoloji:** Expo (React Native) + Expo Router · Supabase (PostgreSQL, Auth, RLS)
-- **Platform:** Aynı kod web, Android ve iOS’ta çalışır. V1 web olarak yayınlanır.
-- **Ders projesi** · 2 kişilik ekip
+An app where university students in Istanbul rate venues on four student-focused criteria (price,
+study-friendliness, portion, vibe), and venues offer student-only deals.
 
-## V1’de neler var
+- **Team:** Mazlum Atila, Burç Perçin · Istanbul Arel University, Computer Engineering course project
+- **Stack:** Expo (React Native) + Expo Router, Supabase (PostgreSQL, Auth, Storage, Edge Functions)
+- **Platforms:** The same code runs on web, Android and iOS. The first release ships as a web app.
+- **Languages:** The app is available in Turkish and English (TR / EN switch in the top bar).
 
-| Özellik | Durum |
-|---|---|
-| Okul e-postası (.edu.tr) ile kayıt, alan adından üniversite tespiti, sadece İstanbul | ✅ Çalışıyor |
-| Doğrulama maili → linke tıklayınca öğrenci statüsü | ✅ Çalışıyor |
-| Yıllık yeniden doğrulama (okul adresine link + kod) | ✅ Çalışıyor |
-| E-posta + şifre ile giriş | ✅ Çalışıyor |
-| KVKK aydınlatma metni ve kayıtta onay | ✅ Çalışıyor |
-| Basit pixel avatar oluşturucu | ✅ Çalışıyor |
-| Mekan listesi: kampüse göre, arama, kategori, sıralama, mesafe | ✅ Çalışıyor |
-| Mekan detayı, 4 kriterli puan + yorum (mekan başına tek yorum, düzenle/sil) | ✅ Çalışıyor |
-| Kampanya kodu: QR + 6 haneli kod, 10 dk geçerli, tek kullanımlık | ✅ Çalışıyor |
-| Favoriler, profil, yorumlarım | ✅ Çalışıyor |
-| Mekan paneli (`/panel`): kampanya, kod doğrulama, saatler, fotoğraflar, yoruma cevap, istatistikler | ✅ Çalışıyor |
-| Admin paneli (`/admin`): başvurular, mekanlar, şikayetler, yorumlar, kampüsler, kullanım | ✅ Çalışıyor |
-| Misafir gezinme, harita (OpenStreetMap), çalışma saatleri, etiketler, faydalı oyu, şikayet | ✅ Çalışıyor |
-| Kampanya bildirimleri (uygulama içi; favori mekanda yeni kampanya, varsayılan kapalı) | ✅ Çalışıyor |
-| Haftanın mekanları, rozetler, koyu tema / büyük yazı, çevrimdışı kayıtlı liste | ✅ Çalışıyor |
-| Kişisel veri tutmayan kullanım istatistiği (admin → Kullanım) | ✅ Çalışıyor |
-| Yeniden tasarlanan harita pinleri (kategori ikonu + puan + açık/kapalı), kampüs ve "Sen" pinleri, Google Maps yol tarifi | ✅ Çalışıyor |
-| Şifreyi göster/gizle, küfür/hakaret filtresi (veritabanında, admin listeyi yönetir) | ✅ Çalışıyor |
-| Kullanıcı moderasyonu: uyarı, 7/30 gün askı, kalıcı yasak (admin → Kullanıcılar) | ✅ Çalışıyor |
-| Telefona anlık bildirim (push), forum, mezun rolü | ⏭ Sonraki sürümler |
+## Contents
 
-## Çalıştırma
+1. [Features](#features)
+2. [Quick start](#quick-start)
+3. [Two modes](#two-modes)
+4. [Supabase setup](#supabase-setup)
+5. [Database files](#database-files)
+6. [Edge Functions](#edge-functions)
+7. [Demo data](#demo-data)
+8. [Deployment](#deployment)
+9. [Languages](#languages)
+10. [Tests](#tests)
+11. [Project structure](#project-structure)
+12. [Security](#security)
 
-Gerekenler: Node.js 20+ ve VS Code.
+## Features
+
+**Students**
+- Sign-up with a school email (.edu.tr); the university is derived from the domain, Istanbul universities only.
+- Verification email, yearly re-verification (link and code to the school address), a reminder 14 days before expiry.
+- Discover venues: search (ignores Turkish characters), category, distance, "open now", student tags, map.
+- Four-criteria rating and review; positive and negative tags (e.g. "Outlets", "Noisy"). Opposite tags cannot be combined.
+- "Helpful" or "Not helpful" votes on reviews; both counts are public and reviews are sorted by them.
+- Deal codes: QR plus a 6-character code, valid for 10 minutes, single use.
+- Favorites, in-app deal notifications (off by default), badges, pixel character creator.
+- Guest browsing; a guest's favorites and character stay on the device.
+- Dark theme, large text, last seen list available offline.
+
+**Venue owners** (`/panel`)
+- Verify codes at the counter (QR on phones), open/stop/extend deals, opening hours, photos.
+- Reply to reviews, code redemption stats, busiest hours, how students describe the venue.
+
+**Admins** (`/admin`)
+- Venue applications, venues, reports, review moderation, campuses, usage statistics without personal data.
+- User moderation: warning, 7 or 30-day suspension, permanent ban. A permanently banned account cannot sign in.
+- Banned word list (the profanity filter runs in the database).
+
+**Planned:** push notifications, forum, alumni role.
+
+## Quick start
+
+Requirements: Node.js 20 or later.
 
 ```bash
 npm install
-npm run web          # tarayıcıda açar (http://localhost:8081)
+npm run web          # opens in the browser: http://localhost:8081
 ```
 
-### Mobil (Android / iOS)
+Without a `.env` file the app starts in **demo mode**; no setup is needed.
 
-Aynı kod telefonda da çalışır. Telefonda alt sekme çubuğu, web’de üst menü görünür.
+### Running on a phone
 
-| Yöntem | Komut | Not |
+| Method | Command | Note |
 |---|---|---|
-| Android emülatörü | `npm run android` | Android Studio’da bir sanal cihaz (AVD) açık olmalı |
-| Gerçek telefon | `npx expo start` → QR’ı **Expo Go** ile okut | Telefon ve bilgisayar aynı Wi-Fi’da |
-| Yüklenebilir APK | `npx eas-cli@latest build -p android --profile preview` | Expo hesabı gerekir, derleme bulutta yapılır |
+| Android emulator | `npm run android` | An Android Studio virtual device must be running |
+| Real phone | `npx expo start`, then scan the QR code with **Expo Go** | Phone and computer on the same Wi-Fi |
+| Installable APK | `npx eas-cli@latest build -p android --profile preview` | Needs an Expo account; builds in the cloud |
 
-Uygulama kimliği: `com.ugrak.app` (app.json). Adres şeması: `ugrak://`.
+App ID `com.ugrak.app`, URL scheme `ugrak://`. Phones show a bottom tab bar, the web shows a top menu.
 
-**Supabase ile telefonda doğrulama linki:** Supabase paneli → Authentication → URL Configuration → **Redirect URLs** listesine şunları ekle:
+## Two modes
 
-- `ugrak://**` (yüklenmiş uygulama / APK)
-- `exp://**` (Expo Go ile geliştirirken)
-- web adresin, ör. `http://localhost:8081/**`
-
-Link telefonda açılınca uygulama açılır ve oturum otomatik kurulur. Link başka cihazda açılsa bile e-posta doğrulanır; kullanıcı uygulamada **Giriş yap** ile devam eder.
-
-Web için yayın dosyası üretmek: `npm run build:web` → `dist/` klasörü (Netlify/Vercel’e sürüklenip yayınlanabilir; SPA olduğu için tüm yollar `index.html`’e yönlenmeli).
-
-### Web yayını (EAS Hosting)
-
-APK ile aynı Expo hesabı kullanılır; ayrıca sunucu ayarı gerekmez.
-
-1. İlk kez: `npx eas-cli@latest login` (Expo hesabınla).
-2. Yayınla: `npm run deploy:web` → `.env`'deki Supabase bilgileriyle web derlenir ve yayınlanır. Komut sonunda
-   `https://ugrak--….expo.app` gibi kalıcı bir adres verir. (İlk seferde alt alan adı sorarsa `ugrak` yaz.)
-3. Supabase → Authentication → URL Configuration:
-   - **Site URL** → bu adres (mekan sahibine giden "şifreni belirle" ve doğrulama linkleri buraya döner)
-   - **Redirect URLs** → `bu-adres/**` ekle
-4. Supabase → Edge Functions → Secrets → `APP_URL` = bu adres (hatırlatma mailinde "Doğrulamayı yenile" butonu çıkar).
-5. Kontrol: adresi telefonda ve bilgisayarda aç, misafir olarak gez, bir öğrenci hesabıyla giriş yap.
-
-Not: `.env` dosyası GitHub'a gitmez; içindeki anahtar zaten herkese açık olan "publishable" anahtardır
-(güvenlik veritabanı kurallarıyla sağlanır, testler: `npm run test:db`).
-Tek dosyalık demo sayfası üretmek için: `python3 scripts/tek-dosya-web.py dist demo.html` (JS ve fontlar HTML’in içine gömülür).
-
-## İki çalışma modu
-
-| | Demo modu | Supabase modu |
+| | Demo mode | Supabase mode |
 |---|---|---|
-| Ne zaman | `.env` boşsa | `.env`’de Supabase bilgileri varsa |
-| Veri | Tarayıcıda (localStorage) | PostgreSQL (Supabase) |
-| Doğrulama maili | Uygulama içinde **Demo gelen kutusu** | Öğrencinin gerçek okul adresine gider |
-| Kurallar | Aynı | Aynı + veritabanında RLS ile zorunlu |
+| When | No `.env` or empty values | Supabase values in `.env` |
+| Data | In the browser / on the device | PostgreSQL (Supabase) |
+| Emails | In-app **demo inbox** | Sent to real email addresses |
+| Rules | Same | Same, also enforced in the database (RLS) |
 
-Ekranlar hangi modda çalıştığını bilmez; ikisi de `src/lib/types.ts` içindeki `Api` arayüzünü uygular.
+Screens do not know which mode they run in; both modes implement the `Api` interface in `src/lib/types.ts`.
 
-Demo modunda **Profil → Sunum araçları** ile doğrulama tarihi 1 yıl geriye alınabilir; uygulama yıllık doğrulama ekranına geçer. Aynı yerden demo verileri sıfırlanır.
+Demo mode has ready-made accounts on the sign-in screen (password `ugrak1234`): **Sign in as venue owner**
+(`mekan@tepecay.com`) and **Sign in as admin** (`admin@istanbularel.edu.tr`). **Profile → Presentation tools**
+can move the verification date back and reset the demo data.
 
-Demo modunda giriş ekranında hazır hesaplar var (şifre `ugrak1234`):
-**Mekan sahibi olarak gir** (`mekan@tepecay.com`, Tepe Çay Ocağı) ve **Admin olarak gir** (`admin@istanbularel.edu.tr`).
-Admin bir başvuruyu onaylayınca sahibine giden "şifreni belirle" maili demo gelen kutusunda görünür.
+## Supabase setup
 
-## Supabase kurulumu (gerçek mail için, ~10 dk)
-
-1. https://supabase.com → **New project** (bölge: Central EU / Frankfurt).
-2. **SQL Editor → New query** → `supabase/schema.sql` dosyasının tamamını yapıştır → **Run**.
-   Tablolar, RLS kuralları, edu kontrol tetikleyicisi, fonksiyonlar ve örnek veri kurulur.
-   Ardından `supabase/` içindeki tarihli güncelleme dosyalarını **tarih sırasıyla** aynı şekilde çalıştır
-   (`2026-11-03-arel-alan-adi.sql`, `2026-11-04-faz1-guvenlik-misafir-kampus.sql`,
-   `2026-11-05-faz2-paneller.sql`, `2026-11-26-faz3-sertlestirme.sql`, `2026-11-26-faz3b-karakter.sql`, `2026-11-26-faz3c-sikayet.sql`, `2026-11-28-faz3d-hatirlatma.sql`, `2026-11-29-faz3e-konum-duzeltme.sql`, `2026-11-30-faz4a-saatler.sql`, `2026-11-30-faz4b-etiketler.sql`, `2026-11-30-faz4c-faydali.sql`, `2026-11-30-faz4d-fotograflar.sql`, `2026-11-30-faz4e-sahip-cevabi.sql`, `2026-12-01-faz4f-admin.sql`, `2026-12-04-faz5a-bildirimler.sql`, `2026-12-04-faz5b-haftanin-mekanlari.sql`, `2026-12-04-faz5c-kullanim.sql`, `2026-12-04-faz5d-rozetler.sql`, `2026-12-04-faz5e-kufur-filtresi.sql`, `2026-12-04-faz5f-yasaklama.sql`, `2026-12-05-faz5g-karakter.sql`). Güncellemeler iki kez çalıştırılsa da sorun çıkarmaz; ama sırayı bozma
-   (eski bir dosyayı yenisinden sonra tek başına çalıştırırsan sonrakini yeniden çalıştır).
-   Hepsinden sonra **`son-kilit.sql`**'i çalıştır: fonksiyon yetkilerini en güncel listeye getirir. Eski bir dosyayı
-   sonradan tekrar çalıştırdıysan ya da uygulamada "Bu işlem için yetkin yok" hatası görürsen yine bunu çalıştırman yeterli.
-   Yeni bir fonksiyon ekleyen her SQL dosyası bu listeyi de günceller (`npm run test:db` iki listenin aynı olduğunu denetler).
-   **Admin hesabı açma (Gmail gibi okul dışı adresle):** admin daveti sadece SQL Editor'den verilir.
-   1. SQL Editor'de (adresi ve görünen adı kendine göre değiştir):
-      `insert into public.admin_invites (email, display_name) values ('ornek@gmail.com', 'Uğrak Ekibi');`
-      Davet 1 gün geçerlidir. Süre dolarsa aynı satırı silip tekrar ekle.
-   2. Authentication → Users → **Add user → Create new user**: aynı adres, güçlü bir şifre, **Auto Confirm User** işaretli.
-   3. Uygulamada bu adresle giriş yap: üst menüde "Admin · Uğrak ekibi" ve "Admin Paneli" görünür.
-   Admin puan vermez, yorum yazmaz, kampanya kodu almaz; yorumlara "Uğrak ekibi" notu yazabilir.
-3. **Authentication → Sign In / Providers → Email**: *Confirm email* açık olmalı.
-4. **Authentication → URL Configuration**: *Site URL* olarak uygulamanın adresini yaz (yerelde `http://localhost:8081`).
-   Mekan sahibine giden "şifreni belirle" linki bu adrese döner. Uygulama internette yayınlanınca Site URL'i o adresle
-   değiştir; yoksa sahip linki kendi cihazında açamaz.
-5. **Authentication → Emails (Templates)**:
+1. Create a new project at https://supabase.com (region: Central EU / Frankfurt).
+2. In the **SQL Editor**, run the files in `supabase/migrations/` **in numeric order** (paste the whole file,
+   **Run**). The list with descriptions is below.
+3. Run `supabase/function_grants.sql` last.
+4. **Authentication → Sign In / Providers → Email**: *Confirm email* must be on.
+5. **Authentication → URL Configuration**:
+   - *Site URL*: the app's address (`http://localhost:8081` locally, the web address when deployed).
+   - *Redirect URLs*: `ugrak://**`, `exp://**` and `<web address>/**`.
+6. **Authentication → Emails → Templates**:
    - *Confirm signup* ← `supabase/email-templates/1-kayit-onayi.html`
-   - *Magic Link* ← `supabase/email-templates/2-yillik-dogrulama.html` (yıllık doğrulama: link + kod)
-   - *Reset Password* ← `supabase/email-templates/3-sifre-belirle.html` (şifremi unuttum + mekan sahibinin ilk şifresi)
-6. **Project Settings → API**: Project URL ve publishable (anon) key’i kopyala.
-7. Proje klasöründe `.env.example` dosyasını `.env` olarak kopyala, iki değeri yapıştır, `npm run web` ile yeniden başlat.
-8. İsteğe bağlı: Supabase’in ücretsiz mail servisi saatte birkaç mail ile sınırlıdır. Sunumda sorun olmaması için *Authentication → Emails → SMTP* kısmından kendi SMTP’nizi bağlayabilirsiniz (ör. Resend, Brevo).
+   - *Magic Link* ← `supabase/email-templates/2-yillik-dogrulama.html`
+   - *Reset Password* ← `supabase/email-templates/3-sifre-belirle.html`
+7. **Project Settings → API**: copy the Project URL and the publishable (anon) key. Copy `.env.example` to `.env`,
+   paste both values and restart with `npm run web`.
+8. Optional: Supabase's free email service sends only a few emails per hour. You can connect your own SMTP account
+   under **Authentication → Emails → SMTP**.
 
-Admin hesabı yukarıdaki "Admin hesabı açma" adımlarıyla açılır. (Var olan bir hesabı admin yapmak için:
-`update public.profiles set role = 'admin' where email = '...';` — o hesap artık öğrenci sayılmaz; puan veremez, kod alamaz.)
-Uygulamadan kimse kendini admin yapamaz.
+### Creating an admin account
 
-### Sunucu fonksiyonları (Edge Functions) — mekan hesabı açma ve hesap silme
+Admin invites can only be created in the SQL Editor; nobody can make themselves an admin from the app.
 
-Mekan sahibi hesabı açmak ve hesap silmek, uygulamanın kendi anahtarıyla yapılamayan işlerdir; bunları
-Supabase'in sunucusunda çalışan iki küçük fonksiyon yapar. Tam yetkili anahtar sadece orada durur.
+1. SQL Editor: `insert into public.admin_invites (email, display_name) values ('example@gmail.com', 'Uğrak Team');`
+   (the invite is valid for 1 day).
+2. **Authentication → Users → Add user → Create new user**: same address, a strong password, *Auto Confirm User* checked.
+3. Sign in with this address; "Admin Dashboard" appears in the top menu.
 
-1. Supabase → **Edge Functions** → **Deploy a new function** → **Via Editor**.
-2. Adı **`admin-mekan`** → `supabase/functions/admin-mekan/index.ts` dosyasının tamamını yapıştır → **Deploy function**.
-3. Aynısını **`hesap-sil`** adıyla `supabase/functions/hesap-sil/index.ts` için yap.
-4. Ek ayar gerekmez: `SUPABASE_URL` ve anahtarları Supabase fonksiyona kendisi verir.
+### Venue owner flow
 
-Kurulmazsa uygulama "Sunucu fonksiyonu kurulmamış" der; diğer her şey çalışır.
+1. A venue fills in the **"I own a venue, apply"** form in the app.
+2. An admin approves it under **Admin dashboard → Applications** and opens the venue.
+3. A "set your password" email goes to the owner, who sets a password and enters the **Venue dashboard**.
 
-### Doğrulama hatırlatma maili (her sabah 10:00)
-
-Öğrenci doğrulaması 1 yıl geçerli. Bitmesine 14 gün kala öğrencinin okul adresine bir kez hatırlatma gider
-(mekan ve admin hesaplarına gitmez). Uygulama da son 14 günde Keşfet / Kampanyalar / Profil'de uyarı gösterir ve
-erken yenilemeye izin verir; mail kurulmasa bile bu uyarı çalışır. Mail, Supabase'in SMTP ayarındaki Gmail
-hesabından gider (Edge Function'lar 587'yi kullanamadığı için 465 portuyla).
-
-1. SQL Editor'de `supabase/2026-11-28-faz3d-hatirlatma.sql` dosyasını çalıştır (yukarıdaki sırayla).
-2. Edge Functions → **Deploy a new function** → Via Editor → adı **`dogrulama-hatirlatma`** →
-   `supabase/functions/dogrulama-hatirlatma/index.ts` → Deploy. Fonksiyonun **Details** sekmesinde
-   **Verify JWT** ayarını **kapat** (fonksiyonu zamanlayıcı çağırır, kendi gizli anahtarıyla korunur).
-3. SQL Editor'de `supabase/2026-11-28-faz3d-zamanlayici.sql` dosyasını çalıştır. En alttaki sonuç satırında
-   `hatirlatma_secret` değeri görünür (kimseyle paylaşma, GitHub'a koyma).
-4. Edge Functions → **Secrets** kısmına ekle:
-   - `SMTP_USER` → Gmail adresi (Supabase SMTP ayarındaki kullanıcı adı)
-   - `SMTP_PASS` → Gmail uygulama şifresi (Supabase SMTP ayarındaki şifre)
-   - `HATIRLATMA_SECRET` → 3. adımdaki değer
-   - `APP_URL` (isteğe bağlı) → uygulamanın web adresi, ör. `https://ugrak.example.com`; varsa mailde buton çıkar
-5. Deneme: kendi test hesabının doğrulamasını SQL'den 10 gün kalaya çek ve zamanlayıcıyı beklemeden çağır:
-   `update profiles set verified_at = now() - interval '1 year' + interval '10 days', verify_reminder_sent_at = null where email = '...';`
-   sonra `select cron.schedule(...)` bloğundaki `select net.http_post(...)` kısmını tek başına çalıştır.
-   Sonucu `select status_code, content from net._http_response order by created desc limit 1;` gösterir
-   (`{"claimed":1,"sent":1,"failed":0}`). İş bitince test hesabını `update profiles set verified_at = now() ...` ile düzelt.
-
-Mail şablonu fonksiyonun içinde; önizlemesi `supabase/email-templates/7-dogrulama-hatirlatma.html`.
-
-### Mekan sahibi akışı
-
-1. Mekan, uygulamadaki **"Mekan sahibiyim, başvur"** formunu doldurur.
-2. Admin, **Admin paneli → Başvurular**'da görüşür, **Onayla + mekanı aç** der; konumu Google Haritalar'dan yapıştırır.
-3. Mekan açılır, sahibin e-postasına **"şifreni belirle"** maili gider (davet 15 dk içinde hesaba dönüşür;
-   davetsiz hiç kimse .edu dışı adresle hesap açamaz).
-4. Sahip linke dokunur, şifresini belirler ve **Mekan paneli**ne düşer: kod doğrulama (telefonda QR), kampanyalar,
-   puanlar, yorumlar.
-
-## Testler
+## Database files
 
 ```
-npm test             # hepsi: tip kontrolü + birim testleri + veritabanı testi
-npm run test:unit    # sadece birim testleri
+supabase/
+  migrations/          Database changes, run in order (00 to 23)
+  function_grants.sql  Function permissions: run last
+  seed/                Demo data (reset + fill) and its generator
+  functions/           Edge Functions
+  email-templates/     Supabase email templates
+  tests/               Database access test
 ```
 
-Birim testleri (`tests/unit/`) ek paket kurmadan Node'un kendi test aracıyla TypeScript kodunu doğrudan çalıştırır:
-saatler (açık/kapalı, gece yarısını geçen saatler), konum yapıştırma, kampanya/mekan kuralları, edu e-posta kontrolü,
-küfür filtresi, etiketler, karakter, base64, arama ve Supabase hata mesajları. `sql-uyum.test.mjs` iki yerde yazılı
-kuralların (TS ve SQL) aynı kaldığını denetler: küfür normalleştirmesi ve listesi, saat kuralı, etiketler, şikayet
-nedenleri, ekran adları. Birini değiştirip diğerini unutursan bu test kırmızı olur.
+| File | Purpose |
+|---|---|
+| `00_base_schema.sql` | Tables, RLS policies, email domain trigger, core functions, sample data |
+| `01_arel_domain_fix.sql` | Arel student domain fix |
+| `02_security_guest_campuses.sql` | Security hardening, guest access, campuses table |
+| `03_owner_admin_panels.sql` | Venue and admin dashboards, deal rules, applications |
+| `04_hardening.sql` | Throttling against code guessing, anonymizing codes when an account is deleted |
+| `05_avatar_validation.sql` | Character data validation |
+| `06_reports.sql` | Review reports and venue info reports |
+| `07_verification_reminders.sql` | Verification reminders |
+| `08_reminder_schedule.sql` | Reminder schedule (every morning, pg_cron) |
+| `09_campus_location_fix.sql` | Campus location fixes |
+| `10_opening_hours.sql` | Opening hours |
+| `11_review_tags.sql` | Student tags |
+| `12_helpful_votes.sql` | "Helpful" votes |
+| `13_venue_photos.sql` | Venue photos (Storage) |
+| `14_owner_replies.sql` | Venue owner replies to reviews |
+| `15_admin_role_team_notes.sql` | Separate admin role and "Uğrak team" notes |
+| `16_campaign_notifications.sql` | Deal notifications |
+| `17_weekly_top_venues.sql` | Venues of the week |
+| `18_usage_stats.sql` | Usage statistics without personal data |
+| `19_badges.sql` | Badges |
+| `20_profanity_filter.sql` | Profanity and insult filter |
+| `21_bans_suspensions.sql` | Warnings, suspensions and permanent bans |
+| `22_avatar_v3.sql` | Character V3 (new options, free colors) |
+| `23_votes_negative_tags_login_ban.sql` | "Not helpful" votes, negative tags, sign-in block for permanent bans |
 
-## Veritabanı erişim testi
+**Function permissions (`function_grants.sql`):** in PostgreSQL a new function is executable by everyone by
+default. The "FONKSİYON YETKİLERİ" (function permissions) section at the end of every migration first revokes all
+permissions, then grants only the functions the app actually calls to signed-in users. Guests cannot run any
+function. `function_grants.sql` is that list as a standalone file: if you re-run an older file later, or see a
+"you do not have permission" error, running it is enough. Every file that adds a function also updates this list;
+`npm run test:db` checks that both lists match. (It used to be called `son-kilit.sql`.)
 
+## Edge Functions
+
+Creating venue owner accounts, deleting accounts and sending reminder emails cannot be done with the app's own key;
+small functions running on Supabase's servers do it. The full-access key only lives there.
+
+| Function | File | Purpose |
+|---|---|---|
+| `admin-mekan` | `supabase/functions/admin-mekan/index.ts` | Creates the venue owner account when an application is approved |
+| `hesap-sil` | `supabase/functions/hesap-sil/index.ts` | Deletes a student's account and data (KVKK) |
+| `dogrulama-hatirlatma` | `supabase/functions/dogrulama-hatirlatma/index.ts` | Reminder email for students whose verification is about to expire |
+
+Setup: **Edge Functions → Deploy a new function → Via Editor**, use the name from the table and paste the whole file.
+The function names are the endpoints the app calls; if you rename them, update the app too.
+
+**Extra steps for the reminder email:**
+1. In the **Details** tab of `dogrulama-hatirlatma`, turn **Verify JWT** off.
+2. Running `08_reminder_schedule.sql` shows `hatirlatma_secret` in the result row (keep it private).
+3. **Edge Functions → Secrets**: `SMTP_USER` (Gmail address), `SMTP_PASS` (Gmail app password),
+   `HATIRLATMA_SECRET` (the value from step 2), optionally `APP_URL` (web address; adds a button to the email).
+
+## Demo data
+
+`supabase/seed/demo_data.sql` **deletes all data except the `admin@gmail.com` account** and fills the database with
+realistic data for presentations: 24 students, 7 venue owners, 21 venues, reviews and votes, deals and used codes,
+reports, applications and 30 days of usage statistics. It runs in a single transaction; if anything fails nothing is
+deleted. If `admin@gmail.com` does not exist it stops without changing anything. The password of all demo accounts is
+listed at the top of the file.
+
+- How to run: paste it into the SQL Editor and click **Run**. All migrations and `function_grants.sql` must already be applied.
+- Photos in Storage cannot be deleted with SQL; empty **Storage → venue-photos** by hand if needed.
+- The file is generated by `supabase/seed/generate_demo_data.py` (`python3 supabase/seed/generate_demo_data.py > supabase/seed/demo_data.sql`).
+
+## Deployment
+
+The web app is deployed with EAS Hosting (same Expo account as the APK):
+
+1. First time: `npx eas-cli@latest login`.
+2. `npm run deploy:web` builds with the values in `.env` and deploys; it prints a permanent address at the end.
+3. Supabase → Authentication → URL Configuration: *Site URL* = this address, add `<address>/**` to *Redirect URLs*.
+4. Supabase → Edge Functions → Secrets → `APP_URL` = this address.
+
+Build only: `npm run build:web` (output in `dist/`). Single-file demo page:
+`python3 scripts/tek-dosya-web.py dist demo.html`.
+
+`.env` is not committed. The key in it is the publishable key, which is public anyway; security comes from the
+database rules.
+
+## Languages
+
+The source language is Turkish. Text is translated to English with the `src/i18n/en.ts` dictionary as it is
+rendered (`Text`, `TextInput` and `Pressable` in `src/components/native.tsx`), so error messages coming from the
+database are translated as well. Text written by users (reviews, venue names, deal titles) is not translated.
+
+- The language choice is stored on the device; on first launch the app opens in English if the device language is not Turkish.
+- New on-screen text must be added to the dictionary; `tests/unit/i18n.test.mjs` finds anything missing.
+- Emails (Supabase templates and the reminder) are Turkish only for now. The Turkish privacy notice is the authoritative version.
+
+## Tests
+
+```bash
+npm test             # everything: type check + unit tests + database test
+npm run test:unit    # unit tests
+npm run test:db      # database access test
 ```
-npm run test:db
-```
 
-Bellekte gerçek bir PostgreSQL açar (internet ve Supabase gerekmez), şemayı ve güncellemeleri kurar,
-sonra misafir, öğrenci, doğrulaması dolmuş öğrenci, mekan sahibi, admin ve sunucu fonksiyonu için 150 kuralı
-tek tek dener (ör. misafir kod alamaz, öğrenci kendini admin yapamaz, mekan sahibi öğrencinin kimliğini göremez,
-davetsiz .edu dışı adresle hesap açılamaz, 20 hatalı kod denemesinden sonra bekletilir).
-`DETAY=1 npm run test:db` engellenen her işlemin sebebini de gösterir.
-Veritabanında bir yetki değiştirildiğinde bu test yeniden çalıştırılmalı.
+- **Unit tests** (`tests/unit/`): run the TypeScript code with Node's built-in test runner, no extra packages.
+  They cover opening hours, location parsing, deal and venue rules, email checks, the profanity filter, tags,
+  characters, search, error messages and translations. `sql-parity.test.mjs` checks that rules written in two places
+  (app and database) stay identical.
+- **Database access test** (`supabase/tests/access-rules.test.mjs`): starts a real PostgreSQL in memory, applies all
+  migrations and checks more than 530 rules for guests, students, students with expired verification, venue owners,
+  admins and server functions (e.g. a guest cannot take a code, a student cannot make themselves admin, a permanently
+  banned user cannot sign in). `DETAY=1 npm run test:db` also prints why each blocked action was blocked.
 
-## Klasör yapısı
+## Project structure
 
 ```
 src/
-  app/                    Ekranlar (Expo Router: her dosya bir sayfa)
-    giris.tsx  kayit.tsx  dogrulama.tsx  avatar.tsx  kvkk.tsx
-    (tabs)/kesfet.tsx  kampanyalar.tsx  profil.tsx
-    mekan/[id].tsx
-    panel/index.tsx       Mekan paneli (kod doğrulama, kampanyalar, özet, yorumlar)
-    admin/index.tsx       Admin paneli (başvurular, mekanlar, yorum denetimi, kampüsler)
-    mekan-basvuru.tsx     Mekan başvuru formu (giriş gerekmez)
-    sifremi-unuttum.tsx  sifre.tsx  hesap-sil.tsx
-  components/             Ortak bileşenler (UI, Avatar, QR, kampanya kodu, yorum formu)
+  app/                 Screens (Expo Router: one file per page)
+    (tabs)/            Discover, Deals, Profile
+    mekan/[id].tsx     Venue page
+    panel/             Venue dashboard
+    admin/             Admin dashboard
+  components/          Shared components (UI, character, map, deal code, review form)
+  i18n/                Language support and English dictionary
   lib/
-    api/demo.ts           Demo modu veri katmanı
-    api/supabase.ts       Supabase veri katmanı
-    auth.tsx              Oturum + profil + doğrulama süresi + misafir/öğrenci durumu
-    location.tsx          Konum izni / kampüs seçimi (mesafe cihazda hesaplanır)
-    guestStore.ts         Misafirin cihazdaki favorileri ve karakteri
-    universities.ts       İstanbul üniversiteleri ve e-posta kontrolü
-    seed.ts               Örnek mekan/kampanya/yorum verisi
-supabase/schema.sql       Veritabanı: tablolar, RLS, tetikleyiciler, fonksiyonlar, örnek veri
-supabase/2026-*.sql       Tarih sırasıyla çalıştırılacak güncellemeler
-supabase/tests/           Veritabanı erişim testi (npm run test:db)
-docs/                     Gereksinim analizi
+    api/demo.ts        Demo mode data layer
+    api/supabase.ts    Supabase data layer
+    auth.tsx           Session, profile, verification and ban state
+    tags.ts  hours.ts  rules.ts  ...   App rules
+supabase/              Database (see Database files)
+tests/unit/            Unit tests
+docs/                  Requirements analysis
 ```
 
-## Güvenlik notları
+## Security
 
-- Edu alan adı kontrolü hem uygulamada hem veritabanı tetikleyicisinde yapılır (API doğrudan çağrılsa bile geçemez).
-- Yorum yazma, kampanya kodu alma RLS ve fonksiyonlarda **doğrulaması son 1 yıl içinde olan** kullanıcıya açıktır.
-- Kullanıcı profilinde sadece takma ad ve avatar değiştirilebilir (sütun düzeyi yetki); rol ve doğrulama tarihi değiştirilemez.
-- Yorumlarda sadece takma ad, avatar ve üniversite kısaltması görünür; yazarın kimliği ve e-postası dışarı çıkmaz (`review_feed` görünümü, `is_mine` alanı).
-- Misafir (giriş yapmamış) sadece aktif mekanları, kampanyaları, puan ortalamalarını ve yorumları okuyabilir; hiçbir veritabanı fonksiyonunu çalıştıramaz.
-- Mekan sahibi kod kullanan öğrencinin kimliğini göremez (`venue_redemptions` görünümü); mekanların sahip bilgisi (`owner_id`) dışarı verilmez.
-- Mekan başvurularında alan uzunluğu sınırı ve basit spam koruması var (aynı telefon/e-posta 24 saatte bir, saatte en çok 30 başvuru).
-- Konum sunucuya gönderilmez; mesafe cihazda hesaplanır. Misafirin favorileri ve karakteri sadece cihazında durur.
-- Mekan sahibi öğrenci sayılmaz: e-postası .edu olsa bile puan veremez, kampanya kodu alamaz.
-- Kod doğrulama: başka mekanın kodu, kullanılmış/süresi dolmuş kod ve durdurulmuş kampanya ayrı ayrı reddedilir;
-  bir mekan hesabı 10 dakikada 20 hatalı denemeden sonra bekletilir (kod tahminine karşı).
-- Kampanyalar silinmez (öğrencilerin kod geçmişi kalır); en fazla 90 gün, aynı anda en fazla 3; başladıktan sonra
-  başlık ve indirim değiştirilemez.
-- Mekanlar silinmez, kapatılır. Mekan sahibini sadece sunucu fonksiyonu atar; admin bile `owner_id`'yi elle değiştiremez.
-- Hesap silme (KVKK): şifre sunucuda tekrar kontrol edilir; mekan ve admin hesapları uygulamadan silinemez.
-- Şikayet / bildirim: sadece güncel doğrulaması olan öğrenci; yorum başına bir şikayet, günde en fazla 10 bildirim.
-  Şikayet tablosuna doğrudan erişim yok (sadece fonksiyonlar); şikayet edeni kimse göremez. 3 farklı öğrenciden
-  şikayet alan yorum admin bakana kadar gizlenir; admin "sorun yok" derse yazar metni değiştirene kadar tekrar gizlenmez.
-- Karakter (avatar) verisi veritabanında doğrulanır: sadece bilinen alanlar ve geçerli değerler yazılabilir.
-- Mekan fotoğrafları: Supabase Storage `venue-photos` klasörü (herkes görür; yükleme/silme sadece sahibi ve admin).
-  Mekan başına en fazla 6, dosya başına en fazla 2 MB, sadece JPEG/PNG/WEBP. Uygulama yüklemeden önce küçültür ve
-  yeniden kaydeder (EXIF/konum bilgisi silinir).
-- Harita (Keşfet): Leaflet + OpenStreetMap; API anahtarı yok. Leaflet sabit sürümle ve bütünlük kontrolüyle (SRI) yüklenir,
-  mekan adları haritaya metin olarak yazılır (HTML çalışmaz), konum cihazdan çıkmaz. Telefonda harita içinde başka sayfaya
-  gidilemez; OpenStreetMap kuralı gereği uygulama kendini tanıtır (User-Agent) ve atıf her zaman görünür.
-- Bilinen kısıt: personel e-postaları da `.edu.tr` olduğundan, öğrenci alt alan adı kullanmayan üniversitelerde personel ayırt edilemez. Bkz. gereksinim analizi, Riskler...
+- The email domain is checked both in the app and in a database trigger.
+- Reviews, votes, reports and deal codes are only available to students verified within the last year (RLS and functions).
+- Users can only change their nickname and character; role, verification and ban columns cannot be changed.
+- Reviews show only the nickname, character and university abbreviation; emails and identities never leave the database.
+- Guests can only read public data and cannot run any database function.
+- Venue owners never see which student used a code; nobody can see who filed a report.
+- Code verification is throttled after 20 wrong attempts in 10 minutes.
+- A suspended account is read-only. A permanently banned account is also blocked in Supabase Auth and its open
+  sessions are closed; no new account can be created with the same email (only a SHA-256 hash of it is stored).
+- Location is never sent to the server; distances are calculated on the device.
+- Venue photos are resized and their location data removed before upload.
+- The map uses Leaflet and OpenStreetMap; Leaflet is loaded with a pinned version and an integrity check (SRI).
+- Known limitation: staff emails also end in `.edu.tr`, so staff cannot be told apart at universities that do not
+  use a student subdomain (see `docs/`, Risks).
