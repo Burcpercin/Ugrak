@@ -1,37 +1,35 @@
 -- =====================================================================
---  UĞRAK — Faz 5b: haftanın mekanları (2026-12-04)
+--  UĞRAK — 19_badges: rozetler (2026-12-04)
 --
---  Son 7 günde öğrencilerin en çok uğradığı mekanlar: yeni yorumlar ve
---  alınan kampanya kodları sayılır. Kimin yaptığı yok; sadece mekan başına sayı.
---  Keşfet'te seçili kampüse yakın mekanlar arasından ilk 5'i gösterilir.
---  Puan: yorum x3 + kod (yorum daha değerli: emek ister).
---  Gizlenen yorumlar ve kapalı mekanlar sayılmaz.
+--  Rozetler kişinin kendi hareketlerinden hesaplanır: yorum sayısı, farklı
+--  mekan sayısı, kasada kullanılan kod, yorumlarına gelen "faydalı" oyu,
+--  etiketli yorum. Bu sayıları sadece kişinin kendisi görür; başkasının
+--  rozetleri listelenmez. Rozet kuralları uygulamada (src/lib/badges.ts).
 --
 --  Nasıl çalıştırılır: Supabase → SQL Editor → tamamını yapıştır → Run.
---  faz5a'dan sonra. Tekrar çalıştırılabilir. En sonda son-kilit.sql.
+--  18_usage_stats dosyasından sonra. Tekrar çalıştırılabilir. En sonda function_grants.sql.
 -- =====================================================================
 
-create or replace view public.weekly_venues as
-select venue_id, reviews_7d, codes_7d, reviews_7d * 3 + codes_7d as score
-from (
+create or replace function public.my_badge_stats()
+returns table (reviews int, venues int, codes_used int, helpful_received int, tagged_reviews int)
+language sql
+stable
+security definer
+set search_path = public
+as $$
   select
-    v.id as venue_id,
+    (select count(*) from public.reviews r where r.user_id = auth.uid() and r.hidden_at is null)::int,
+    (select count(distinct r.venue_id) from public.reviews r where r.user_id = auth.uid() and r.hidden_at is null)::int,
+    (select count(*) from public.redemptions d where d.user_id = auth.uid() and d.used_at is not null)::int,
+    (select count(*) from public.review_votes v join public.reviews r on r.id = v.review_id
+      where r.user_id = auth.uid() and r.hidden_at is null)::int,
     (select count(*) from public.reviews r
-      where r.venue_id = v.id and r.hidden_at is null
-        and r.created_at > now() - interval '7 days')::int as reviews_7d,
-    (select count(*) from public.redemptions d
-      join public.campaigns c on c.id = d.campaign_id
-      where c.venue_id = v.id and d.created_at > now() - interval '7 days')::int as codes_7d
-  from public.venues v
-  where v.is_active
-) t
-where reviews_7d + codes_7d > 0;
-
-revoke all on public.weekly_venues from public, anon, authenticated;
-grant select on public.weekly_venues to anon, authenticated;
+      where r.user_id = auth.uid() and r.hidden_at is null and coalesce(array_length(r.tags, 1), 0) > 0)::int
+  where auth.uid() is not null;
+$$;
 
 -- ---------------------------------------------------------------------
--- SON KİLİT
+-- FONKSİYON YETKİLERİ
 -- ---------------------------------------------------------------------
 alter default privileges revoke execute on functions from public;
 revoke execute on all functions in schema public from public, anon, authenticated;
@@ -62,6 +60,9 @@ grant execute on function public.reply_to_review(uuid, text)             to auth
 grant execute on function public.team_note_review(uuid, text)            to authenticated;
 grant execute on function public.set_notify_campaigns(boolean)           to authenticated;
 grant execute on function public.mark_notifications_read(uuid[])        to authenticated;
+grant execute on function public.track_screen(text, text)              to authenticated;
+grant execute on function public.admin_usage(int)                       to authenticated;
+grant execute on function public.my_badge_stats()                       to authenticated;
 
 revoke execute on function public.admin_prepare_owner(uuid, text, text)            from service_role;
 revoke execute on function public.admin_attach_venue(uuid, uuid, uuid, uuid, jsonb) from service_role;

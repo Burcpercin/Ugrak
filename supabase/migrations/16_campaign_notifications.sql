@@ -1,5 +1,5 @@
 -- =====================================================================
---  UĞRAK — Faz 5a: kampanya bildirimleri (uygulama içi) (2026-12-04)
+--  UĞRAK — 16_campaign_notifications: kampanya bildirimleri (uygulama içi) (2026-12-04)
 --
 --  Ne yapar?
 --   - Öğrenci Profil'den "Kampanya bildirimleri"ni açar (varsayılan KAPALI, KVKK).
@@ -14,7 +14,7 @@
 --   (Telefona anlık bildirim (push) sonraki adımda: APK testi + Firebase ayarı gerekir.)
 --
 --  Nasıl çalıştırılır: Supabase → SQL Editor → tamamını yapıştır → Run.
---  faz4f'den sonra. Tekrar çalıştırılabilir. En sonda son-kilit.sql.
+--  15_admin_role_team_notes dosyasından sonra. Tekrar çalıştırılabilir. En sonda function_grants.sql.
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
@@ -133,7 +133,7 @@ create trigger campaigns_notify
   for each row execute function public.notify_campaign_favoriters();
 
 -- ---------------------------------------------------------------------
--- SON KİLİT
+-- FONKSİYON YETKİLERİ
 -- ---------------------------------------------------------------------
 alter default privileges revoke execute on functions from public;
 revoke execute on all functions in schema public from public, anon, authenticated;

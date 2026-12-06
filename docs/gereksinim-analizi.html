@@ -155,7 +155,7 @@
   <li>6698 sayılı Kişisel Verilerin Korunması Kanunu ve Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ</li>
   <li>Supabase dokümantasyonu — Auth, Row Level Security, Database Functions, Edge Functions</li>
   <li>Expo / Expo Router dokümantasyonu (SDK 58), EAS Build</li>
-  <li>Proje kaynak kodu: <code>supabase/schema.sql</code>, <code>supabase/2026-11-04-faz1-…sql</code>, <code>supabase/2026-11-05-faz2-paneller.sql</code>, <code>supabase/functions/</code>, <code>src/</code></li>
+  <li>Proje kaynak kodu: <code>supabase/migrations/00_base_schema.sql</code>, <code>supabase/2026-11-04-faz1-…sql</code>, <code>supabase/migrations/03_owner_admin_panels.sql</code>, <code>supabase/functions/</code>, <code>src/</code></li>
 </ul>
 
 <!-- ============================ 2. GENEL TANIM ============================ -->
@@ -668,7 +668,7 @@
     <tr><td>NFR-12</td><td>Yerelleştirme</td><td>Arayüz Türkçedir; arama Türkçe büyük/küçük harf kurallarına (İ/ı) uygun çalışır; tarihler <code>tr-TR</code> biçiminde gösterilir.</td></tr>
     <tr><td>NFR-13</td><td>Uyumluluk</td><td>Kişisel veri işleme KVKK’ya uygun yapılır (Bölüm 7).</td></tr>
     <tr><td>NFR-14</td><td>Telif</td><td>Görseller, karakter parçaları ve arayüz özgün tasarımdır; üçüncü taraf oyun ya da marka görselleri kullanılmaz.</td></tr>
-    <tr><td>NFR-15</td><td>Güvenlik</td><td>PostgreSQL fonksiyonları varsayılan olarak herkese açık olduğu için her migration’ın sonunda tüm fonksiyon yetkileri kapatılır ve yalnızca gerekenler açılır (“son kilit”). Yönetim fonksiyonları yalnızca servis rolüne açıktır.</td></tr>
+    <tr><td>NFR-15</td><td>Güvenlik</td><td>PostgreSQL fonksiyonları varsayılan olarak herkese açık olduğu için her migration’ın sonunda tüm fonksiyon yetkileri kapatılır ve yalnızca gerekenler açılır (“fonksiyon yetkileri”). Yönetim fonksiyonları yalnızca servis rolüne açıktır.</td></tr>
     <tr><td>NFR-16</td><td>Güvenlik</td><td>Gizli servis anahtarı yalnızca Edge Function ortam değişkenindedir; uygulama yalnızca herkese açık (publishable) anahtarı içerir. Edge Function isteği yapanın rolünü sunucuda kendisi kontrol eder.</td></tr>
     <tr><td>NFR-17</td><td>Test edilebilirlik</td><td>Erişim kuralları otomatik testle kontrol edilir: 150 kural; misafir, öğrenci, doğrulaması dolmuş öğrenci, mekan sahibi (kendi ve başka mekanın verisi), admin ve servis rolü için “okuyabilir / okuyamaz / yazabilir / yazamaz” beklentileri (<code>npm run test:db</code>). Her migration sonrası çalıştırılır.</td></tr>
     <tr><td>NFR-18</td><td>Test edilebilirlik</td><td>Ana kullanıcı akışları (misafir, kayıt, puan, kod, panel, admin onayı, şifre sıfırlama) tarayıcıda otomatik uçtan uca testle kontrol edilir.</td></tr>
@@ -732,7 +732,7 @@
 <div class="grid2">
 <div class="box"><b>Teknik</b><ul style="margin-top:4pt">
   <li>Tüm tablolarda RLS; sütun düzeyi okuma ve güncelleme yetkileri</li>
-  <li>Fonksiyon yetkilerinde “son kilit”; yönetim fonksiyonları yalnızca servis rolünde</li>
+  <li>Fonksiyon yetkilerinde “fonksiyon yetkileri”; yönetim fonksiyonları yalnızca servis rolünde</li>
   <li>150 kurallı otomatik erişim testi</li>
   <li>Şifre özeti ve oturum yönetimi Supabase Auth’ta; hesap var mı bilgisini sızdırmayan şifre sıfırlama</li>
   <li>HTTPS ile şifreli iletişim</li>
@@ -751,7 +751,7 @@
 
 <!-- ============================ 8. VERİ MODELİ ============================ -->
 <h1 id="veri">8. Veri modeli ve backend mimarisi</h1>
-<p>Backend Supabase üzerinde çalışan PostgreSQL veritabanıdır. Ayrı bir uygulama sunucusu yoktur. İş kuralları tetikleyiciler, fonksiyonlar ve RLS ile veritabanında uygulanır; uygulama Supabase’in otomatik REST API’sini kullanır. Gizli servis anahtarı gerektiren iki işlem (hesap açma, hesap silme) Edge Function olarak çalışır. Şema bir ana dosya ve sırayla çalıştırılan migration dosyalarından oluşur: <code>schema.sql</code> → <code>2026-11-03-arel-alan-adi.sql</code> → <code>2026-11-04-faz1-…sql</code> → <code>2026-11-05-faz2-paneller.sql</code>. Tüm dosyalar tekrar çalıştırılabilir (idempotent).</p>
+<p>Backend Supabase üzerinde çalışan PostgreSQL veritabanıdır. Ayrı bir uygulama sunucusu yoktur. İş kuralları tetikleyiciler, fonksiyonlar ve RLS ile veritabanında uygulanır; uygulama Supabase’in otomatik REST API’sini kullanır. Gizli servis anahtarı gerektiren iki işlem (hesap açma, hesap silme) Edge Function olarak çalışır. Şema bir ana dosya ve sırayla çalıştırılan migration dosyalarından oluşur: <code>schema.sql</code> → <code>migrations/01_arel_domain_fix.sql</code> → <code>2026-11-04-faz1-…sql</code> → <code>migrations/03_owner_admin_panels.sql</code>. Tüm dosyalar tekrar çalıştırılabilir (idempotent).</p>
 <div class="figure"><img src="diagrams/er.svg" style="max-height:215mm"><div class="caption">Şekil 8 — Varlık-ilişki diyagramı (2.0)</div></div>
 
 <h2>8.1 Tablolar</h2>
@@ -837,7 +837,7 @@
     <tr><td>Kod tahmin denemesi (mekan hesabı ele geçirilirse)</td><td>Düşük</td><td>10 dakikada 20 hatalı deneme sınırı; kodlar 10 dakika geçerli ve geniş karakter kümesinden.</td></tr>
     <tr><td>Kod ekran görüntüsüyle paylaşılması</td><td>Düşük</td><td>Kod 10 dakika geçerli ve tek kullanımlık; kasada kimlik kontrolü.</td></tr>
     <tr><td>Başvuru formunun spam ile doldurulması</td><td>Düşük</td><td>Alan sınırları, iletişim başına 24 saatte bir ve saatte en fazla 30 başvuru.</td></tr>
-    <tr><td>Yeni bir veritabanı fonksiyonunun yanlışlıkla herkese açık kalması</td><td>Orta</td><td>Her migration sonunda “son kilit”; erişim testi her değişiklikte çalıştırılır.</td></tr>
+    <tr><td>Yeni bir veritabanı fonksiyonunun yanlışlıkla herkese açık kalması</td><td>Orta</td><td>Her migration sonunda “fonksiyon yetkileri”; erişim testi her değişiklikte çalıştırılır.</td></tr>
     <tr><td>Mezunların edu mailinin açık kalması</td><td>Düşük</td><td>Yıllık yeniden doğrulama sınırlar; mezun rolü sonraki sürümde ele alınacak.</td></tr>
     <tr><td>Mekan verisinin dış kaynaktan çekilmesi (Google Places)</td><td>Orta</td><td>Hizmet koşulları kalıcı veri saklamayı kısıtlar; şimdilik veri başvurudan elle girilir, Google Maps bağlantısı yalnızca koordinat okumak için kullanılır.</td></tr>
     <tr><td>Kişisel veri ihlali</td><td>Yüksek</td><td>RLS, minimum veri, servis anahtarının yalnızca sunucuda olması, ihlal bildirim prosedürü.</td></tr>

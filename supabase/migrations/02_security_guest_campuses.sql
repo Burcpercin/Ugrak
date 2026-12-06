@@ -1,14 +1,14 @@
 -- =====================================================================
---  UĞRAK — Faz 1 veritabanı güncellemesi (2026-11-04)
+--  UĞRAK — 02_security_guest_campuses veritabanı güncellemesi (2026-11-04)
 --  1) Güvenlik sıkılaştırması
 --  2) Misafirin (giriş yapmamış kullanıcı) sadece okuyabilmesi
 --  3) Kampüsler tablosu (bir üniversitenin birden fazla kampüsü)
 --
 --  Nasıl çalıştırılır: Supabase → SQL Editor → New query → bu dosyanın
---  tamamını yapıştır → Run. Önce schema.sql (ve 2026-11-03 dosyası)
+--  tamamını yapıştır → Run. Önce 00_base_schema.sql (ve 01_arel_domain_fix)
 --  çalışmış olmalı. Dosya tekrar çalıştırılabilir (idempotent).
 --
---  Erişim kuralları supabase/tests/erisim-testi.mjs ile test edilir.
+--  Erişim kuralları supabase/tests/access-rules.test.mjs ile test edilir.
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
@@ -82,7 +82,7 @@ $$;
 -- 3. YORUMLAR
 --    - Tablo sadece kendi yorumun için okunur; herkes yorumları
 --      kimliksiz "review_feed" görünümünden okur.
---    - Admin yorum gizleyebilsin diye hidden_at (Faz 2'de kullanılacak).
+--    - Admin yorum gizleyebilsin diye hidden_at (03_owner_admin_panels'de kullanılacak).
 --    - Güncellemede sadece puan ve yorum metni değişebilir.
 -- ---------------------------------------------------------------------
 
@@ -201,7 +201,7 @@ create policy "redemptions_read_own" on public.redemptions
 revoke all on public.redemptions from anon;
 revoke insert, update, delete on public.redemptions from authenticated;
 
--- Mekan sahibinin kendi mekanının kod kullanımlarını kimliksiz görmesi (Faz 2 paneli)
+-- Mekan sahibinin kendi mekanının kod kullanımlarını kimliksiz görmesi (03_owner_admin_panels paneli)
 drop view if exists public.venue_redemptions;
 create view public.venue_redemptions as
 select r.id, r.campaign_id, c.title as campaign_title, c.venue_id,
@@ -309,7 +309,7 @@ grant select, update on public.venue_applications to authenticated; -- RLS: sade
 -- 8. KAMPÜSLER
 --    Bir üniversitenin birden fazla kampüsü olabilir. Konum izni vermeyen
 --    kullanıcı mekanları bir kampüse göre sıralamak için buradan seçer.
---    Koordinatlar yaklaşıktır; admin panelinden düzeltilebilir (Faz 2).
+--    Koordinatlar yaklaşıktır; admin panelinden düzeltilebilir (03_owner_admin_panels).
 -- ---------------------------------------------------------------------
 
 create table if not exists public.campuses (
@@ -373,7 +373,7 @@ on conflict (university_id, name) do nothing;
 alter table public.venues alter column university_id drop not null;
 
 -- =====================================================================
--- 9. SON KİLİT: fonksiyon yetkilerini en sonda bir kez daha sıfırla
+-- 9. FONKSİYON YETKİLERİ: fonksiyon yetkilerini en sonda bir kez daha sıfırla
 -- PostgreSQL yeni her fonksiyonu varsayılan olarak herkese (PUBLIC) açar ve
 -- şema bazlı "default privileges" bunu kapatamaz. Bu yüzden bu dosyada
 -- oluşturulanlar dahil hepsini burada kapatıp sadece gerekenleri açıyoruz.

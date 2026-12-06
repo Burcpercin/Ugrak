@@ -1,5 +1,5 @@
 -- =====================================================================
---  UĞRAK — Faz 3 veritabanı güncellemesi: sağlamlaştırma (2026-11-26)
+--  UĞRAK — 04_hardening veritabanı güncellemesi: sağlamlaştırma (2026-11-26)
 --   1) Kampanya kodu kriptografik olarak güvenli rastgele sayıyla üretilir
 --   2) Hesap silinince kod kayıtları silinmez, kimliksiz hâle gelir
 --      (mekanın "alınan / kullanılan kod" istatistikleri bozulmaz);
@@ -7,12 +7,12 @@
 --   3) Kapalı mekanın ve süresi bitmiş kampanyalar listelerde görünmez
 --   4) universities tablosundaki eski tek-kampüs alanları kaldırılır
 --      (kampüsler 2026-11-04'ten beri campuses tablosunda)
---   5) Son kilit: fonksiyon yetkileri
+--   5) Fonksiyon yetkileri: fonksiyon yetkileri
 --
 --  Nasıl çalıştırılır: Supabase → SQL Editor → New query → bu dosyanın
---  tamamını yapıştır → Run. Önce schema.sql, 2026-11-03, 2026-11-04 ve
+--  tamamını yapıştır → Run. Önce 00_base_schema.sql, 01_arel_domain_fix, 02_security_guest_campuses ve
 --  2026-11-05 dosyaları çalışmış olmalı. Dosya tekrar çalıştırılabilir.
---  Erişim kuralları supabase/tests/erisim-testi.mjs ile test edilir.
+--  Erişim kuralları supabase/tests/access-rules.test.mjs ile test edilir.
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
@@ -170,7 +170,7 @@ alter table public.universities
   drop column if exists lng;
 
 -- ---------------------------------------------------------------------
--- 5. SON KİLİT: fonksiyon yetkileri (Faz 1 ve 2'deki gibi en sonda)
+-- 5. FONKSİYON YETKİLERİ: fonksiyon yetkileri (02_security_guest_campuses ve 2'deki gibi en sonda)
 -- ---------------------------------------------------------------------
 alter default privileges revoke execute on functions from public;
 revoke execute on all functions in schema public from public, anon, authenticated;

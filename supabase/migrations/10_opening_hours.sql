@@ -1,5 +1,5 @@
 -- =====================================================================
---  UĞRAK — Faz 4a: mekan çalışma saatleri (2026-11-30)
+--  UĞRAK — 10_opening_hours: mekan çalışma saatleri (2026-11-30)
 --  - venues.hours: { "pzt": ["09:00","23:00"], "sal": ["18:00","02:00"], "paz": null, ... }
 --    Gün yok/null = kapalı. Kapanış açılıştan küçükse gece yarısını geçer.
 --    "00:00"-"24:00" = 24 saat açık. Sütun null = saat bilgisi yok.
@@ -8,7 +8,7 @@
 --  - Biçim veritabanında da doğrulanır (bozuk veri yazılamaz).
 --
 --  Nasıl çalıştırılır: Supabase → SQL Editor → bu dosyanın tamamını
---  yapıştır → Run. 2026-11-29-faz3e dosyasından sonra. Tekrar çalıştırılabilir.
+--  yapıştır → Run. 09_campus_location_fix dosyasından sonra. Tekrar çalıştırılabilir.
 -- =====================================================================
 
 alter table public.venues add column if not exists hours jsonb;
@@ -124,7 +124,7 @@ from (values
 where v.id = x.id and v.hours is null;
 
 -- ---------------------------------------------------------------------
--- SON KİLİT: fonksiyon yetkileri (önceki dosyalardaki gibi en sonda)
+-- FONKSİYON YETKİLERİ: fonksiyon yetkileri (önceki dosyalardaki gibi en sonda)
 -- ---------------------------------------------------------------------
 alter default privileges revoke execute on functions from public;
 revoke execute on all functions in schema public from public, anon, authenticated;

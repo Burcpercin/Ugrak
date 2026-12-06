@@ -1,5 +1,5 @@
 -- =====================================================================
---  UĞRAK — Faz 2 veritabanı güncellemesi (2026-11-05)
+--  UĞRAK — 03_owner_admin_panels veritabanı güncellemesi (2026-11-05)
 --  Mekan paneli ve admin paneli gerçek veriye bağlanıyor.
 --   1) Mekan sahibi hesabı: admin davetiyle .edu dışı e-posta
 --   2) Mekan sahibi öğrenci sayılmaz (puan veremez, kod alamaz)
@@ -9,12 +9,12 @@
 --   6) Kod doğrulama: anlaşılır sonuç + tahmin denemelerine sınır
 --   7) Panel fonksiyonları (mekanlarım, favori sayısı, admin listeleri,
 --      yorum gizleme)
---   8) Son kilit: fonksiyon yetkileri
+--   8) Fonksiyon yetkileri: fonksiyon yetkileri
 --
 --  Nasıl çalıştırılır: Supabase → SQL Editor → New query → bu dosyanın
---  tamamını yapıştır → Run. Önce schema.sql, 2026-11-03 ve 2026-11-04
+--  tamamını yapıştır → Run. Önce 00_base_schema.sql, 01_arel_domain_fix ve 02_security_guest_campuses
 --  dosyaları çalışmış olmalı. Dosya tekrar çalıştırılabilir.
---  Erişim kuralları supabase/tests/erisim-testi.mjs ile test edilir.
+--  Erişim kuralları supabase/tests/access-rules.test.mjs ile test edilir.
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
@@ -627,7 +627,7 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------
--- 8. SON KİLİT: fonksiyon yetkileri (Faz 1'deki gibi en sonda sıfırla)
+-- 8. FONKSİYON YETKİLERİ: fonksiyon yetkileri (02_security_guest_campuses'deki gibi en sonda sıfırla)
 -- ---------------------------------------------------------------------
 alter default privileges revoke execute on functions from public;
 revoke execute on all functions in schema public from public, anon, authenticated;

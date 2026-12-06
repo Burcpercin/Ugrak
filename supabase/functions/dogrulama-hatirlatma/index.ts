@@ -2,7 +2,7 @@
 //  UĞRAK — dogrulama-hatirlatma (Supabase Edge Function)
 //  Öğrenci doğrulamasının bitmesine 14 gün kala okul adresine hatırlatma
 //  maili gönderir. Her gün bir kez zamanlayıcı (pg_cron) çağırır:
-//  supabase/2026-11-28-faz3d-zamanlayici.sql
+//  supabase/migrations/08_reminder_schedule.sql
 //
 //  Güvenlik:
 //   - Sadece doğru gizli anahtarla (x-hatirlatma-secret) çağrılabilir;

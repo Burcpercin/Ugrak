@@ -1,5 +1,5 @@
 -- =====================================================================
---  UĞRAK — Faz 5e: küfür ve hakaret filtresi (2026-12-04)
+--  UĞRAK — 20_profanity_filter: küfür ve hakaret filtresi (2026-12-04)
 --
 --  Ne yapar?
 --   - Yorum, mekan cevabı, şikayet notu, takma ad, kampanya metinleri, mekan
@@ -21,7 +21,7 @@
 --  Uygulamadaki eşi: src/lib/profanity.ts (demo modu ve testler için).
 --
 --  Nasıl çalıştırılır: Supabase → SQL Editor → tamamını yapıştır → Run.
---  faz5d'den sonra. Tekrar çalıştırılabilir. En sonda son-kilit.sql.
+--  19_badges dosyasından sonra. Tekrar çalıştırılabilir. En sonda function_grants.sql.
 -- =====================================================================
 
 create or replace function public.ugrak_norm(t text)
@@ -253,7 +253,7 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------
--- SON KİLİT
+-- FONKSİYON YETKİLERİ
 -- ---------------------------------------------------------------------
 alter default privileges revoke execute on functions from public;
 revoke execute on all functions in schema public from public, anon, authenticated;

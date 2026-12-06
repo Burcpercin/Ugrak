@@ -1,5 +1,5 @@
 -- =====================================================================
---  UĞRAK — Faz 4f: admin rolünün ayrılması ve "Uğrak ekibi" notu (2026-12-01)
+--  UĞRAK — 15_admin_role_team_notes: admin rolünün ayrılması ve "Uğrak ekibi" notu (2026-12-01)
 --
 --  1) "Doğrulanmış öğrenci" artık SADECE rolü öğrenci olan hesaptır.
 --     Önceden e-postası doğrulanmış admin de öğrenci sayılıyordu; puan
@@ -15,8 +15,8 @@
 --     Mekan sahibi ve öğrenci bu notu yazamaz/silemez. Yorum gizlenince not da görünmez.
 --
 --  Nasıl çalıştırılır: Supabase → SQL Editor → bu dosyanın tamamını
---  yapıştır → Run. faz4e'den sonra. Tekrar çalıştırılabilir.
---  Sonra son-kilit.sql'i de çalıştır (bu dosya da en sonda kilitliyor ama
+--  yapıştır → Run. 14_owner_replies dosyasından sonra. Tekrar çalıştırılabilir.
+--  Sonra function_grants.sql'i de çalıştır (bu dosya da en sonda kilitliyor ama
 --  alışkanlık olsun).
 -- =====================================================================
 
@@ -195,7 +195,7 @@ left join public.universities u on u.id = p.university_id
 where r.hidden_at is null;
 
 -- ---------------------------------------------------------------------
--- SON KİLİT: fonksiyon yetkileri (önceki dosyalardaki gibi en sonda)
+-- FONKSİYON YETKİLERİ: fonksiyon yetkileri (önceki dosyalardaki gibi en sonda)
 -- ---------------------------------------------------------------------
 alter default privileges revoke execute on functions from public;
 revoke execute on all functions in schema public from public, anon, authenticated;

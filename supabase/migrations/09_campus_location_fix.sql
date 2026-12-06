@@ -1,5 +1,5 @@
 -- =====================================================================
---  UĞRAK — Faz 3e: kampüs konumlarının düzeltilmesi (2026-11-29)
+--  UĞRAK — 09_campus_location_fix: kampüs konumlarının düzeltilmesi (2026-11-29)
 --  Kaynaklarla (Wikipedia, üniversitelerin kendi sayfaları) karşılaştırıldı:
 --   - Arel Tepekent yaklaşık 8 km kaymıştı (gölün doğusunu gösteriyordu).
 --   - Marmara Göztepe, Galatasaray Ortaköy, Özyeğin Çekmeköy 200-300 m kaymıştı.

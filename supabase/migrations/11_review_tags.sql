@@ -1,5 +1,5 @@
 -- =====================================================================
---  UĞRAK — Faz 4b: öğrenci etiketleri (2026-11-30)
+--  UĞRAK — 11_review_tags: öğrenci etiketleri (2026-11-30)
 --  Yorum yazarken öğrenci hazır listeden en fazla 5 etiket seçer
 --  (priz var, sessiz, hızlı wifi ...). Mekanda kaç öğrencinin hangi
 --  etiketi seçtiği görünür ve Keşfet'te filtre olarak kullanılır.
@@ -8,7 +8,7 @@
 --  - Etiket sayıları kişisel veri içermez (sadece toplam).
 --
 --  Nasıl çalıştırılır: Supabase → SQL Editor → bu dosyanın tamamını
---  yapıştır → Run. 2026-11-30-faz4a dosyasından sonra. Tekrar çalıştırılabilir.
+--  yapıştır → Run. 10_opening_hours dosyasından sonra. Tekrar çalıştırılabilir.
 --  Yeni fonksiyon yetkisi gerekmez.
 -- =====================================================================
 

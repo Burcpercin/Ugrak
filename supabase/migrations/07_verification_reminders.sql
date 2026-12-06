@@ -1,5 +1,5 @@
 -- =====================================================================
---  UĞRAK — Faz 3d: doğrulama hatırlatması (2026-11-28)
+--  UĞRAK — 07_verification_reminders: doğrulama hatırlatması (2026-11-28)
 --  Öğrenci doğrulaması 1 yıl geçerli. Bitmesine 14 gün kala öğrencinin okul
 --  adresine bir kez hatırlatma maili gider (dogrulama-hatirlatma fonksiyonu).
 --  - Her doğrulama dönemi için en fazla 1 mail: öğrenci yeniden doğrulayınca
@@ -9,8 +9,8 @@
 --  - Mekan hesapları ve adminler hatırlatma almaz.
 --
 --  Nasıl çalıştırılır: Supabase → SQL Editor → New query → bu dosyanın
---  tamamını yapıştır → Run. 2026-11-26-faz3c dosyasından sonra çalıştır.
---  Zamanlayıcı ayrı dosyada: 2026-11-28-faz3d-zamanlayici.sql (README'deki
+--  tamamını yapıştır → Run. 06_reports dosyasından sonra çalıştır.
+--  Zamanlayıcı ayrı dosyada: 08_reminder_schedule.sql (README'deki
 --  sırayla, fonksiyon kurulduktan sonra).
 -- =====================================================================
 
@@ -57,7 +57,7 @@ as $$
 $$;
 
 -- ---------------------------------------------------------------------
--- SON KİLİT: fonksiyon yetkileri (önceki dosyalardaki gibi en sonda)
+-- FONKSİYON YETKİLERİ: fonksiyon yetkileri (önceki dosyalardaki gibi en sonda)
 -- ---------------------------------------------------------------------
 alter default privileges revoke execute on functions from public;
 revoke execute on all functions in schema public from public, anon, authenticated;

@@ -1,5 +1,5 @@
 -- =====================================================================
---  UĞRAK — Faz 3c: şikayet / bildirim (2026-11-26)
+--  UĞRAK — 06_reports: şikayet / bildirim (2026-11-26)
 --  - Doğrulanmış öğrenci bir yorumu şikayet edebilir (hakaret, spam ...).
 --  - Doğrulanmış öğrenci bir mekan için "bilgi yanlış / kapandı" bildirebilir.
 --  - Aynı yoruma 3 farklı öğrenci şikayet ederse yorum, admin bakana kadar
@@ -10,7 +10,7 @@
 --  - Hesap silinince şikayet kaydı kalır, şikayet edenin kimliği silinir.
 --
 --  Nasıl çalıştırılır: Supabase → SQL Editor → New query → bu dosyanın
---  tamamını yapıştır → Run. 2026-11-26-faz3b dosyasından sonra çalıştır.
+--  tamamını yapıştır → Run. 05_avatar_validation dosyasından sonra çalıştır.
 --  Dosya tekrar çalıştırılabilir.
 -- =====================================================================
 
@@ -333,7 +333,7 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------
--- 6. SON KİLİT: fonksiyon yetkileri (önceki dosyalardaki gibi en sonda)
+-- 6. FONKSİYON YETKİLERİ: fonksiyon yetkileri (önceki dosyalardaki gibi en sonda)
 -- ---------------------------------------------------------------------
 alter default privileges revoke execute on functions from public;
 revoke execute on all functions in schema public from public, anon, authenticated;

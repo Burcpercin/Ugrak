@@ -16,28 +16,29 @@ import { fileURLToPath } from 'node:url';
 
 const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SQL_FILES = [
-  'schema.sql',
-  '2026-11-03-arel-alan-adi.sql',
-  '2026-11-04-faz1-guvenlik-misafir-kampus.sql',
-  '2026-11-05-faz2-paneller.sql',
-  '2026-11-26-faz3-sertlestirme.sql',
-  '2026-11-26-faz3b-karakter.sql',
-  '2026-11-26-faz3c-sikayet.sql',
-  '2026-11-28-faz3d-hatirlatma.sql',
-  '2026-11-29-faz3e-konum-duzeltme.sql',
-  '2026-11-30-faz4a-saatler.sql',
-  '2026-11-30-faz4b-etiketler.sql',
-  '2026-11-30-faz4c-faydali.sql',
-  '2026-11-30-faz4d-fotograflar.sql',
-  '2026-11-30-faz4e-sahip-cevabi.sql',
-  '2026-12-01-faz4f-admin.sql',
-  '2026-12-04-faz5a-bildirimler.sql',
-  '2026-12-04-faz5b-haftanin-mekanlari.sql',
-  '2026-12-04-faz5c-kullanim.sql',
-  '2026-12-04-faz5d-rozetler.sql',
-  '2026-12-04-faz5e-kufur-filtresi.sql',
-  '2026-12-04-faz5f-yasaklama.sql',
-  '2026-12-05-faz5g-karakter.sql',
+  'migrations/00_base_schema.sql',
+  'migrations/01_arel_domain_fix.sql',
+  'migrations/02_security_guest_campuses.sql',
+  'migrations/03_owner_admin_panels.sql',
+  'migrations/04_hardening.sql',
+  'migrations/05_avatar_validation.sql',
+  'migrations/06_reports.sql',
+  'migrations/07_verification_reminders.sql',
+  'migrations/09_campus_location_fix.sql',
+  'migrations/10_opening_hours.sql',
+  'migrations/11_review_tags.sql',
+  'migrations/12_helpful_votes.sql',
+  'migrations/13_venue_photos.sql',
+  'migrations/14_owner_replies.sql',
+  'migrations/15_admin_role_team_notes.sql',
+  'migrations/16_campaign_notifications.sql',
+  'migrations/17_weekly_top_venues.sql',
+  'migrations/18_usage_stats.sql',
+  'migrations/19_badges.sql',
+  'migrations/20_profanity_filter.sql',
+  'migrations/21_bans_suspensions.sql',
+  'migrations/22_avatar_v3.sql',
+  'migrations/23_votes_negative_tags_login_ban.sql',
 ];
 
 const db = new PGlite({ extensions: { pgcrypto } });
@@ -56,7 +57,12 @@ await db.exec(`
     email text,
     raw_user_meta_data jsonb default '{}',
     email_confirmed_at timestamptz,
-    last_sign_in_at timestamptz
+    last_sign_in_at timestamptz,
+    banned_until timestamptz
+  );
+  create table auth.sessions (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references auth.users (id) on delete cascade
   );
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
@@ -90,7 +96,7 @@ await db.exec(`
 
 for (const f of SQL_FILES) {
   let sql = fs.readFileSync(path.join(dir, f), 'utf8');
-  if (f === 'schema.sql') sql = sql.replace('create extension if not exists pgcrypto;', '');
+  if (f === 'migrations/00_base_schema.sql') sql = sql.replace('create extension if not exists pgcrypto;', '');
   await db.exec(sql);
 }
 
@@ -420,7 +426,7 @@ await as(OWN2);
 await deny('yeni mekan', 'sahibi kaldırılınca mekanını göremez', `select * from my_venues()`);
 
 // =====================================================================
-// HESAP SİLME: kod kayıtları kimliksiz kalır (Faz 3)
+// HESAP SİLME: kod kayıtları kimliksiz kalır (04_hardening)
 // =====================================================================
 const DENIZ = '77777777-7777-4777-8777-777777777777';
 await db.exec(`reset role; delete from redeem_attempts;
@@ -445,7 +451,7 @@ await as('anon');
 await deny('misafir', 'kimliksiz kod kayıtlarını göremez', `select * from redemptions`);
 
 // =====================================================================
-// ŞİKAYET / BİLDİRİM (Faz 3c)
+// ŞİKAYET / BİLDİRİM (06_reports)
 // =====================================================================
 const S = {
   can: '88888888-8888-4888-8888-888888888881',
@@ -555,7 +561,7 @@ await db.exec(`reset role; delete from auth.users where id = '${S.ece}'`);
 await allow('hesap silme', 'silinen hesabın şikayeti kimliksiz kalır', `select reporter_id from reports where review_id = '${RV}' and reason = 'diger'`, (r) => r.rows.length === 1 && r.rows[0].reporter_id === null);
 
 // =====================================================================
-// DOĞRULAMA HATIRLATMASI (Faz 3d)
+// DOĞRULAMA HATIRLATMASI (07_verification_reminders)
 // =====================================================================
 const H = {
   vakti: '99999999-9999-4999-8999-999999999991',   // 10 gün kaldı → mail
@@ -613,7 +619,7 @@ await allow('sunucu', 'yeni dönemin sonunda tekrar hatırlatılır', `select * 
 await db.exec('reset role');
 
 // =====================================================================
-// ÇALIŞMA SAATLERİ (Faz 4a)
+// ÇALIŞMA SAATLERİ (10_opening_hours)
 // =====================================================================
 const okHours = `'{"pzt":["09:00","23:00"],"sal":["18:00","02:00"],"car":null,"per":["00:00","24:00"]}'`;
 const setH = (venue, h) => `select set_venue_hours('${venue}', ${h}::jsonb)`;
@@ -645,7 +651,7 @@ await allow('admin', 'her mekanın saatini değiştirir', setH(V2, okHours));
 await allow('admin', 'admin listesinde saatleri görür', `select hours from admin_venues() where id = '${V2}'`, (r) => r.rows[0]?.hours?.per?.[1] === '24:00');
 
 // =====================================================================
-// ÖĞRENCİ ETİKETLERİ (Faz 4b)
+// ÖĞRENCİ ETİKETLERİ (11_review_tags)
 // =====================================================================
 await db.exec(`reset role; update reviews set hidden_at = null, hidden_reason = null where user_id = '${U.ali}' and venue_id = '${V2}'`);
 await as('ali');
@@ -655,6 +661,12 @@ await deny('öğrenci', 'listede olmayan etiket yazamaz', `update reviews set ta
 await deny('öğrenci', '5ten fazla etiket yazamaz', `update reviews set tags = array['priz','wifi','sessiz','grup','gece','hizli'] where user_id = '${U.ali}' and venue_id = '${V2}' returning id`);
 await deny('öğrenci', 'başkasının yorumuna etiket yazamaz', `update reviews set tags = array['priz'] where user_id <> '${U.ali}' returning id`);
 await allow('öğrenci', 'yorum akışında etiketleri görür', `select tags from review_feed where venue_id = '${V2}' and is_mine`, (r) => r.rows[0]?.tags?.includes('sessiz'));
+await allow('öğrenci', 'olumsuz etiket ekler', `update reviews set tags = array['gurultulu','pahali','priz'] where user_id = '${U.ali}' and venue_id = '${V2}' returning tags`,
+  (r) => JSON.stringify(r.rows[0]?.tags) === '["gurultulu","pahali","priz"]');
+for (const [a, b] of [['sessiz', 'gurultulu'], ['priz', 'prizyok'], ['wifi', 'wifizayif'], ['hizli', 'yavas']])
+  await deny('öğrenci', `zıt etiketler birlikte seçilemez (${a} + ${b})`, `update reviews set tags = array['${a}','${b}'] where user_id = '${U.ali}' and venue_id = '${V2}' returning id`);
+await deny('öğrenci', 'olumlu + olumsuz toplam 5ten fazla olamaz', `update reviews set tags = array['priz','wifi','grup','pahali','kalabalik','yavas'] where user_id = '${U.ali}' and venue_id = '${V2}' returning id`);
+await allow('öğrenci', 'etiketleri eski hâline döndürür', `update reviews set tags = array['priz','sessiz'] where user_id = '${U.ali}' and venue_id = '${V2}' returning id`, ONE);
 await as('anon');
 await allow('misafir', 'mekan etiket sayılarını görür (kimliksiz toplam)', `select tag_counts from venue_stats where venue_id = '${V2}'`, (r) => r.rows[0]?.tag_counts?.priz >= 1);
 await db.exec(`reset role; update reviews set hidden_at = now(), hidden_reason = 'admin' where user_id = '${U.ali}' and venue_id = '${V2}'`);
@@ -662,7 +674,7 @@ await allow('misafir', 'gizlenen yorumun etiketleri sayılmaz', `select tag_coun
 await db.exec(`reset role; update reviews set hidden_at = null, hidden_reason = null where user_id = '${U.ali}' and venue_id = '${V2}'`);
 
 // =====================================================================
-// FAYDALI OYU (Faz 4c)
+// FAYDALI OYU (12_helpful_votes)
 // =====================================================================
 const RV2 = (await db.query(`select id from reviews where user_id = '${U.ali}' and venue_id = '${V2}'`)).rows[0].id;
 const vote = (on) => `select vote_review('${RV2}', ${on}) as n`;
@@ -696,7 +708,40 @@ await db.exec(`reset role; delete from auth.users where id = '${S.can}'`);
 await allow('hesap silme', 'silinen hesabın oyları da silinir', `select count(*)::int as n from review_votes where review_id = '${RV2}'`, (r) => r.rows[0]?.n === 0);
 
 // =====================================================================
-// MEKAN FOTOĞRAFLARI (Faz 4d)
+// FAYDALI DEĞİL OYU (23_votes_negative_tags_login_ban)
+// =====================================================================
+const OYC = '99999999-9999-4999-8999-999999999999';
+await db.exec(`reset role; insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+  values ('${OYC}', 'oy.test@itu.edu.tr', '{"display_name":"Oycu","kvkk_accepted":"true"}', now())`);
+const setVote = (v) => `select * from set_review_vote('${RV2}', ${v})`;
+const feedVotes = `select helpful_count, unhelpful_count, my_vote, vote_score, voted_by_me from review_feed where id = '${RV2}'`;
+await as('anon');
+await deny('misafir', '"faydalı değil" oyu veremez', setVote(-1));
+await as('eski');
+await deny('öğrenci', 'doğrulaması dolmuşsa "faydalı değil" veremez', setVote(-1));
+await as('mekan');
+await deny('mekan', 'mekan sahibi "faydalı değil" veremez', setVote(-1));
+await as('ali');
+await deny('öğrenci', 'kendi yorumuna "faydalı değil" veremez', setVote(-1));
+await as('ayse');
+await deny('öğrenci', 'geçersiz oy değeri reddedilir', setVote(2));
+await allow('öğrenci', 'faydalı der', setVote(1), (r) => r.rows[0]?.helpful === 1 && r.rows[0]?.unhelpful === 0);
+await allow('öğrenci', 'fikrini değiştirip "faydalı değil" der (tek oy kalır)', setVote(-1), (r) => r.rows[0]?.helpful === 0 && r.rows[0]?.unhelpful === 1);
+await allow('öğrenci', 'kendi oyunu akışta görür', feedVotes, (r) => r.rows[0]?.my_vote === -1 && r.rows[0]?.voted_by_me === false && r.rows[0]?.unhelpful_count === 1);
+await as(OYC);
+await allow('öğrenci', 'ikinci öğrenci faydalı der', setVote(1), (r) => r.rows[0]?.helpful === 1 && r.rows[0]?.unhelpful === 1);
+await as('anon');
+await allow('misafir', 'iki sayıyı da görür (şeffaf)', feedVotes, (r) => r.rows[0]?.helpful_count === 1 && r.rows[0]?.unhelpful_count === 1 && r.rows[0]?.vote_score === 0 && r.rows[0]?.my_vote === 0);
+await as('ali');
+await allow('yazar', 'rozet sayısında sadece "faydalı" oylar sayılır', `select helpful_received from my_badge_stats()`, (r) => r.rows[0]?.helpful_received === 1);
+await as('ayse');
+await allow('öğrenci', 'eski uygulama (vote_review) faydalıya çevirir', vote(true), (r) => r.rows[0]?.n === 2);
+await allow('öğrenci', 'oyunu geri alır (0)', setVote(0), (r) => r.rows[0]?.helpful === 1 && r.rows[0]?.unhelpful === 0);
+await deny('öğrenci', 'oy tablosuna doğrudan -1 yazamaz', `insert into review_votes (review_id, user_id, value) values ('${RV2}', '${U.ayse}', -1) returning review_id`);
+await db.exec(`reset role; delete from auth.users where id = '${OYC}'`);
+
+// =====================================================================
+// MEKAN FOTOĞRAFLARI (13_venue_photos)
 // =====================================================================
 const P1 = `${V1}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1.jpg`;
 const P2 = `${V2}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2.jpg`;
@@ -749,7 +794,7 @@ await allow('admin', 'kapalı mekanın fotoğraflarını görür', `select path 
 await db.exec(`reset role; update venues set is_active = true where id = '${V2}'`);
 
 // =====================================================================
-// SAHİP CEVABI (Faz 4e)
+// SAHİP CEVABI (14_owner_replies)
 // =====================================================================
 await db.exec(`reset role; insert into reviews (user_id, venue_id, price, study, portion, vibe, comment)
   values ('${U.ayse}', '${V1}', 3, 3, 3, 3, 'Cevap testi') on conflict (user_id, venue_id) do update set comment = 'Cevap testi', hidden_at = null, hidden_reason = null`);
@@ -784,7 +829,7 @@ await deny('misafir', 'gizlenen yorumun cevabını göremez', replyOf);
 await db.exec(`reset role; update reviews set hidden_at = null, hidden_reason = null where id = '${RV1}'`);
 
 // =====================================================================
-// ŞEMA: eski kampüs alanları kaldırıldı (Faz 3)
+// ŞEMA: eski kampüs alanları kaldırıldı (04_hardening)
 // =====================================================================
 await db.exec('reset role');
 await deny('şema', 'universities tablosunda eski kampüs alanları yok', `select column_name from information_schema.columns where table_schema = 'public' and table_name = 'universities' and column_name in ('campus_name', 'lat', 'lng')`);
@@ -792,11 +837,11 @@ await allow('şema', 'ana kampüsler campuses tablosunda', `select count(*)::int
 {
   const r = await run(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                        where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'EXECUTE')`);
-  check('şema', 'Faz 3 sonrası misafirin çalıştırabildiği fonksiyon yok', r.ok && r.rows.length === 0, r.ok ? r.rows.map((x) => x.proname).join(', ') : r.error);
+  check('şema', '04_hardening sonrası misafirin çalıştırabildiği fonksiyon yok', r.ok && r.rows.length === 0, r.ok ? r.rows.map((x) => x.proname).join(', ') : r.error);
 }
 
 // =====================================================================
-// ADMİN (Faz 4f): öğrenci sayılmaz; "Uğrak ekibi" notu; Gmail ile admin daveti
+// ADMİN (15_admin_role_team_notes): öğrenci sayılmaz; "Uğrak ekibi" notu; Gmail ile admin daveti
 // =====================================================================
 const teamNote = (t, id = RV1) => `select team_note_review('${id}', ${t === null ? 'null' : `'${t}'`})`;
 await as('admin');
@@ -843,7 +888,7 @@ await db.exec('reset role');
 }
 
 // =====================================================================
-// BİLDİRİMLER (Faz 5a): favori mekanda yeni kampanya → bildirimi açık öğrenciye
+// BİLDİRİMLER (16_campaign_notifications): favori mekanda yeni kampanya → bildirimi açık öğrenciye
 // =====================================================================
 const notifCount = async (who) => {
   await as(who);
@@ -935,7 +980,7 @@ await allow('mekan', 'rozet sayıları boş (yorumu yok)', `select * from my_bad
 await db.exec('reset role');
 
 // =====================================================================
-// KÜFÜR / HAKARET FİLTRESİ (Faz 5e)
+// KÜFÜR / HAKARET FİLTRESİ (20_profanity_filter)
 // =====================================================================
 {
   const BLOCK = ['Bu garson s1k gibi', 'orospu çocuğu', 'AMK ya', 'Yarrrrak', 'amınakoyim', 'salak garson', 'Şerefsiz', 'aptallar', 'O.R.O.S.P.U değil ama siktir git', 'fuuuck this'];
@@ -987,7 +1032,7 @@ await db.exec('reset role');
 }
 
 // =====================================================================
-// YASAKLAMA / ASKI (Faz 5f)
+// YASAKLAMA / ASKI (21_bans_suspensions)
 // =====================================================================
 const mod = (who, action, reason = 'Kurallara aykırı davranış', days = null) =>
   `select admin_moderate('${U[who] ?? who}', '${action}', '${reason}', ${days ?? 'null'}) as until`;
@@ -1045,6 +1090,45 @@ await allow('admin', 'askıyı erken kaldırır', mod('ali', 'kaldir', 'İtiraz�
 await as('ali');
 await allow('öğrenci', 'askı kalkınca yorum düzenler', `update reviews set comment = 'Askı kalktı, teşekkürler' where id = '${RV2}' returning id`, ONE);
 
+// Askıdaki kişiye kalıcı yasak: yasak süresiz olur ve giriş de engellenir
+await db.exec(`reset role; insert into auth.sessions (user_id) values ('${U.ali}'), ('${U.ali}'), ('${U.ayse}')`);
+await as('admin');
+await allow('admin', 'önce 7 gün askıya alır', mod('ali', 'aski', 'Tekrarlayan hakaret', 7));
+await allow('admin', 'askıdakini kalıcı yasaklar', `select admin_moderate('${U.ali}', 'kalici', 'Askı sırasında yeniden hakaret')::text as until`, (r) => r.rows[0]?.until === 'infinity');
+await db.exec('reset role');
+{
+  const p = await run(`select banned_until::text b, public.is_banned(id) x from profiles where id = '${U.ali}'`);
+  check('yasaklama', 'askıdan kalıcıya geçince profil süresiz yasaklı', p.ok && p.rows[0]?.b === 'infinity' && p.rows[0]?.x === true, JSON.stringify(p.rows));
+  const a = await run(`select banned_until > now() + interval '50 years' as blocked from auth.users where id = '${U.ali}'`);
+  check('yasaklama', 'kalıcı yasaklı Supabase girişinden de engellenir', a.ok && a.rows[0]?.blocked === true, JSON.stringify(a.rows));
+  const se = await run(`select count(*) filter (where user_id = '${U.ali}')::int mine, count(*) filter (where user_id = '${U.ayse}')::int other from auth.sessions`);
+  check('yasaklama', 'kalıcı yasaklının açık oturumları kapatılır, başkasınınki kalır', se.ok && se.rows[0]?.mine === 0 && se.rows[0]?.other === 1, JSON.stringify(se.rows));
+  const d = await run(`select details from moderation_actions where user_id = '${U.ali}' and action = 'kalici' order by created_at desc limit 1`);
+  check('yasaklama', 'işlem kaydında giriş engeli yazılı', d.ok && d.rows[0]?.details?.login_blocked === true, JSON.stringify(d.rows));
+}
+await as('ali');
+await deny('kalıcı yasaklı', 'açık kalan eski oturumla da yorum yazamaz', `update reviews set comment = 'Yasaklıyken yazdım' where id = '${RV2}' returning id`);
+await as('admin');
+await allow('admin', 'kalıcı yasağı kaldırır', mod('ali', 'kaldir', 'İtiraz kabul edildi'));
+await db.exec('reset role');
+{
+  const a = await run(`select banned_until from auth.users where id = '${U.ali}'`);
+  check('yasaklama', 'yasak kalkınca giriş engeli de kalkar', a.ok && a.rows[0]?.banned_until === null, JSON.stringify(a.rows));
+  // Auth tablolarına yazılamazsa yasak yine uygulanır, kayıtta görünür
+  await db.exec(`alter table auth.sessions rename to sessions_x`);
+  await as('admin');
+  await allow('admin', 'auth yazılamasa da kalıcı yasak uygulanır', `select admin_moderate('${U.ali}', 'kalici', 'Deneme: auth erişimi yok')::text as until`, (r) => r.rows[0]?.until === 'infinity');
+  await db.exec('reset role');
+  const d = await run(`select details from moderation_actions where user_id = '${U.ali}' and action = 'kalici' order by created_at desc limit 1`);
+  const a2 = await run(`select banned_until from auth.users where id = '${U.ali}'`);
+  check('yasaklama', 'auth yazılamazsa kayıtta "giriş engellenemedi" yazar ve yarım iş kalmaz', d.ok && d.rows[0]?.details?.login_blocked === false && a2.rows[0]?.banned_until === null, JSON.stringify(d.rows) + JSON.stringify(a2.rows));
+  await db.exec(`alter table auth.sessions_x rename to sessions`);
+  await as('admin');
+  await allow('admin', 'deneme yasağını kaldırır', mod('ali', 'kaldir', 'Deneme bitti'));
+}
+await as('ali');
+await allow('öğrenci', 'yasak kalkınca yeniden yorum düzenler', `update reviews set comment = 'Yasak kalktı' where id = '${RV2}' returning id`, ONE);
+
 // Kalıcı yasak: yorumlar gizlenir, yasak kalkınca geri gelir
 await as('admin');
 await allow('admin', 'kalıcı yasaklar (süresiz)', `select admin_moderate('${U.ayse}', 'kalici', 'Ağır hakaret ve taciz') = 'infinity' as perm`, (r) => r.rows[0].perm === true);
@@ -1101,29 +1185,29 @@ await as('mekan');
 await allow('mekan', 'yasak kalkınca tekrar cevap yazar', reply('Tekrar buradayız'));
 
 // =====================================================================
-// SON KİLİT: eski bir dosya sonradan tekrar çalıştırılırsa yetkiler bozulur;
-// son-kilit.sql bunu düzeltir. (2026-12-01: mekan sahibi cevap yazamıyordu.)
+// FONKSİYON YETKİLERİ: eski bir dosya sonradan tekrar çalıştırılırsa yetkiler bozulur;
+// function_grants.sql bunu düzeltir. (2026-12-01: mekan sahibi cevap yazamıyordu.)
 // =====================================================================
 {
   await db.exec('reset role');
   const canReply = async () =>
     (await run(`select has_function_privilege('authenticated', 'public.reply_to_review(uuid, text)', 'EXECUTE') as ok`)).rows[0].ok;
-  // Hata senaryosu: faz4d, faz4e'den SONRA tekrar çalıştırılıyor
-  await db.exec(fs.readFileSync(path.join(dir, '2026-11-30-faz4d-fotograflar.sql'), 'utf8'));
-  check('son kilit', 'eski dosya tekrar çalışınca cevap yetkisi düşer (hata yeniden üretildi)', (await canReply()) === false);
-  await db.exec(fs.readFileSync(path.join(dir, 'son-kilit.sql'), 'utf8'));
-  check('son kilit', 'son-kilit.sql cevap yetkisini geri getirir', (await canReply()) === true);
+  // Hata senaryosu: 13_venue_photos, 14_owner_replies'den SONRA tekrar çalıştırılıyor
+  await db.exec(fs.readFileSync(path.join(dir, 'migrations/13_venue_photos.sql'), 'utf8'));
+  check('fonksiyon yetkileri', 'eski dosya tekrar çalışınca cevap yetkisi düşer (hata yeniden üretildi)', (await canReply()) === false);
+  await db.exec(fs.readFileSync(path.join(dir, 'function_grants.sql'), 'utf8'));
+  check('fonksiyon yetkileri', 'function_grants.sql cevap yetkisini geri getirir', (await canReply()) === true);
   await as('mekan');
-  await allow('son kilit', 'mekan sahibi yine cevap yazabilir', reply('Tekrar teşekkürler!'));
+  await allow('fonksiyon yetkileri', 'mekan sahibi yine cevap yazabilir', reply('Tekrar teşekkürler!'));
   await db.exec('reset role');
-  // Liste, en son dosyanın (faz4e) verdiği yetkilerle birebir aynı olmalı
+  // Liste, en son dosyanın (14_owner_replies) verdiği yetkilerle birebir aynı olmalı
   const grants = (f) =>
     fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter((l) => /^(grant|revoke) execute on function/.test(l)).map((l) => l.replace(/\s+/g, ' ').trim());
   const last = SQL_FILES[SQL_FILES.length - 1];
-  check('son kilit', `son-kilit.sql listesi ${last} ile aynı`, JSON.stringify(grants('son-kilit.sql')) === JSON.stringify(grants(last)));
+  check('fonksiyon yetkileri', `function_grants.sql listesi ${last} ile aynı`, JSON.stringify(grants('function_grants.sql')) === JSON.stringify(grants(last)));
   const r = await run(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                        where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'EXECUTE')`);
-  check('son kilit', 'son kilitten sonra da misafirin çalıştırabildiği fonksiyon yok', r.ok && r.rows.length === 0);
+  check('fonksiyon yetkileri', 'fonksiyon yetkileriten sonra da misafirin çalıştırabildiği fonksiyon yok', r.ok && r.rows.length === 0);
 }
 
 // --- Sonuç -----------------------------------------------------------

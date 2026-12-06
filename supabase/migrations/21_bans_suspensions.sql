@@ -1,5 +1,5 @@
 -- =====================================================================
---  UĞRAK — Faz 5f: kullanıcı yasaklama / askıya alma (2026-12-04)
+--  UĞRAK — 21_bans_suspensions: kullanıcı yasaklama / askıya alma (2026-12-04)
 --
 --  Ne yapar?
 --   - Admin bir öğrenciye veya mekan sahibine 4 işlem uygulayabilir, her biri
@@ -24,7 +24,7 @@
 --   - Bütün kontrol veritabanında; uygulama atlatılsa bile geçerli.
 --
 --  Nasıl çalıştırılır: Supabase → SQL Editor → tamamını yapıştır → Run.
---  faz5e'den sonra. Tekrar çalıştırılabilir. En sonda son-kilit.sql.
+--  20_profanity_filter dosyasından sonra. Tekrar çalıştırılabilir. En sonda function_grants.sql.
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
@@ -118,7 +118,7 @@ as $$
   );
 $$;
 
--- Yeniden kayıt engeli (faz4f'deki kontrol + yasak listesi)
+-- Yeniden kayıt engeli (15_admin_role_team_notes'deki kontrol + yasak listesi)
 create or replace function public.check_edu_email()
 returns trigger
 language plpgsql
@@ -346,7 +346,7 @@ as $$
 $$;
 
 -- ---------------------------------------------------------------------
--- SON KİLİT
+-- FONKSİYON YETKİLERİ
 -- ---------------------------------------------------------------------
 alter default privileges revoke execute on functions from public;
 revoke execute on all functions in schema public from public, anon, authenticated;

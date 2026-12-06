@@ -1,9 +1,9 @@
 -- =====================================================================
---  UĞRAK — Faz 3d: hatırlatma zamanlayıcısı (2026-11-28)
+--  UĞRAK — 08_reminder_schedule: hatırlatma zamanlayıcısı (2026-11-28)
 --  Her gün 10:00'da (İstanbul) dogrulama-hatirlatma fonksiyonunu çağırır.
 --
 --  Sıra (README → "Doğrulama hatırlatma maili"):
---   1) 2026-11-28-faz3d-hatirlatma.sql çalıştırıldı
+--   1) 07_verification_reminders.sql çalıştırıldı
 --   2) dogrulama-hatirlatma fonksiyonu kuruldu ("Verify JWT" KAPALI)
 --   3) BU DOSYA çalıştırılır → en alttaki sorgu gizli anahtarı gösterir
 --   4) O anahtar fonksiyonun HATIRLATMA_SECRET ayarına yazılır

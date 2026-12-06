@@ -1,5 +1,5 @@
 -- =====================================================================
---  UĞRAK — Faz 4d: mekan fotoğrafları (2026-11-30)
+--  UĞRAK — 13_venue_photos: mekan fotoğrafları (2026-11-30)
 --  - Fotoğraflar Supabase Storage'da "venue-photos" klasöründe durur
 --    (herkes görebilir; ör. .../venue-photos/<mekan-id>/<foto-id>.jpg).
 --  - Yükleme ve silme SADECE o mekanın sahibine ve admine açık.
@@ -10,7 +10,7 @@
 --    tablosunda tutulur; ilk sıradaki fotoğraf kapak olur.
 --
 --  Nasıl çalıştırılır: Supabase → SQL Editor → bu dosyanın tamamını
---  yapıştır → Run. 2026-11-30-faz4c dosyasından sonra. Tekrar çalıştırılabilir.
+--  yapıştır → Run. 12_helpful_votes dosyasından sonra. Tekrar çalıştırılabilir.
 --  Ayrıca Storage menüsünde bir şey yapmana gerek yok: klasörü bu dosya açar.
 -- =====================================================================
 
@@ -188,7 +188,7 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------
--- SON KİLİT: fonksiyon yetkileri (önceki dosyalardaki gibi en sonda)
+-- FONKSİYON YETKİLERİ: fonksiyon yetkileri (önceki dosyalardaki gibi en sonda)
 -- ---------------------------------------------------------------------
 alter default privileges revoke execute on functions from public;
 revoke execute on all functions in schema public from public, anon, authenticated;

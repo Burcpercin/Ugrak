@@ -1,87 +1,30 @@
 -- =====================================================================
---  UĞRAK — Faz 4e: yoruma mekan sahibi cevabı (2026-11-30)
---  - Mekan sahibi kendi mekanındaki her yoruma TEK bir cevap yazabilir,
---    sonra düzenleyebilir ya da silebilir (2-300 karakter).
---  - Cevap yorumun altında "Mekanın cevabı" olarak herkese görünür.
---  - Başka mekanın yorumuna cevap yazılamaz; öğrenci cevap yazamaz.
---  - Admin uygunsuz bir cevabı silebilir. Yorum gizlenince cevabı da görünmez.
+--  UĞRAK — Fonksiyon yetkileri (function grants)
+--
+--  PostgreSQL'de yeni bir fonksiyon varsayılan olarak HERKESE açıktır. Bu dosya
+--  önce bütün fonksiyonların çalıştırma yetkisini kapatır, sonra sadece
+--  uygulamanın gerçekten çağırdıklarını giriş yapmış kullanıcılara açar.
+--  Her migration dosyasının sonunda da aynı liste vardır ("FONKSİYON
+--  YETKİLERİ" bölümü); bu dosya o listenin tek başına çalıştırılabilen hâlidir.
+--  (Eskiden adı "son-kilit.sql" idi.)
+--
+--  Ne zaman çalıştırılır?
+--   - Eski bir SQL dosyasını (ör. 13_venue_photos) SONRADAN tekrar çalıştırdıysan.
+--     Her dosya en sonda yetkileri kendi bildiği listeyle sıfırlar; eski bir
+--     dosya, kendinden sonra eklenen fonksiyonların (ör. reply_to_review)
+--     yetkisini kaldırır ve uygulamada "Bu işlem için yetkin yok" hatası çıkar.
+--   - Emin olmadığın her durumda: zararı yok, tekrar çalıştırılabilir.
+--
+--  Ne yapar? Sadece yetki verir/kaldırır. Tablo, veri ya da fonksiyon
+--  değiştirmez. Misafir (anon) hiçbir fonksiyonu çalıştıramaz; giriş yapmış
+--  kullanıcılar sadece aşağıdaki listedekileri çalıştırabilir.
+--
+--  Yeni bir SQL dosyası yeni bir fonksiyon eklerse bu liste de güncellenir.
 --
 --  Nasıl çalıştırılır: Supabase → SQL Editor → bu dosyanın tamamını
---  yapıştır → Run. 2026-11-30-faz4d dosyasından sonra. Tekrar çalıştırılabilir.
+--  yapıştır → Run. Her zaman EN SON çalıştırılır.
 -- =====================================================================
 
-alter table public.reviews add column if not exists owner_reply text;
-alter table public.reviews add column if not exists owner_reply_at timestamptz;
-alter table public.reviews drop constraint if exists reviews_owner_reply_len;
-alter table public.reviews add constraint reviews_owner_reply_len
-  check (owner_reply is null or char_length(owner_reply) between 2 and 300);
--- (Bu sütunlara öğrencinin yazma yetkisi yok: reviews için verilen sütun listesi değişmedi.)
-
--- p_text null ya da boş → cevabı sil
-create or replace function public.reply_to_review(p_review uuid, p_text text)
-returns void
-language plpgsql
-security definer
-set search_path = public
-as $$
-declare
-  v_venue uuid;
-  v_text text := nullif(btrim(regexp_replace(coalesce(p_text, ''), '[[:cntrl:]]+', ' ', 'g')), '');
-begin
-  if auth.uid() is null then
-    raise exception 'UGRAK_AUTH: Giriş yapmalısın.';
-  end if;
-  select r.venue_id into v_venue from public.reviews r where r.id = p_review and r.hidden_at is null;
-  if not found then
-    raise exception 'UGRAK_NOT_FOUND: Yorum bulunamadı.';
-  end if;
-  if public.is_admin() then
-    -- Admin sadece silebilir (cevabı mekan adına yazamaz)
-    if v_text is not null then
-      raise exception 'UGRAK_FORBIDDEN: Admin cevap yazamaz, sadece silebilir.';
-    end if;
-  elsif not public.owns_venue(v_venue) then
-    raise exception 'UGRAK_FORBIDDEN: Sadece bu mekanın sahibi cevap yazabilir.';
-  end if;
-  if v_text is not null and char_length(v_text) not between 2 and 300 then
-    raise exception 'UGRAK_REPLY: Cevap 2-300 karakter olmalı.';
-  end if;
-  update public.reviews
-  set owner_reply = v_text,
-      owner_reply_at = case when v_text is null then null else now() end
-  where id = p_review;
-end;
-$$;
-
--- Yorum akışı: cevap sona eklenir
-create or replace view public.review_feed as
-select
-  r.id, r.venue_id,
-  r.price, r.study, r.portion, r.vibe, r.comment,
-  r.created_at, r.updated_at,
-  coalesce(r.user_id = auth.uid(), false) as is_mine,
-  p.display_name, p.avatar,
-  u.short_name as university_short,
-  exists (
-    select 1 from public.reports x
-    where x.review_id = r.id and x.reporter_id = auth.uid()
-  ) as reported_by_me,
-  r.tags,
-  (select count(*)::int from public.review_votes rv where rv.review_id = r.id) as helpful_count,
-  exists (
-    select 1 from public.review_votes rv
-    where rv.review_id = r.id and rv.user_id = auth.uid()
-  ) as voted_by_me,
-  r.owner_reply,
-  r.owner_reply_at
-from public.reviews r
-join public.profiles p on p.id = r.user_id
-left join public.universities u on u.id = p.university_id
-where r.hidden_at is null;
-
--- ---------------------------------------------------------------------
--- SON KİLİT: fonksiyon yetkileri (önceki dosyalardaki gibi en sonda)
--- ---------------------------------------------------------------------
 alter default privileges revoke execute on functions from public;
 revoke execute on all functions in schema public from public, anon, authenticated;
 
@@ -104,10 +47,24 @@ grant execute on function public.admin_reports(boolean)                  to auth
 grant execute on function public.admin_resolve_reports(text, uuid, text) to authenticated;
 grant execute on function public.set_venue_hours(uuid, jsonb)            to authenticated;
 grant execute on function public.vote_review(uuid, boolean)              to authenticated;
+grant execute on function public.set_review_vote(uuid, int)              to authenticated;
 grant execute on function public.add_venue_photo(uuid, text)             to authenticated;
 grant execute on function public.delete_venue_photo(uuid)                to authenticated;
 grant execute on function public.set_venue_cover(uuid)                   to authenticated;
 grant execute on function public.reply_to_review(uuid, text)             to authenticated;
+grant execute on function public.team_note_review(uuid, text)            to authenticated;
+grant execute on function public.set_notify_campaigns(boolean)           to authenticated;
+grant execute on function public.mark_notifications_read(uuid[])        to authenticated;
+grant execute on function public.track_screen(text, text)              to authenticated;
+grant execute on function public.admin_usage(int)                       to authenticated;
+grant execute on function public.my_badge_stats()                       to authenticated;
+grant execute on function public.admin_blocked_terms()                  to authenticated;
+grant execute on function public.admin_set_blocked_term(text, text, boolean) to authenticated;
+grant execute on function public.admin_users(text, uuid)               to authenticated;
+grant execute on function public.admin_moderate(uuid, text, text, int)  to authenticated;
+grant execute on function public.admin_moderation_log(uuid)             to authenticated;
+grant execute on function public.my_moderation_notices()                to authenticated;
+grant execute on function public.ack_moderation_notices()               to authenticated;
 
 revoke execute on function public.admin_prepare_owner(uuid, text, text)            from service_role;
 revoke execute on function public.admin_attach_venue(uuid, uuid, uuid, uuid, jsonb) from service_role;

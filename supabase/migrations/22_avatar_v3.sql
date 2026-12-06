@@ -1,5 +1,5 @@
 -- =====================================================================
---  UĞRAK — Faz 5g: karakter V3 (2026-12-05)
+--  UĞRAK — 22_avatar_v3: karakter V3 (2026-12-05)
 --
 --  Karakter daha ayrıntılı çizildi ve renk seçenekleri genişledi:
 --   - Yeni alanlar: göz rengi (eyeColor), bere/kep rengi (hatColor), atkı rengi
@@ -9,10 +9,10 @@
 --   - Yeni seçenekler: saç "dalgali", "kel"; göz "uykulu"; ağız "dil"; üst "ceket".
 --   - Renk listeleri büyüdü (sadece sona eklendi; eski kayıtlar aynı görünür).
 --  Kural yine sadece bilinen alanları ve geçerli değerleri kabul eder; boyut sınırı
---  (1 KB, faz1) aynen geçerli. Uygulamadaki eşi: src/lib/avatar.ts (normalizeAvatar).
+--  (1 KB, 02_security_guest_campuses) aynen geçerli. Uygulamadaki eşi: src/lib/avatar.ts (normalizeAvatar).
 --
 --  Nasıl çalıştırılır: Supabase → SQL Editor → tamamını yapıştır → Run.
---  faz5f'den sonra. Tekrar çalıştırılabilir. En sonda son-kilit.sql.
+--  21_bans_suspensions dosyasından sonra. Tekrar çalıştırılabilir. En sonda function_grants.sql.
 -- =====================================================================
 
 alter table public.profiles drop constraint if exists profiles_avatar_valid;
@@ -79,7 +79,7 @@ alter table public.profiles add constraint profiles_avatar_valid check (
 -- hata vermezse bütün satırlar uygundur.
 
 -- ---------------------------------------------------------------------
--- SON KİLİT
+-- FONKSİYON YETKİLERİ
 -- ---------------------------------------------------------------------
 alter default privileges revoke execute on functions from public;
 revoke execute on all functions in schema public from public, anon, authenticated;

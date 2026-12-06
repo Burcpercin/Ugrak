@@ -1,5 +1,5 @@
 -- =====================================================================
---  UĞRAK — Faz 3b: karakter (avatar) verisinin doğrulanması (2026-11-26)
+--  UĞRAK — 05_avatar_validation: karakter (avatar) verisinin doğrulanması (2026-11-26)
 --  Karakter ekranı genişledi (saç, yüz, kıyafet, aksesuar, arka plan).
 --  Uygulama karakteri kaydetmeden önce düzeltir; bu kural, API'yi doğrudan
 --  çağıran birinin profiline rastgele veri yazmasını da engeller:
@@ -8,7 +8,7 @@
 --  kontrol edilmeden ("not valid") eklenir, yeni yazılanlar kontrol edilir.
 --
 --  Nasıl çalıştırılır: Supabase → SQL Editor → New query → bu dosyanın
---  tamamını yapıştır → Run. 2026-11-26-faz3 dosyasından sonra çalıştır.
+--  tamamını yapıştır → Run. 04_hardening dosyasından sonra çalıştır.
 --  Dosya tekrar çalıştırılabilir. Fonksiyon kullanılmadığı için yetki
 --  kilidine dokunmaz.
 -- =====================================================================
