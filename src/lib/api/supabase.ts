@@ -260,7 +260,13 @@ export function createSupabaseApi(url: string, key: string): Api {
     },
 
     async resendVerification(email) {
-      const { error } = await sb.auth.resend({ type: 'signup', email: email.trim().toLowerCase() });
+      // Linkin ilk maildeki gibi bu uygulamaya dönmesi için yönlendirme adresi de verilir
+      // (verilmezse Supabase "Site URL"ine gider; deploy adresi farklıysa link başka yere açılır).
+      const { error } = await sb.auth.resend({
+        type: 'signup',
+        email: email.trim().toLowerCase(),
+        options: { emailRedirectTo: redirectUrl() },
+      });
       if (error) mapAuthError(error);
     },
 
