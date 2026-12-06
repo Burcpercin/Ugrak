@@ -55,6 +55,7 @@ export default function Kesfet() {
   // Konum varsa varsayılan sıralama yakınlık, yoksa puan.
   const sort: Sort = sortChoice ?? (origin ? 'yakin' : 'puan');
 
+  const hasPhotos = useMemo(() => (venues ?? []).some((v) => (v.photos?.length ?? 0) > 0), [venues]);
   const usedTags = useMemo(
     () => POSITIVE_TAGS.filter((t) => (venues ?? []).some((v) => (v.stats.tag_counts?.[t.key] ?? 0) > 0)),
     [venues],
@@ -301,6 +302,7 @@ export default function Kesfet() {
               <View key={v.id} style={{ width: `${100 / Math.min(gridCols, 2)}%` as any, paddingHorizontal: 8, marginBottom: 14 }}>
                 <VenueCard
                   v={v}
+                  photoSlot={hasPhotos && gridCols >= 2}
                   distance={d}
                   favorite={favorites.includes(v.id)}
                   onPress={() => router.push(`/mekan/${v.id}`)}

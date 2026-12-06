@@ -11,7 +11,7 @@ import { Avatar } from './Avatar';
 import { useAuth } from '@/lib/auth';
 import { Badge, Box, H3, P, Row, Small } from './ui';
 import { Icon, IconText, type IconName } from './Icon';
-import { LangSwitch } from './LangSwitch';
+import { LangMenu } from './LangSwitch';
 import { BanNotice } from './Moderation';
 
 export type NavItem = { key: string; label: string };
@@ -99,7 +99,7 @@ export function PanelShell({
             {!wide ? (
               // Dar ekranda (telefon) kenar menüsü yok: dil, uygulamaya dönüş ve çıkış burada (iki satır).
               <View style={{ alignItems: 'flex-end', gap: 8 }}>
-                <LangSwitch onDark size="sm" align="flex-end" />
+                <LangMenu onDark compact />
                 <Row style={{ gap: 8 }}>
                   <SideButton icon="arrow-left" label="Uygulama" onPress={() => router.replace('/kesfet')} role="link" />
                   <SideButton icon="log-out" label="Çıkış" onPress={signOut} />
@@ -142,7 +142,9 @@ export function PanelShell({
                 </View>
                 <Icon name="pencil" size={15} color="rgba(255,255,255,0.65)" />
               </Pressable>
-              <LangSwitch onDark size="sm" />
+              <View style={{ alignSelf: 'flex-start' }}>
+                <LangMenu onDark compact />
+              </View>
               <Row style={{ gap: 8 }}>
                 <SideButton icon="arrow-left" label="Uygulama" onPress={() => router.replace('/kesfet')} role="link" grow />
                 <SideButton icon="log-out" label="Çıkış" onPress={signOut} grow />

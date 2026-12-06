@@ -7,7 +7,7 @@ import { isDemo } from '@/lib/api';
 import { colors, fonts } from '@/theme';
 import { Avatar } from './Avatar';
 import { Logo } from './Brand';
-import { LangSwitch } from './LangSwitch';
+import { LangMenu } from './LangSwitch';
 import { t } from '@/i18n';
 import { Badge, Screen } from './ui';
 
@@ -27,7 +27,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
     return (
       <Screen>
         <View style={{ alignItems: 'flex-end', marginBottom: 8 }}>
-          <LangSwitch size="sm" align="flex-end" />
+          <LangMenu compact />
         </View>
         {children}
       </Screen>
@@ -82,7 +82,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
       <View style={{ flex: 1 }}>
         {/* flexGrow + justifyContent: form ekranın dikey ortasında durur; uzun formlarda (kayıt) kaydırma yine çalışır */}
         <View style={{ position: 'absolute', top: 16, right: 20, zIndex: 2 }}>
-          <LangSwitch />
+          <LangMenu />
         </View>
         <Screen maxWidth={500} contentStyle={{ flexGrow: 1, justifyContent: 'center', paddingTop: 40, paddingBottom: 40 }}>
           {children}

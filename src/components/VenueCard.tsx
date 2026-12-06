@@ -10,6 +10,7 @@ import { Icon, IconText } from './Icon';
 import { TagList } from './Tags';
 import { openDirections } from '@/lib/directions';
 import { Box, H3, ScoreBar, ScoreTile, Small } from './ui';
+import { PhotoPlaceholder } from './Photos';
 
 export function priceText(level: number) {
   return '₺'.repeat(level);
@@ -26,8 +27,11 @@ export function VenueCard({
   favorite,
   onPress,
   onToggleFavorite,
+  photoSlot = false,
 }: {
   v: VenueListItem;
+  /** Listede fotoğraflı mekan varsa fotoğrafsız kartlar da aynı yükseklikte bir kapak alanı gösterir. */
+  photoSlot?: boolean;
   distance: number | null;
   favorite: boolean;
   onPress: () => void;
@@ -54,6 +58,10 @@ export function VenueCard({
           accessibilityIgnoresInvertColors
           style={{ height: 140, borderBottomWidth: 3, borderColor: colors.ink, backgroundColor: colors.grey }}
         />
+      ) : photoSlot ? (
+        <View style={{ borderBottomWidth: 3, borderColor: colors.ink }}>
+          <PhotoPlaceholder category={v.category} height={140} caption={false} />
+        </View>
       ) : null}
 
       <View style={{ padding: 14, flexGrow: 1 }}>
@@ -111,12 +119,11 @@ export function VenueCard({
             ))}
           </View>
         ) : (
-          // Puan yokken boş çubuklar yerine: kartın kalan boşluğunu dolduran davet kutusu
+          // Puan yokken boş çubuklar yerine davet kutusu (puan çubuklarıyla aynı yükseklikte)
           <View
             style={{
               marginTop: 12,
-              flexGrow: 1,
-              minHeight: 84,
+              minHeight: 88,
               borderWidth: 2,
               borderStyle: 'dashed',
               borderColor: colors.muted,

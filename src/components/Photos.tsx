@@ -19,7 +19,18 @@ export const CATEGORY_ICON: Record<string, IconName> = {
 };
 
 /** Fotoğraf yoksa kategoriye göre sade bir kapak. */
-export function PhotoPlaceholder({ category, height, fill }: { category: string; height: number; fill?: boolean }) {
+export function PhotoPlaceholder({
+  category,
+  height,
+  fill,
+  caption = true,
+}: {
+  category: string;
+  height: number;
+  fill?: boolean;
+  /** "Kafe · fotoğraf yok" yazısı (mekan kartında sade görünsün diye kapatılabilir) */
+  caption?: boolean;
+}) {
   return (
     <View
       style={[
@@ -28,7 +39,7 @@ export function PhotoPlaceholder({ category, height, fill }: { category: string;
       ]}
     >
       <Icon name={CATEGORY_ICON[category] ?? 'map-pin'} size={Math.round(height / 3.5)} color={colors.muted} strokeWidth={1.5} />
-      <Small>{CATEGORY_LABEL[category] ?? ''} · fotoğraf yok</Small>
+      {caption ? <Small>{CATEGORY_LABEL[category] ?? ''} · fotoğraf yok</Small> : null}
     </View>
   );
 }

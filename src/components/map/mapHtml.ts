@@ -103,7 +103,17 @@ export function buildMapHtml(interactive: boolean, bridge: 'web' | 'native', dar
   .leaflet-control-attribution a { color: #9DB4FF; }
   .leaflet-bar a, .leaflet-bar a:hover { background: #151B2E; color: #EEF1FA; border-bottom-color: #343E5C; }
   .leaflet-bar { border: 2px solid #EEF1FA !important; box-shadow: 2px 2px 0 #EEF1FA !important; border-radius: 0 !important; }
-  .lg-btn, .lg { background: #151B2E; color: #EEF1FA; border-color: #EEF1FA; box-shadow: 2px 2px 0 #EEF1FA; }`
+  .lg-btn, .lg { background: #151B2E; color: #EEF1FA; border-color: #EEF1FA; box-shadow: 2px 2px 0 #EEF1FA; }
+  /* Koyu temada pin çerçeveleri koyu haritada kaybolmasın: paletin açık mavisi (koyu temadaki bağlantı rengi) */
+  .vp-head { border-color: #9DB4FF; box-shadow: 3px 3px 0 #9DB4FF; }
+  .vp-tip { border-top-color: #9DB4FF; }
+  .vp-score { border-color: #9DB4FF; }
+  .vp.sel .vp-head { border-color: #C6F432; box-shadow: 3px 3px 0 #C6F432; }
+  .vp.sel .vp-tip { border-top-color: #C6F432; }
+  .cp-box { border-color: #9DB4FF; box-shadow: 3px 3px 0 #9DB4FF; }
+  .cp-label { border-color: #9DB4FF; }
+  .me-dot { box-shadow: 0 0 0 2px #9DB4FF; }
+  .lg-sw { border-color: #9DB4FF; }`
     : `.leaflet-bar { border: 2px solid #14182B !important; box-shadow: 2px 2px 0 #14182B !important; border-radius: 0 !important; }
   .leaflet-bar a { color: #14182B; }`;
   return `<!DOCTYPE html>

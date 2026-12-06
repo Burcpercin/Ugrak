@@ -13,7 +13,7 @@ import { Icon } from './Icon';
 import { useUnreadCount } from '@/lib/notifications';
 import { Logo } from './Brand';
 import { Badge } from './ui';
-import { LangSwitch } from './LangSwitch';
+import { LangMenu } from './LangSwitch';
 
 const LINKS = [
   { href: '/kesfet', label: 'Keşfet', icon: 'compass' },
@@ -71,7 +71,6 @@ export function TopNav() {
           {isDemo ? <Badge text="DEMO" /> : null}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <LangSwitch size="sm" />
           {panel ? (
             <Pressable
               onPress={() => router.navigate(panel.href)}
@@ -88,6 +87,7 @@ export function TopNav() {
           <Pressable onPress={() => router.navigate('/profil')} accessibilityRole="link" accessibilityLabel="Profilim" hitSlop={8}>
             <Avatar config={avatar} size={28} framed bg={colors.orangeSoft} />
           </Pressable>
+          <LangMenu compact />
         </View>
       </View>
     );
@@ -167,9 +167,9 @@ export function TopNav() {
               {isDemo ? <Badge text="DEMO" /> : null}
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <LangSwitch size="sm" />
               {bell}
               {avatarLink}
+              <LangMenu compact />
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 4 }}>{links(true)}</View>
@@ -198,9 +198,9 @@ export function TopNav() {
         </View>
         <View style={{ flexDirection: 'row', gap: 6, flexGrow: 1 }}>{links(false)}</View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          <LangSwitch />
           {bell}
           {avatarLink}
+          <LangMenu />
         </View>
       </View>
     </View>

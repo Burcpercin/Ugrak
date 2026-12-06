@@ -12,6 +12,7 @@ import BookOpen from 'lucide-react-native/icons/book-open';
 import CakeSlice from 'lucide-react-native/icons/cake-slice';
 import Camera from 'lucide-react-native/icons/camera';
 import Check from 'lucide-react-native/icons/check';
+import Globe from 'lucide-react-native/icons/globe';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import ChevronUp from 'lucide-react-native/icons/chevron-up';
 import Clock from 'lucide-react-native/icons/clock';
@@ -98,6 +99,7 @@ const ICONS = {
   'cake-slice': CakeSlice,
   camera: Camera,
   check: Check,
+  globe: Globe,
   'chevron-down': ChevronDown,
   'chevron-up': ChevronUp,
   clock: Clock,
