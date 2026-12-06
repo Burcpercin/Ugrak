@@ -44,7 +44,7 @@ export function Stats({ details }: { details?: React.ReactNode }) {
   return (
     <View>
       <P style={{ fontSize: 14, color: colors.muted, marginBottom: 12 }}>
-        Sadece toplu sayılar gösterilir; kimin ne yaptığı görünmez. Oklar, bir önceki eşit uzunluktaki dönemle karşılaştırmadır.
+        Sadece toplu sayılar gösterilir; kimin ne yaptığı görünmez. Kartların altında, bir önceki eşit dönemin değeri yazar.
       </P>
       <Row style={{ flexWrap: 'wrap', marginBottom: 8 }}>
         {PERIODS.map((d) => (
@@ -56,21 +56,19 @@ export function Stats({ details }: { details?: React.ReactNode }) {
       {data && k ? (
         <>
           <Row style={{ alignItems: 'stretch', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
-            <StatCard label="GÜNLÜK AKTİF" value={fmtNum(k.dau)} cur={k.dau} prev={k.dau_prev} note="kişi/gün, ortalama" />
-            <StatCard label="YENİ ÖĞRENCİ" value={String(k.signups)} cur={k.signups} prev={k.signups_prev} note={t('toplam {0} öğrenci', k.students)} />
-            <StatCard label="YENİ YORUM" value={String(k.reviews)} cur={k.reviews} prev={k.reviews_prev} />
-            <StatCard label="ALINAN KOD" value={String(k.codes)} cur={k.codes} prev={k.codes_prev} note={t('{0} kod kasada kullanıldı', k.used)} />
+            <StatCard label="GÜNLÜK AKTİF KİŞİ" value={fmtNum(k.dau)} prev={fmtNum(k.dau_prev)} days={data.days} />
+            <StatCard label="YENİ ÖĞRENCİ" value={String(k.signups)} prev={String(k.signups_prev)} days={data.days} />
+            <StatCard label="YENİ YORUM" value={String(k.reviews)} prev={String(k.reviews_prev)} days={data.days} />
+            <StatCard label="ALINAN KOD" value={String(k.codes)} prev={String(k.codes_prev)} days={data.days} />
             <StatCard
-              label="KULLANIM ORANI"
-              value={curRate === null ? '—' : `%${curRate}`}
-              cur={curRate ?? 0}
-              prev={prevRate ?? 0}
-              points={curRate !== null && prevRate !== null}
-              note="alınan kodların kullanılanı"
+              label="KOD KULLANIM ORANI"
+              value={curRate === null ? '-' : `%${curRate}`}
+              prev={prevRate === null ? '-' : `%${prevRate}`}
+              days={data.days}
             />
-            <StatCard label="CANLI KAMPANYA" value={String(k.live_campaigns)} note="şu an yayında" />
-            <StatCard label="BEKLEYEN BAŞVURU" value={String(k.pending_applications)} note="şu an" alert={k.pending_applications > 0} />
-            <StatCard label="AÇIK ŞİKAYET" value={String(k.open_reports)} note="şu an" alert={k.open_reports > 0} />
+            <StatCard label="CANLI KAMPANYA" value={String(k.live_campaigns)} />
+            <StatCard label="BEKLEYEN BAŞVURU" value={String(k.pending_applications)} alert={k.pending_applications > 0} />
+            <StatCard label="AÇIK ŞİKAYET" value={String(k.open_reports)} alert={k.open_reports > 0} />
           </Row>
 
           <Row style={{ gap: 16, flexWrap: 'wrap', alignItems: 'stretch', marginBottom: 16 }}>
@@ -133,57 +131,15 @@ export function Stats({ details }: { details?: React.ReactNode }) {
 
 const fmtNum = (n: number) => (Number.isInteger(n) ? String(n) : n.toLocaleString(dateLocale(), { maximumFractionDigits: 1 }));
 
-/** Önceki döneme göre değişim. points: oranlarda yüzde puanı farkı. */
-function Delta({ cur, prev, points }: { cur: number; prev: number; points?: boolean }) {
-  if (points) {
-    const diff = Math.round(cur - prev);
-    if (diff === 0) return <Small>önceki döneme göre aynı</Small>;
-    return <DeltaText up={diff > 0} text={t('{0} puan', `${diff > 0 ? '+' : '−'}${Math.abs(diff)}`)} />;
-  }
-  if (prev === 0) return <Small>{cur > 0 ? 'önceki dönemde yoktu' : 'önceki döneme göre aynı'}</Small>;
-  const pct = Math.round(((cur - prev) / prev) * 100);
-  if (pct === 0) return <Small>önceki döneme göre aynı</Small>;
-  return <DeltaText up={pct > 0} text={`${pct > 0 ? '+' : '−'}%${Math.abs(pct)}`} />;
-}
-
-function DeltaText({ up, text }: { up: boolean; text: string }) {
-  // Renk tek başına anlam taşımaz: ok ikonu ve işaret de var
-  const c = up ? colors.green : colors.red;
-  return (
-    <Row style={{ gap: 4 }}>
-      <Icon name={up ? 'trending-up' : 'trending-down'} size={15} color={c} strokeWidth={2.5} />
-      <Small raw style={{ color: colors.ink, fontWeight: '700' }}>
-        {text}
-      </Small>
-    </Row>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-  cur,
-  prev,
-  note,
-  points,
-  alert,
-}: {
-  label: string;
-  value: string;
-  cur?: number;
-  prev?: number;
-  note?: string;
-  points?: boolean;
-  alert?: boolean;
-}) {
+/** Başlık, değer ve (dönemli kartlarda) önceki dönemin değeri. Anlık kartlarda alt satır yok. */
+function StatCard({ label, value, prev, days, alert }: { label: string; value: string; prev?: string; days?: number; alert?: boolean }) {
   return (
     <Box bg={alert ? colors.orangeSoft : colors.card} fill style={{ flexGrow: 1, flexBasis: '22%', minWidth: 150 }}>
       <Small style={{ fontFamily: fonts.pixel, fontSize: 15, lineHeight: 18, color: colors.ink }}>{label}</Small>
       <Text raw style={{ fontWeight: '900', fontSize: 30, color: colors.ink, marginTop: 2 }}>
         {value}
       </Text>
-      {cur !== undefined && prev !== undefined ? <Delta cur={cur} prev={prev} points={points} /> : null}
-      {note ? <Small style={{ marginTop: 2 }}>{note}</Small> : null}
+      {prev !== undefined && days ? <Small>{t('Önceki {0} gün: {1}', days, prev)}</Small> : null}
     </Box>
   );
 }
