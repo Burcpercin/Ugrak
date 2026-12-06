@@ -12,8 +12,14 @@ ADMIN = 'admin@gmail.com'
 PASSWORD = 'ugrak1234'
 
 # ------------------------------------------------------------------ üniversiteler
+# 1-12: 00_base_schema'daki sabit kimlikler (mekanların üniversitesi bunlardan).
+# 101+: 24_universities_stats ile gelenler; kimlikleri veritabanında değişebileceği için
+# öğrencinin üniversitesini veritabanı e-posta alan adından kendisi bulur.
 UNI = {1: 'istanbularel.edu.tr', 2: 'itu.edu.tr', 3: 'bogazici.edu.tr', 4: 'yildiz.edu.tr',
-       5: 'marmara.edu.tr', 6: 'istanbul.edu.tr', 7: 'bau.edu.tr', 8: 'bilgi.edu.tr'}
+       5: 'marmara.edu.tr', 6: 'istanbul.edu.tr', 7: 'bau.edu.tr', 8: 'bilgi.edu.tr',
+       9: 'gsu.edu.tr', 11: 'ozyegin.edu.tr', 12: 'ku.edu.tr',
+       101: 'medipol.edu.tr', 102: 'sabanciuniv.edu', 103: 'iku.edu.tr', 104: 'aydin.edu.tr',
+       105: 'yeditepe.edu.tr', 106: 'msgsu.edu.tr', 107: 'ogr.iuc.edu.tr', 108: 'beykent.edu.tr'}
 
 # ------------------------------------------------------------------ öğrenciler
 # (anahtar, takma ad, e-posta yerel kısmı, üniversite, kaç gün önce kayıt)
@@ -32,6 +38,16 @@ STUDENTS = [
     ('su', 'Su', 'demo.su', 8, 48), ('ilgaz', 'Ilgaz', 'demo.ilgaz', 5, 44),
     ('ayse', 'Ayşe', 'demo.ayse', 1, 30),
 ]
+# İstatistik ekranı için: son 180 güne yayılmış, son haftalara doğru artan kayıtlar
+EXTRA_NAMES = ['Ahmet', 'Buse', 'Cem', 'Dilara', 'Eren', 'Gizem', 'Hakan', 'Işıl', 'Kerem', 'Lale', 'Mina', 'Nazlı',
+               'Onur', 'Pelin', 'Rüzgar', 'Sarp', 'Tuana', 'Umut', 'Vera', 'Yusuf', 'Zehra', 'Alp', 'Beril', 'Doruk',
+               'Ekin', 'Gökay', 'Hazal', 'İlke', 'Kuzey', 'Mira', 'Neva', 'Oğuz', 'Poyraz', 'Sena', 'Tuna', 'Yaren']
+_tr = str.maketrans('çğıöşüÇĞİÖŞÜ', 'cgiosuCGIOSU')
+_unis = [1, 1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 101, 101, 102, 103, 103, 104, 105, 106, 107, 108]
+for i, n in enumerate(EXTRA_NAMES):
+    # gün: yarısı son 30 gün, kalanı 30-180 gün önce
+    days = R.randint(1, 29) if i % 2 == 0 else R.randint(30, 180)
+    STUDENTS.append((f'x{i}', n, 'demo.' + n.lower().translate(_tr), _unis[i % len(_unis)], days))
 HAIR = ['kisa', 'yanayrik', 'cokkisa', 'kivircik', 'uzun', 'dalgali', 'atkuyrugu', 'topuz', 'bere', 'kep']
 TOPS = ['tisort', 'cizgili', 'kapusonlu', 'gomlek', 'kazak', 'ceket']
 def avatar(i):
@@ -156,7 +172,9 @@ for v in VENUES:
             negt = R.choice(['kalabalik', 'pahali', 'yavas'])
         if negt:
             rtags = sorted(set(t for t in rtags if t != OPPOSITE.get(negt)) | {negt})
-        days = R.uniform(0.3, 6.5) if R.random() < 0.25 else R.uniform(7, 75)
+        x = R.random()
+        days = R.uniform(0.3, 6.5) if x < 0.22 else R.uniform(7, 30) if x < 0.55 else R.uniform(30, 90) if x < 0.85 else R.uniform(90, 170)
+        days = min(days, max(0.2, STUDENTS[S_KEYS.index(sk)][4] - 0.2))  # kayıttan önce yorum olmaz
         reviews.append(dict(id=uid('review', sk, key), student=sk, venue=key, price=price, study=study, portion=portion,
                             vibe=vibe, comment=text, tags=rtags[:5], days=days,
                             reply=(R.choice(REPLIES) if v[10] and R.random() < 0.4 and text else None)))
@@ -180,7 +198,9 @@ w(f"""-- =====================================================================
 --   - {len(STUDENTS)} doğrulanmış öğrenci, {len(OWNERS)} mekan sahibi (giriş yapılabilir)
 --   - {len(VENUES)} mekan (biri kapalı), {len(reviews)} yorum, faydalı oyları, favoriler
 --   - aktif ve bitmiş kampanyalar, kullanılmış/kullanılmamış kodlar (panel grafikleri dolu)
---   - açık şikayetler, mekan başvuruları, 30 günlük kullanım istatistiği
+--   - açık şikayetler, mekan başvuruları, 180 günlük kullanım istatistiği ("_app" satırlarıyla)
+--   - kayıt, yorum, favori ve kodlar son 180 güne yayılı: İstatistikler ekranında 7/30/90 gün
+--     ve önceki dönem karşılaştırması dolu görünür. Öğrenciler 19 farklı üniversiteden.
 --
 --  Demo hesaplar (hepsinin şifresi: {PASSWORD}):
 --     Öğrenci      : demo.ogrenci@istanbularel.edu.tr   (Deniz)
@@ -190,7 +210,7 @@ w(f"""-- =====================================================================
 --  "demo." ön eki ve ugrak-demo.com alan adı gerçek kişilerle çakışmasın diye.
 --
 --  Nasıl çalıştırılır: Supabase → SQL Editor → tamamını yapıştır → Run.
---  Bütün migration'lar (supabase/migrations, 23 dahil) ve function_grants.sql çalıştırılmış olmalı.
+--  Bütün migration'lar (supabase/migrations, 24 dahil) ve function_grants.sql çalıştırılmış olmalı.
 --  Tek işlem (transaction) içinde çalışır: bir hata olursa HİÇBİR ŞEY silinmez.
 --  Tekrar çalıştırılabilir (her seferinde sıfırlar ve aynı veriyi kurar).
 --  {ADMIN} hesabı yoksa hiçbir şey yapmadan durur (kilitlenmemen için).
@@ -209,6 +229,10 @@ begin
   if not exists (select 1 from public.profiles p join auth.users u on u.id = p.id
                  where lower(u.email) = {q(ADMIN)} and p.role = 'admin') then
     raise exception 'DURDU: {ADMIN} hesabının rolü admin değil; hiçbir veri silinmedi.';
+  end if;
+  if to_regprocedure('public.admin_stats(integer)') is null
+     or not exists (select 1 from public.universities where 'sabanciuniv.edu' = any(domains)) then
+    raise exception 'DURDU: Önce 24_universities_stats.sql çalıştırılmalı; hiçbir veri silinmedi.';
   end if;
 end $$;
 
@@ -344,7 +368,10 @@ w("""
 -- 5. YORUM OYLARI (faydalı / faydalı değil) ve FAVORİLER
 -- ---------------------------------------------------------------------
 insert into public.review_votes (review_id, user_id, value, created_at) values""")
-w(',\n'.join(f"  ({q(rid)}, {q(uid('user', sk))}, {val}, now() - interval '{R.randint(1, 40)} days')" for (rid, sk), val in sorted(votes.items())) + ';')
+def _vote_day(rid, sk):
+    rv = next(r for r in reviews if r['id'] == rid)
+    return max(0.05, min(R.uniform(0.1, 40), rv['days'] - 0.05, STUDENTS[S_KEYS.index(sk)][4] - 0.05))
+w(',\n'.join(f"  ({q(rid)}, {q(uid('user', sk))}, {val}, now() - interval '{int(_vote_day(rid, sk) * DAY)} seconds')" for (rid, sk), val in sorted(votes.items())) + ';')
 
 favs = set()
 active_keys = [v[0] for v in VENUES if v[14]]
@@ -353,7 +380,7 @@ for i, s in enumerate(STUDENTS):
     for vk in R.sample(near, k=min(len(near), R.randint(1, 4))): favs.add((s[0], vk))
 favs.add(('deniz', 'tepecay')); favs.add(('deniz', 'kitap')); favs.add(('deniz', 'durum'))
 w("insert into public.favorites (user_id, venue_id, created_at) values")
-w(',\n'.join(f"  ({q(uid('user', sk))}, {q(uid('venue', vk))}, now() - interval '{R.randint(3, 60)} days')" for sk, vk in sorted(favs)) + ';')
+w(',\n'.join(f"  ({q(uid('user', sk))}, {q(uid('venue', vk))}, now() - interval '{R.randint(0, max(0, min(150, STUDENTS[S_KEYS.index(sk)][4])))} days')" for sk, vk in sorted(favs)) + ';')
 
 # ------------------------------------------------------------------ kampanyalar
 # anahtar, mekan, başlık, indirim, açıklama, başladı (gün önce), bitiş (gün sonra; negatif = bitti), aktif
@@ -371,6 +398,8 @@ CAMPS = [
     ('c-durum-eski', 'durum', 'Ara Tatil Menüsü', '%15 indirim', 'Ara tatil boyunca.', 50, -20, True),
     ('c-kitap-eski', 'kitap', 'Vize Haftası', 'Kurabiye hediye', 'Kahve yanında.', 40, -26, False),
     ('c-etut-dur', 'etut', 'Hafta Sonu Çalışma', '%20 indirim', 'Cumartesi-pazar, durduruldu.', 10, 10, False),
+    ('c-kitap-guz', 'kitap', 'Güz Dönemi Kahvesi', 'Filtre kahve 20₺', 'Dönem boyunca her gün.', 170, -95, True),
+    ('c-pide-yaz', 'pide', 'Yaz Okulu Menüsü', '%20 indirim', 'Yaz okulu öğrencilerine.', 150, -110, True),
 ]
 w("""
 -- ---------------------------------------------------------------------
@@ -393,7 +422,8 @@ HOURS = [9, 10, 11, 12, 12, 13, 13, 13, 14, 15, 16, 17, 18, 19, 20, 21]
 for k, vk, t, d, desc, start, end, act in CAMPS:
     span_end = 0 if end >= 0 else -end
     days_range = (span_end, start)
-    n = {'c-tepe-sinav': 42, 'c-tepe-eski': 30, 'c-durum-gece': 26, 'c-kitap-2al': 18, 'c-etut': 22}.get(k, R.randint(6, 14))
+    n = {'c-tepe-sinav': 42, 'c-tepe-eski': 30, 'c-durum-gece': 26, 'c-kitap-2al': 18, 'c-etut': 22,
+         'c-kitap-guz': 40, 'c-pide-yaz': 20}.get(k, R.randint(6, 14))
     if not act and end >= 0: n = 4
     for _ in range(n):
         code = ''.join(R.choice(ALPH) for _ in range(6))
@@ -403,7 +433,8 @@ for k, vk, t, d, desc, start, end, act in CAMPS:
         if day == 0 and R.random() < 0.5: day = 0
         hour = R.choice(HOURS); minute = R.randint(0, 59)
         used_ok = R.random() < 0.88
-        sk = R.choice(S_KEYS)
+        # kodu alan öğrenci o gün kayıtlı olmalı
+        sk = R.choice([x[0] for x in STUDENTS if x[4] >= day + 1] or S_KEYS[:1])
         red.append((uid('red', k, code), uid('camp', k), uid('user', sk), code, day, hour, minute, used_ok))
 w("""
 -- ---------------------------------------------------------------------
@@ -449,17 +480,26 @@ insert into public.moderation_actions (user_id, admin_id, action, reason, create
 """)
 
 # ------------------------------------------------------------------ kullanım istatistikleri
-SCREENS = {'kesfet': 38, 'mekan': 30, 'kampanyalar': 16, 'profil': 12, 'harita': 9, 'bildirimler': 6, 'avatar': 3, 'panel': 4, 'admin': 1}
+# 180 gün. Kişi sayıları, o gün kayıtlı öğrenci sayısıyla orantılı (büyüyen kullanıcı tabanı).
+# "_app": uygulamayı o gün açan farklı kişi (24_universities_stats); ekranlar bunun bir payı.
+SCREENS = {'kesfet': 0.75, 'mekan': 0.6, 'kampanyalar': 0.35, 'profil': 0.25, 'harita': 0.2, 'bildirimler': 0.15, 'avatar': 0.06}
+PLATS = (('web', 0.55), ('android', 0.37), ('ios', 0.08))
 ur = []
-for day in range(0, 30):
-    weekday_boost = 1.25 if (day % 7) in (1, 2, 3, 4, 5) else 0.8
-    growth = 1 + (30 - day) * 0.02
-    for scr, base in SCREENS.items():
-        for plat, share in (('web', 0.55), ('android', 0.38), ('ios', 0.07)):
-            n = int(base * share * weekday_boost * growth * R.uniform(0.75, 1.25))
+for day in range(0, 180):
+    registered = sum(1 for x in STUDENTS if x[4] >= day)
+    active = max(1, round(registered * 0.42 * R.uniform(0.8, 1.2)))
+    for plat, share in PLATS:
+        a = round(active * share * R.uniform(0.85, 1.15))
+        if a <= 0: continue
+        ur.append(f"  ((now() at time zone 'Europe/Istanbul')::date - {day}, '_app', {q(plat)}, {a})")
+        for scr, ratio in SCREENS.items():
+            n = min(a, round(a * ratio * R.uniform(0.8, 1.2)))
             if n > 0: ur.append(f"  ((now() at time zone 'Europe/Istanbul')::date - {day}, {q(scr)}, {q(plat)}, {n})")
+    # mekan sahipleri ve admin (sadece web)
+    for scr, n in (('panel', R.randint(1, len(OWNERS))), ('admin', 1)):
+        ur.append(f"  ((now() at time zone 'Europe/Istanbul')::date - {day}, {q(scr)}, 'web', {n})")
 w("""-- ---------------------------------------------------------------------
--- 9. KULLANIM İSTATİSTİĞİ (son 30 gün; kişisel veri içermez)
+-- 9. KULLANIM İSTATİSTİĞİ (son 180 gün; kişisel veri içermez)
 -- ---------------------------------------------------------------------
 insert into public.usage_daily (day, screen, platform, users) values""")
 w(',\n'.join(ur) + ';')

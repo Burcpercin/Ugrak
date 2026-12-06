@@ -191,8 +191,9 @@ The function names are the endpoints the app calls; if you rename them, update t
 ## Demo data
 
 `supabase/seed/demo_data.sql` **deletes all data except the `admin@gmail.com` account** and fills the database with
-realistic data for presentations: 24 students, 7 venue owners, 21 venues, reviews and votes, deals and used codes,
-reports, applications and 30 days of usage statistics. It runs in a single transaction; if anything fails nothing is
+realistic data for presentations: 60 students from 19 universities, 7 venue owners, 21 venues, reviews and votes,
+deals and used codes, reports, applications and 180 days of usage statistics. Sign-ups, reviews, favorites and codes are
+spread over 180 days, so the Statistics screen shows 7/30/90-day figures and previous-period values. It runs in a single transaction; if anything fails nothing is
 deleted. If `admin@gmail.com` does not exist it stops without changing anything. The password of all demo accounts is
 listed at the top of the file.
 

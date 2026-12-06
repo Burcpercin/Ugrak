@@ -192,8 +192,9 @@ Fonksiyon adları uygulamanın çağırdığı adreslerdir; değiştirilirse uyg
 ## Demo verisi
 
 `supabase/seed/demo_data.sql`, `admin@gmail.com` hesabı dışındaki **bütün veriyi siler** ve sunum için gerçekçi
-veriyle doldurur: 24 öğrenci, 7 mekan sahibi, 21 mekan, yorumlar ve oylar, kampanyalar ve kullanılmış kodlar,
-şikayetler, başvurular, 30 günlük kullanım istatistiği. Tek işlem içinde çalışır; hata olursa hiçbir şey silinmez.
+veriyle doldurur: 19 üniversiteden 60 öğrenci, 7 mekan sahibi, 21 mekan, yorumlar ve oylar, kampanyalar ve
+kullanılmış kodlar, şikayetler, başvurular, 180 günlük kullanım istatistiği. Kayıt, yorum, favori ve kodlar son 180 güne
+yayılır; İstatistikler ekranında 7/30/90 gün ve önceki dönem değerleri dolu görünür. Tek işlem içinde çalışır; hata olursa hiçbir şey silinmez.
 `admin@gmail.com` yoksa hiçbir şey yapmadan durur. Bütün demo hesaplarının şifresi dosyanın başında yazar.
 
 - Çalıştırma: SQL Editor'e yapıştır, **Run**. Bütün migration'lar ve `function_grants.sql` önceden çalışmış olmalı.
