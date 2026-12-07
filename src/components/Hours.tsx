@@ -2,9 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Pressable, Text, TextInput } from '@/components/native';
 import { errorMessage } from '@/lib/api';
-import { DAYS, DAY_LABEL, type DayKey, type WeekHours, dayText, hoursProblem, istanbulNow, openLabel, openState } from '@/lib/hours';
+import { DAYS, DAY_LABEL, type DayHours, type DayKey, type WeekHours, dayText, hoursProblem, istanbulNow, openLabel, openState } from '@/lib/hours';
 import { colors, fonts } from '@/theme';
 import { Badge, Banner, Button, Row, Small } from './ui';
+import { Icon } from './Icon';
 import { upper } from '@/i18n';
 
 /** Kartta / haritada kısa durum: "AÇIK · kapanış 23:00". Saat bilgisi yoksa hiçbir şey. */
@@ -15,21 +16,97 @@ export function OpenBadge({ hours }: { hours: WeekHours | null | undefined }) {
   return <Badge icon="clock" text={upper(text)} bg={st.open ? colors.greenSoft : colors.grey} />;
 }
 
-/** Mekan sayfasında haftalık tablo; bugün kalın. */
+/** Gün çizelgesinde açık olduğu aralıklar (0-1440 dakika). Gece yarısını geçen saat iki parçaya bölünür. */
+function spans(h: DayHours | undefined): [number, number][] {
+  if (!h) return [];
+  const m = (x: string) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3, 5));
+  const o = m(h[0]);
+  const c = m(h[1]);
+  if (c > o) return [[o, c]];
+  return [[o, 1440], ...(c > 0 ? ([[0, c]] as [number, number][]) : [])];
+}
+
+/** 24 saatlik ince şerit: açık olduğu saatler renkli; bugünse şu anki saat çizgiyle gösterilir. */
+function DayStrip({ h, color, now }: { h: DayHours | undefined; color: string; now?: number }) {
+  return (
+    <View style={{ height: 8, backgroundColor: colors.grey, marginTop: 4 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {spans(h).map(([o, c], k) => (
+        <View
+          key={k}
+          style={{ position: 'absolute', top: 0, bottom: 0, left: `${(o / 1440) * 100}%`, width: `${((c - o) / 1440) * 100}%`, backgroundColor: color }}
+        />
+      ))}
+      {now != null ? (
+        <View style={{ position: 'absolute', top: -3, bottom: -3, width: 3, marginLeft: -1, left: `${(now / 1440) * 100}%`, backgroundColor: colors.ink }} />
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Mekan sayfasında çalışma saatleri: üstte şu anki durum (yeşil açık / kırmızı kapalı),
+ * her gün için saat + 24 saatlik şerit; bugün limon zeminle vurgulanır.
+ */
 export function HoursTable({ hours }: { hours: WeekHours | null | undefined }) {
   if (!hours) return <Small>Çalışma saatleri henüz girilmedi.</Small>;
-  const today = DAYS[istanbulNow().day];
+  const { day, minute } = istanbulNow();
+  const today = DAYS[day];
+  const st = openState(hours);
+  const label = openLabel(st);
+  const open = st.known && st.open;
   return (
     <View>
-      {DAYS.map((d) => (
-        <Row key={d} style={{ justifyContent: 'space-between', paddingVertical: 3 }}>
-          <Small style={{ color: colors.ink, fontWeight: d === today ? '700' : '400' }}>
-            {DAY_LABEL[d]}
-            {d === today ? ' (bugün)' : ''}
-          </Small>
-          <Small style={{ color: hours[d] ? colors.ink : colors.muted, fontWeight: d === today ? '700' : '400' }}>{dayText(hours[d])}</Small>
+      {label ? (
+        <Row
+          style={{
+            gap: 8,
+            paddingHorizontal: 10,
+            paddingVertical: 8,
+            marginBottom: 10,
+            borderWidth: 2,
+            borderColor: colors.ink,
+            backgroundColor: open ? colors.green : colors.redSoft,
+          }}
+        >
+          <Icon name="clock" size={16} color={open ? '#fff' : colors.red} strokeWidth={2.5} />
+          <Text
+            raw
+            style={{ fontFamily: fonts.pixel, fontSize: 18, lineHeight: 20, letterSpacing: 0.5, color: open ? '#fff' : colors.red, flexShrink: 1 }}
+          >
+            {upper(label)}
+          </Text>
         </Row>
-      ))}
+      ) : null}
+      {DAYS.map((d) => {
+        const isToday = d === today;
+        const h = hours[d];
+        return (
+          <View
+            key={d}
+            style={[
+              { paddingVertical: 5, paddingHorizontal: 6, marginHorizontal: -6 },
+              isToday && { backgroundColor: colors.orangeSoft, borderLeftWidth: 4, borderColor: colors.orange, paddingLeft: 6 },
+            ]}
+          >
+            <Row style={{ justifyContent: 'space-between', gap: 8 }}>
+              <Row style={{ gap: 6 }}>
+                <Small style={{ color: colors.ink, fontWeight: isToday ? '700' : '400' }}>{DAY_LABEL[d]}</Small>
+                {isToday ? <Badge text={upper('bugün')} bg={colors.orange} /> : null}
+              </Row>
+              <Small style={{ color: h ? colors.ink : colors.red, fontWeight: isToday || !h ? '700' : '400' }}>{dayText(h)}</Small>
+            </Row>
+            <DayStrip h={h} color={isToday ? colors.green : colors.blue} now={isToday ? minute : undefined} />
+          </View>
+        );
+      })}
+      {/* Şeritlerin saat ekseni */}
+      <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
+        {['00', '06', '12', '18', '24'].map((x) => (
+          <Text raw key={x} style={{ fontSize: 10, color: colors.muted }}>
+            {x}
+          </Text>
+        ))}
+      </Row>
     </View>
   );
 }
