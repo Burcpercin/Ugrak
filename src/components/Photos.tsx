@@ -71,7 +71,14 @@ export function PhotoGallery({
         style={[{ width: '100%', height: 260, backgroundColor: colors.grey }, fill && { height: undefined, minHeight: 260, flex: 1 }]}
       />
       {list.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }} contentContainerStyle={{ gap: 8 }}>
+        // flexGrow 0: geniş ekranda kart yüksekliği uzayınca boş alanı ana fotoğraf alsın,
+        // küçük resim şeridi uzayıp küçük resimleri dikine germesin
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ marginTop: 8, flexGrow: 0, flexShrink: 0 }}
+          contentContainerStyle={{ gap: 8, paddingHorizontal: 8, alignItems: 'flex-start' }}
+        >
           {list.map((p, k) => (
             <Pressable
               key={p.id}
