@@ -45,7 +45,7 @@ export function PhotoPlaceholder({
 }
 
 /** Mekan sayfası: büyük fotoğraf + küçük resimler. */
-/** fill: fotoğraf yokken kapak, kutunun boş yüksekliğini doldurur (masaüstünde yan kutuyla aynı boy). */
+/** fill: bulunduğu kutunun boş yüksekliğini doldur (masaüstünde yan kutuyla aynı boy). */
 export function PhotoGallery({
   photos,
   category,
@@ -63,14 +63,30 @@ export function PhotoGallery({
   if (list.length === 0) return <PhotoPlaceholder category={category} height={fill ? 220 : 150} fill={fill} />;
   const cur = list[Math.min(i, list.length - 1)];
   return (
-    <View>
-      {/* Sabit 4:3 oran: kart ne kadar uzarsa uzasın fotoğraf dar-uzun bir şeride kırpılıp anlamsızlaşmasın */}
-      <Image
-        source={{ uri: cur.url }}
-        accessibilityLabel={`${name} fotoğrafı ${i + 1}/${list.length}`}
-        resizeMode="cover"
-        style={{ width: '100%', aspectRatio: 4 / 3, backgroundColor: colors.grey }}
-      />
+    <View style={fill ? { flex: 1 } : undefined}>
+      {/* Fotoğraf kesilmeden (contain) ortada durur; kalan boşluğu aynı fotoğrafın bulanık hali doldurur.
+          Masaüstünde (fill) alan yan kutuyla aynı boya uzar, telefonda 4:3 kalır. */}
+      <View
+        style={[
+          { width: '100%', overflow: 'hidden', backgroundColor: colors.ink },
+          fill ? { flex: 1, minHeight: 220 } : { aspectRatio: 4 / 3 },
+        ]}
+      >
+        <Image
+          source={{ uri: cur.url }}
+          blurRadius={24}
+          resizeMode="cover"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, transform: [{ scale: 1.2 }], opacity: 0.75 }}
+        />
+        <Image
+          source={{ uri: cur.url }}
+          accessibilityLabel={`${name} fotoğrafı ${i + 1}/${list.length}`}
+          resizeMode="contain"
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+        />
+      </View>
       {list.length > 1 ? (
         // flexGrow 0: geniş ekranda kart yüksekliği uzayınca boş alanı ana fotoğraf alsın,
         // küçük resim şeridi uzayıp küçük resimleri dikine germesin

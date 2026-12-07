@@ -236,15 +236,9 @@ function MekanDetay() {
   );
 
   // ----- Bilgi: fotoğraf, puanlar, saatler -----
-  const hasPhotos = (v.photos?.length ?? 0) > 0;
   const info = (
       <View style={{ flexDirection: isWide ? 'row' : 'column', gap: 20, alignItems: 'stretch' }}>
-        {/* Fotoğraf varsa kutu yan kutuyla aynı boya uzamaz; fotoğraf 4:3 kalır */}
-        <Box
-          padded={false}
-          fill={isWide && !hasPhotos}
-          style={isWide ? [column(isWide, 1), hasPhotos && { alignSelf: 'flex-start' }] : undefined}
-        >
+        <Box padded={false} fill={isWide} style={isWide ? column(isWide, 1) : undefined}>
           <PhotoGallery photos={v.photos} category={v.category} name={v.name} fill={isWide} />
           {v.description ? <P raw style={{ padding: 12, fontSize: 14 }}>{v.description}</P> : null}
         </Box>
