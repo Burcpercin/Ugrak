@@ -236,37 +236,39 @@ function MekanDetay() {
   );
 
   // ----- Bilgi: fotoğraf, puanlar, saatler -----
+  // Masaüstü: üstte geniş fotoğraf kapağı, altında puan ve çalışma saatleri yan yana (eşit boy).
+  // Telefon: fotoğraf, puan, saatler alt alta.
   const info = (
+    <View style={{ gap: 20 }}>
+      <Box padded={false}>
+        <PhotoGallery photos={v.photos} category={v.category} name={v.name} wide={isWide} />
+        {v.description ? <P raw style={{ padding: 12, fontSize: 14 }}>{v.description}</P> : null}
+      </Box>
       <View style={{ flexDirection: isWide ? 'row' : 'column', gap: 20, alignItems: 'stretch' }}>
-        <Box padded={false} fill={isWide} style={isWide ? column(isWide, 1) : undefined}>
-          <PhotoGallery photos={v.photos} category={v.category} name={v.name} fill={isWide} />
-          {v.description ? <P raw style={{ padding: 12, fontSize: 14 }}>{v.description}</P> : null}
-        </Box>
-        <View style={column(isWide, 1.2)}>
-          <Box style={isWide ? { height: '100%' } : undefined}>
-            <Row style={{ gap: 14, marginBottom: 12 }}>
-              <ScoreTile value={stats.avg_overall} size={64} />
-              <View style={{ flex: 1 }}>
-                <H3>Öğrenci puanı</H3>
-                <Small>{stats.review_count > 0 ? `${stats.review_count} doğrulanmış öğrenci` : 'Henüz puan yok'}</Small>
-              </View>
-            </Row>
-            {CRITERIA.map((c) => (
-              <ScoreBar key={c.key} label={c.label} value={(stats as any)[`avg_${c.key}`]} />
-            ))}
-            {topTags(stats.tag_counts).length > 0 ? (
-              <View style={{ borderTopWidth: 2, borderColor: colors.ink, marginTop: 12, paddingTop: 10 }}>
-                <H3 style={{ fontSize: 18, marginBottom: 6 }}>Öğrenciler ne diyor?</H3>
-                <TagSummary counts={stats.tag_counts} />
-              </View>
-            ) : null}
-            <View style={{ borderTopWidth: 2, borderColor: colors.ink, marginTop: 12, paddingTop: 10 }}>
-              <H3 style={{ fontSize: 18, marginBottom: 4 }}>Çalışma saatleri</H3>
-              <HoursTable hours={v.hours} />
+        <Box fill={isWide} style={isWide ? column(isWide, 1.15) : undefined}>
+          <Row style={{ gap: 14, marginBottom: 12 }}>
+            <ScoreTile value={stats.avg_overall} size={64} />
+            <View style={{ flex: 1 }}>
+              <H3>Öğrenci puanı</H3>
+              <Small>{stats.review_count > 0 ? `${stats.review_count} doğrulanmış öğrenci` : 'Henüz puan yok'}</Small>
             </View>
-          </Box>
-        </View>
+          </Row>
+          {CRITERIA.map((c) => (
+            <ScoreBar key={c.key} label={c.label} value={(stats as any)[`avg_${c.key}`]} />
+          ))}
+          {topTags(stats.tag_counts).length > 0 ? (
+            <View style={{ borderTopWidth: 2, borderColor: colors.ink, marginTop: 12, paddingTop: 10 }}>
+              <H3 style={{ fontSize: 18, marginBottom: 6 }}>Öğrenciler ne diyor?</H3>
+              <TagSummary counts={stats.tag_counts} />
+            </View>
+          ) : null}
+        </Box>
+        <Box fill={isWide} style={isWide ? column(isWide, 1) : undefined}>
+          <H3 style={{ fontSize: 18, marginBottom: 4 }}>Çalışma saatleri</H3>
+          <HoursTable hours={v.hours} />
+        </Box>
       </View>
+    </View>
   );
 
   // ----- Yorumlar -----

@@ -75,6 +75,8 @@ import UserPlus from 'lucide-react-native/icons/user-plus';
 import LogOut from 'lucide-react-native/icons/log-out';
 import Pencil from 'lucide-react-native/icons/pencil';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import ChevronLeft from 'lucide-react-native/icons/chevron-left';
+import Maximize2 from 'lucide-react-native/icons/maximize-2';
 import Smile from 'lucide-react-native/icons/smile';
 import Scissors from 'lucide-react-native/icons/scissors';
 import Shirt from 'lucide-react-native/icons/shirt';
@@ -176,6 +178,8 @@ const ICONS = {
   'log-out': LogOut,
   pencil: Pencil,
   'chevron-right': ChevronRight,
+  'chevron-left': ChevronLeft,
+  'maximize-2': Maximize2,
   smile: Smile,
   scissors: Scissors,
   shirt: Shirt,

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Image, ScrollView, View } from 'react-native';
+import { Image, Modal, Platform, ScrollView, View } from 'react-native';
 import { Pressable, Text } from '@/components/native';
 import { api, errorMessage } from '@/lib/api';
 import { MAX_PHOTOS, pickPhoto } from '@/lib/photos';
@@ -44,52 +44,62 @@ export function PhotoPlaceholder({
   );
 }
 
-/** Mekan sayfası: büyük fotoğraf + küçük resimler. */
-/** fill: bulunduğu kutunun boş yüksekliğini doldur (masaüstünde yan kutuyla aynı boy). */
+/** Mekan sayfası: büyük fotoğraf + küçük resimler. Büyük fotoğrafa basınca tam ekran açılır. */
+/** wide: masaüstünde geniş kapak (16:9); telefonda 4:3. */
 export function PhotoGallery({
   photos,
   category,
   name,
-  fill,
+  wide,
 }: {
   photos: VenuePhoto[] | undefined;
   category: string;
   name: string;
-  fill?: boolean;
+  wide?: boolean;
 }) {
   const [i, setI] = useState(0);
+  const [open, setOpen] = useState(false);
   const list = photos ?? [];
   useEffect(() => setI(0), [list.length]);
-  if (list.length === 0) return <PhotoPlaceholder category={category} height={fill ? 220 : 150} fill={fill} />;
-  const cur = list[Math.min(i, list.length - 1)];
+  if (list.length === 0) return <PhotoPlaceholder category={category} height={wide ? 170 : 150} />;
+  const idx = Math.min(i, list.length - 1);
+  const cur = list[idx];
   return (
-    <View style={fill ? { flex: 1 } : undefined}>
-      {/* Fotoğraf kesilmeden (contain) ortada durur; kalan boşluğu aynı fotoğrafın bulanık hali doldurur.
-          Masaüstünde (fill) alan yan kutuyla aynı boya uzar, telefonda 4:3 kalır. */}
-      <View
-        style={[
-          { width: '100%', overflow: 'hidden', backgroundColor: colors.ink },
-          fill ? { flex: 1, minHeight: 220 } : { aspectRatio: 4 / 3 },
-        ]}
+    <View>
+      <Pressable
+        onPress={() => setOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel="Fotoğrafı tam ekran aç"
+        style={{ width: '100%', aspectRatio: wide ? 16 / 9 : 4 / 3, backgroundColor: colors.grey }}
       >
         <Image
           source={{ uri: cur.url }}
-          blurRadius={24}
+          accessibilityLabel={`${name} fotoğrafı ${idx + 1}/${list.length}`}
           resizeMode="cover"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, transform: [{ scale: 1.2 }], opacity: 0.75 }}
+          style={{ width: '100%', height: '100%' }}
         />
-        <Image
-          source={{ uri: cur.url }}
-          accessibilityLabel={`${name} fotoğrafı ${i + 1}/${list.length}`}
-          resizeMode="contain"
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-        />
-      </View>
+        {/* Sağ altta "tam ekran" işareti + kaçıncı fotoğraf */}
+        <View
+          style={{
+            position: 'absolute',
+            right: 10,
+            bottom: 10,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+            backgroundColor: 'rgba(20,24,43,0.78)',
+            paddingHorizontal: 8,
+            paddingVertical: 5,
+          }}
+        >
+          <Icon name="maximize-2" size={14} color="#fff" />
+          <Text raw style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>
+            {idx + 1}/{list.length}
+          </Text>
+        </View>
+      </Pressable>
       {list.length > 1 ? (
-        // flexGrow 0: geniş ekranda kart yüksekliği uzayınca boş alanı ana fotoğraf alsın,
-        // küçük resim şeridi uzayıp küçük resimleri dikine germesin
+        // flexGrow 0: küçük resim şeridi uzayıp küçük resimleri dikine germesin
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -102,14 +112,98 @@ export function PhotoGallery({
               onPress={() => setI(k)}
               accessibilityRole="button"
               accessibilityLabel={`Fotoğraf ${k + 1}`}
-              style={{ borderWidth: 3, borderColor: k === i ? colors.accentText : colors.ink }}
+              style={{ borderWidth: 3, borderColor: k === idx ? colors.accentText : colors.ink }}
             >
               <Image source={{ uri: p.url }} style={{ width: 64, height: 48 }} resizeMode="cover" />
             </Pressable>
           ))}
         </ScrollView>
       ) : null}
+      <PhotoViewer photos={list} index={idx} visible={open} name={name} onIndex={setI} onClose={() => setOpen(false)} />
     </View>
+  );
+}
+
+/** Tam ekran fotoğraf: fotoğrafın tamamı kesilmeden görünür; oklarla (web'de klavye okları da) gezilir. */
+function PhotoViewer({
+  photos,
+  index,
+  visible,
+  name,
+  onIndex,
+  onClose,
+}: {
+  photos: VenuePhoto[];
+  index: number;
+  visible: boolean;
+  name: string;
+  onIndex: (i: number) => void;
+  onClose: () => void;
+}) {
+  const n = photos.length;
+  const go = useCallback((d: number) => onIndex((index + d + n) % n), [index, n, onIndex]);
+  useEffect(() => {
+    if (!visible || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      else if (e.key === 'ArrowRight' && n > 1) go(1);
+      else if (e.key === 'ArrowLeft' && n > 1) go(-1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [visible, go, n, onClose]);
+  if (!visible || n === 0) return null;
+  const cur = photos[Math.min(index, n - 1)];
+  const arrow = (dir: -1 | 1) => (
+    <Pressable
+      onPress={() => go(dir)}
+      accessibilityRole="button"
+      accessibilityLabel={dir < 0 ? 'Önceki fotoğraf' : 'Sonraki fotoğraf'}
+      style={{
+        position: 'absolute',
+        top: '50%',
+        marginTop: -24,
+        [dir < 0 ? 'left' : 'right']: 12,
+        width: 48,
+        height: 48,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.paper,
+        borderWidth: 3,
+        borderColor: colors.ink,
+      }}
+    >
+      <Icon name={dir < 0 ? 'chevron-left' : 'chevron-right'} size={26} color={colors.ink} />
+    </Pressable>
+  );
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: '#0C0E1A' }}>
+        <Row style={{ justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 }}>
+          <Text raw style={{ color: '#fff', fontWeight: '700', fontSize: 15, flexShrink: 1 }} numberOfLines={1}>
+            {name} · {Math.min(index, n - 1) + 1}/{n}
+          </Text>
+          <Pressable
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Kapat"
+            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.paper, borderWidth: 3, borderColor: colors.ink }}
+          >
+            <Icon name="x" size={24} color={colors.ink} />
+          </Pressable>
+        </Row>
+        <View style={{ flex: 1, paddingHorizontal: 12, paddingBottom: 16 }}>
+          <Image
+            source={{ uri: cur.url }}
+            accessibilityLabel={`${name} fotoğrafı ${Math.min(index, n - 1) + 1}/${n}`}
+            resizeMode="contain"
+            style={{ flex: 1, width: '100%' }}
+          />
+          {n > 1 ? arrow(-1) : null}
+          {n > 1 ? arrow(1) : null}
+        </View>
+      </View>
+    </Modal>
   );
 }
 
