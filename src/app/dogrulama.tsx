@@ -44,7 +44,9 @@ function KayitDogrulama({ email }: { email: string }) {
     try {
       await api.resendVerification(email);
       setCooldown(60);
-      setMsg({ kind: 'ok', text: 'Doğrulama maili tekrar gönderildi.' });
+      // Supabase, adres zaten doğrulanmışsa mail göndermeden "başarılı" döner;
+      // kullanıcı boşuna beklemesin diye bunu da söylüyoruz.
+      setMsg({ kind: 'ok', text: 'Doğrulama maili tekrar gönderildi. Linke daha önce tıkladıysan hesabın zaten doğrulanmıştır; yeni mail gelmez, doğrudan giriş yapabilirsin.' });
     } catch (e) {
       setMsg({ kind: 'error', text: errorMessage(e) });
     }

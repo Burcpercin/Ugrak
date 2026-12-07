@@ -1309,6 +1309,7 @@ export const EN: Record<string, string | ((...a: string[]) => string)> = {
   "Önceki {0} gün: {1}": "Previous {0} days: {1}",
   "GÜNLÜK AKTİF KİŞİ": "DAILY ACTIVE PEOPLE",
   "KOD KULLANIM ORANI": "CODE REDEMPTION RATE",
+  "Doğrulama maili tekrar gönderildi. Linke daha önce tıkladıysan hesabın zaten doğrulanmıştır; yeni mail gelmez, doğrudan giriş yapabilirsin.": "Verification email sent again. If you already clicked the link earlier, your account is already verified; no new email will arrive and you can sign in directly.",
   "{0} öğrenci": plural("{0} student", "{0} students"),
   "{0} kampüs": plural("{0} campus", "{0} campuses"),
   "{0} ifade eklendi.": plural("{0} term added.", "{0} terms added."),

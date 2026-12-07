@@ -4,7 +4,7 @@ import * as Location from 'expo-location';
 import { api } from './api';
 import { useAuth } from './auth';
 import type { Campus } from './types';
-import { STATIC_CAMPUSES, loadUniversities, universityById } from './universities';
+import { STATIC_CAMPUSES, loadUniversities, universityById, useUniversitiesVersion } from './universities';
 
 // =====================================================================
 // KONUM — "yakınımdakiler"
@@ -151,6 +151,8 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
     await saveChoice(null);
   }, []);
 
+  // Üniversite listesi veritabanından geç gelirse varsayılan konum yeniden hesaplanır
+  const uniVersion = useUniversitiesVersion();
   const origin = useMemo<Origin | null>(() => {
     if (choice?.source === 'gps' && gps) return { ...gps, label: 'Konumun', source: 'gps' };
     if (choice?.source === 'campus') {
@@ -169,7 +171,7 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
       }
     }
     return null;
-  }, [choice, gps, campuses, profile?.university_id]);
+  }, [choice, gps, campuses, profile?.university_id, uniVersion]);
 
   const value = useMemo(
     () => ({ origin, status, campuses, locateMe, chooseCampus, clearChoice }),

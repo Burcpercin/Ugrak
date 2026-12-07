@@ -139,6 +139,11 @@ export function useUniversities(): University[] {
   return UNIVERSITIES;
 }
 
+/** Liste her değiştiğinde artan sayı; useMemo bağımlılığı olarak kullanmak için. */
+export function useUniversitiesVersion(): number {
+  return useSyncExternalStore(subscribe, () => version, () => version);
+}
+
 export function universityForEmail(email: string): University | null {
   const domain = email.trim().toLowerCase().split('@')[1];
   if (!domain) return null;
